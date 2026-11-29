@@ -14,6 +14,8 @@ import { CalendarDays, Users, X, CheckCircle2, AlertCircle, Utensils, Footprints
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { saldoTotalPorAtividade } from "@/lib/creditosServicos";
+import { AvisoCreditosRecesso } from "@/components/portal/AvisoCreditosRecesso";
+import { portalAvisoCreditosVigente } from "@/lib/portalAvisoCreditos";
 import { supabase } from "@/integrations/supabase/client";
 import { queryPlanoPrincipalAtivo } from "@/lib/planoPrincipal";
 import { lerReservaPendente, limparReservaPendente, salvarReservaPendente } from "@/lib/recoveryReservaPendente";
@@ -147,6 +149,8 @@ export default function PortalAgenda() {
   });
 
   const saldo = cicloAtivo ? Math.max(0, cicloAtivo.creditos_liberados - cicloAtivo.creditos_usados) : 0;
+  // Aviso temporário (recesso): só no saldo de TREINO, nunca em serviços.
+  const avisoCreditos = !!cicloAtivo && portalAvisoCreditosVigente();
 
   const { data: slots = [] } = useQuery({
     queryKey: ["portal-treino-slots", format(diaSelecionado, "yyyy-MM-dd")],
@@ -914,10 +918,13 @@ export default function PortalAgenda() {
           <p className="text-xs text-muted-foreground mt-1">Escolha o melhor horário na semana</p>
         </div>
         <div className="bg-card border border-border rounded-xl px-3 py-2 text-right">
-          <p className="text-[13px] font-bold uppercase tracking-[0.08em] text-[hsl(180,1%,70%)]">Créditos</p>
+          <p className="text-[13px] font-bold uppercase tracking-[0.08em] text-[hsl(180,1%,70%)]">
+            Créditos{avisoCreditos ? "*" : ""}
+          </p>
           <p className="text-xl font-black text-primary" style={{ fontFamily: "Archivo, sans-serif" }}>{saldo}</p>
         </div>
       </div>
+      {avisoCreditos && <AvisoCreditosRecesso />}
 
       {/* Switcher */}
       <div className="flex border-b border-[#4A4B4B]" role="tablist">

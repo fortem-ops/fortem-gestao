@@ -1,5 +1,7 @@
 import PortalDesafioColetivo from "@/components/portal/PortalDesafioColetivo";
 import { AvisoDocumentosPendentes } from "@/components/portal/AvisoDocumentosPendentes";
+import { AvisoCreditosRecesso } from "@/components/portal/AvisoCreditosRecesso";
+import { portalAvisoCreditosVigente } from "@/lib/portalAvisoCreditos";
 import { buildInclusoPlano, SERVICOS_PLANO } from "@/lib/creditosServicos";
 
 import { useEffect, useState } from "react";
@@ -259,6 +261,8 @@ export default function PortalHome() {
   const dataRenovacao = planoAtivo?.proxima_renovacao ?? cicloAtivo?.data_fim ?? null;
   const diasRenovacao = dataRenovacao ? Math.max(0, differenceInCalendarDays(new Date(dataRenovacao), new Date())) : null;
   const temPlano = !!planoAtivo;
+  // Aviso temporário (recesso): só no saldo de TREINO, nunca em serviços.
+  const avisoCreditos = temPlano && portalAvisoCreditosVigente();
 
   const planoLabel = (() => {
     if (!planoAtivo) return "";
@@ -378,7 +382,7 @@ export default function PortalHome() {
 
       {/* 4. Créditos de treino */}
       <section className="space-y-2">
-        <SectionLabel>Créditos de treino</SectionLabel>
+        <SectionLabel>Créditos de treino{avisoCreditos ? "*" : ""}</SectionLabel>
         {planoQ.isLoading || cicloQ.isLoading ? (
           <Skeleton h={148} />
         ) : temPlano ? (
@@ -414,6 +418,7 @@ export default function PortalHome() {
             <button className={`${btnFilete} w-full`} onClick={() => navigate("/portal/perfil")}>Falar com a equipe</button>
           </div>
         )}
+        {avisoCreditos && <AvisoCreditosRecesso />}
       </section>
 
       {/* 5. Frequência da semana */}
