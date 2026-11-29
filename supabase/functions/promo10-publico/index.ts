@@ -27,8 +27,8 @@ const json = (status: number, body: unknown) =>
   });
 
 const admin = createClient(
-  Deno.env.get("SUPABASE_URL")!,
-  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  Deno.env.get("SUPABASE_URL") ?? "",
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
 );
 
 async function shaCurto(s: string): Promise<string> {
@@ -236,6 +236,29 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
 
   try {
+    if (body?.acao === "portal_ofertas" || body?.acao === "portal_interesse") {
+      const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
+      if (!token) return json(401, { ok: false, motivo: "sessao_invalida" });
+      const { data: identidade, error: authError } = await admin.auth.getUser(token);
+      if (authError || !identidade.user) return json(401, { ok: false, motivo: "sessao_invalida" });
+      const enviar = body.acao === "portal_interesse";
+      const codigo = z.string().min(1).max(80).safeParse(body.codigo);
+      if (enviar && !codigo.success) return json(400, { ok: false, motivo: "oferta_invalida" });
+      if (!(await limite(`p10-portal:${identidade.user.id}`, enviar ? 10 : 120))) {
+        return json(200, { ok: false, motivo: "limitado" });
+      }
+      const { data: res, error } = await admin.rpc("fn_promo10_portal", {
+        p_user_id: identidade.user.id,
+        p_codigo: enviar && codigo.success ? codigo.data : null,
+      });
+      if (error || !res) return json(200, { ok: false, motivo: "indisponivel" });
+      if (res.ok && enviar && (res.acao === "criado" || res.acao === "substituido")) {
+        await avisarAdminsInteresse(res.aluno_id, res);
+      }
+      const { aluno_id: _alunoId, ...publico } = res;
+      return json(200, publico);
+    }
+
     if (body?.acao === "turnstile_config") {
       const ativo = (await config("planos_turnstile_ativo")) === true;
       return json(200, {

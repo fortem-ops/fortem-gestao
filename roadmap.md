@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Portal: chamada Semestral para agregadoras, opções autenticadas e interesse com origem portal_home; isolamento, prazo e aviso à equipe conferidos; 191 arquivos/1629 testes passaram; aguarda Publish.
+
 - [x] Portal: aba Benefícios com links antigos preservados; calendário no topo, integração na conta e novo link nas Configurações; fluxo autenticado e segurança conferidos; aguarda Publish.
 
 - [x] Portal: aviso temporário no saldo de créditos de treino (home e agenda) até 03/01/2027, data de corte numa constante única; só texto/visual, sem tocar em cálculo de créditos; 8 testes novos.

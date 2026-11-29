@@ -8,6 +8,8 @@
 
 ## Decisões
 
+- Portal semestral offers use authenticated actions in promo10-publico and a service-only account resolver delegating to the existing offer/interest RPCs; catalog deadlines and origin live server-side. Why: reuse eligibility and team alerts without exposing another student's prices or accepting a client student ID.
+
 - Student calendar integration uses the existing personal ICS feed, server-generated tokens and account-scoped RPCs; recognized calendar GET requests record first access, manual confirmation is the fallback, and rotation invalidates the previous token. Why: consistent state across devices without retaining device identifiers or treating browser previews as subscriptions.
 
 - Technical task eligibility is enforced by the database task guard using both student status and inactive pipeline membership; workout reports link to the prescribed workout, and assessment inserts/finalization notify protected staff roles. Why: cover every writer, preserve authorship, and avoid orphaned or duplicate technical reminders.

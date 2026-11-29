@@ -16001,6 +16001,10 @@ export type Database = {
         Args: { p_aluno_id: string; p_hoje?: string }
         Returns: Json
       }
+      fn_promo10_portal: {
+        Args: { p_codigo?: string; p_user_id: string }
+        Returns: Json
+      }
       fn_promo10_registrar_interesse: {
         Args: {
           p_chave: string

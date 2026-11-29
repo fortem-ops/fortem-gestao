@@ -1,3 +1,4 @@
+import { PortalSemestralCard } from "@/components/portal/PortalSemestralCard";
 import PortalDesafioColetivo from "@/components/portal/PortalDesafioColetivo";
 import { AvisoDocumentosPendentes } from "@/components/portal/AvisoDocumentosPendentes";
 import { AvisoCreditosRecesso } from "@/components/portal/AvisoCreditosRecesso";
@@ -74,7 +75,7 @@ export default function PortalHome() {
     enabled: !!student,
     queryFn: async () => {
       const { data } = await queryPlanoPrincipalAtivo(
-        student!.id,
+        (student?.id ?? ""),
         "id, tipo, data_inicio, data_fim, proxima_renovacao, servicos",
       );
       return data;
@@ -89,7 +90,7 @@ export default function PortalHome() {
       const { data } = await supabase
         .from("ciclos_credito")
         .select("creditos_liberados, creditos_usados, data_inicio, data_fim, status, contratos!inner(aluno_id, status)")
-        .eq("contratos.aluno_id", student!.id)
+        .eq("contratos.aluno_id", (student?.id ?? ""))
         .eq("contratos.status", "ativo")
         .eq("status", "ativo")
         .order("creditos_liberados", { ascending: false })
@@ -109,13 +110,13 @@ export default function PortalHome() {
       const { data, error } = await supabase
         .from("treino_agendamentos")
         .select("*, treino_slots(*)")
-        .eq("aluno_id", student!.id)
+        .eq("aluno_id", (student?.id ?? ""))
         .gte("data", format(new Date(), "yyyy-MM-dd"))
         .in("status", ["agendado", "confirmado"])
         .order("data", { ascending: true })
         .limit(10);
       if (error) throw error;
-      return (data || []) as any[];
+      return data || [];
     },
   });
   const meusAgendamentos = agendQ.data ?? [];
@@ -127,7 +128,7 @@ export default function PortalHome() {
       const { data } = await supabase
         .from("treinos")
         .select("id, descricao, versao, status, template_fase")
-        .eq("aluno_id", student!.id)
+        .eq("aluno_id", (student?.id ?? ""))
         .eq("status", "atual")
         .order("created_at", { ascending: false })
         .limit(1)
@@ -142,8 +143,8 @@ export default function PortalHome() {
     enabled: !!student,
     queryFn: async () => {
       const [contratoRes, anexoRes] = await Promise.all([
-        supabase.from("contratos_documentos").select("id").eq("aluno_id", student!.id).eq("aceite", false),
-        supabase.from("legal_annexes").select("id, signed_at").eq("aluno_id", student!.id).not("signed_at", "is", null).limit(1),
+        supabase.from("contratos_documentos").select("id").eq("aluno_id", (student?.id ?? "")).eq("aceite", false),
+        supabase.from("legal_annexes").select("id, signed_at").eq("aluno_id", (student?.id ?? "")).not("signed_at", "is", null).limit(1),
       ]);
       const contratosPendentes = contratoRes.data?.length ?? 0;
       const anexoAssinado = (anexoRes.data?.length ?? 0) > 0;
@@ -173,9 +174,9 @@ export default function PortalHome() {
       const { data } = await supabase
         .from("consumo_servicos")
         .select("tipo_servico, tipo_registro, quantidade, agenda_id")
-        .eq("aluno_id", student!.id)
-        .eq("plano_id", planoAtivo!.id);
-      return (data as any[]) || [];
+        .eq("aluno_id", (student?.id ?? ""))
+        .eq("plano_id", (planoAtivo?.id ?? ""));
+      return data || [];
     },
   });
 
@@ -184,19 +185,19 @@ export default function PortalHome() {
     enabled: liberar,
     queryFn: async () => {
       const { data } = await supabase
-        .from("creditos_aluno" as any)
+        .from("creditos_aluno")
         .select("id, atividade, quantidade_inicial, quantidade_usada, ilimitado, origem_tipo, origem_id, created_at")
-        .eq("aluno_id", student!.id)
+        .eq("aluno_id", (student?.id ?? ""))
         .eq("ativo", true)
         .neq("atividade", "Treino")
         .order("created_at", { ascending: false });
-      return (data as any[]) || [];
+      return data || [];
     },
   });
 
   const avulsoIds = creditosAll
-    .filter((c: any) => c.origem_tipo === "servico" && c.origem_id)
-    .map((c: any) => c.origem_id);
+    .filter((c) => c.origem_tipo === "servico" && c.origem_id)
+    .map((c) => c.origem_id).filter((id): id is string => !!id);
 
   const { data: vendasAvulso = [] } = useQuery({
     queryKey: ["portal-home-vendas-avulso", student?.id, avulsoIds.sort().join(",")],
@@ -217,12 +218,12 @@ export default function PortalHome() {
       const { data } = await supabase
         .from("treino_agendamentos")
         .select("data")
-        .eq("aluno_id", student!.id)
+        .eq("aluno_id", (student?.id ?? ""))
         .in("status", ["realizado", "confirmado"])
         .gte("data", dataInicio.toISOString().slice(0, 10))
         .order("data", { ascending: false });
 
-      const datas = (data || []).map((t: any) => t.data as string);
+      const datas = (data || []).map((t) => t.data);
       const semanaKey = (dateStr: string) => inicioSemana(new Date(dateStr + "T12:00:00")).toISOString().slice(0, 10);
       const semanas = new Set(datas.map(semanaKey));
       const atual = inicioSemana(new Date());
@@ -278,12 +279,13 @@ export default function PortalHome() {
 
   // Próximo treino
   const hojeStr = format(new Date(), "yyyy-MM-dd");
-  const horaDe = (a: any) => (a.horario_inicio ?? a.treino_slots?.horario_inicio ?? "").slice(0, 5);
-  const proximo = [...meusAgendamentos].sort((x: any, y: any) =>
+  type AgendamentoHome = (typeof meusAgendamentos)[number];
+  const horaDe = (a: AgendamentoHome) => (a.horario_inicio ?? a.treino_slots?.horario_inicio ?? "").slice(0, 5);
+  const proximo = [...meusAgendamentos].sort((x, y) =>
     `${x.data} ${horaDe(x)}`.localeCompare(`${y.data} ${horaDe(y)}`),
   )[0];
   const checkinHoje = proximo && proximo.data === hojeStr;
-  const descreverDia = (a: any) => {
+  const descreverDia = (a: AgendamentoHome) => {
     const d = new Date(a.data + "T12:00:00");
     const diff = differenceInCalendarDays(d, new Date());
     const dia = diff === 0 ? "Hoje" : diff === 1 ? "Amanhã" : d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" });
@@ -307,10 +309,10 @@ export default function PortalHome() {
   // Serviços
   const doPlano = SERVICOS_PLANO.map((cfg) => ({
     atividade: cfg.label,
-    ...buildInclusoPlano((planoAtivo as any)?.servicos, consumosPlano as any[], cfg.tipo),
+    ...buildInclusoPlano(planoAtivo?.servicos, consumosPlano, cfg.tipo),
   })).filter((s) => s.total > 0);
-  const doAvulso = creditosAll.filter((c: any) => c.origem_tipo === "servico");
-  const vendasMap = new Map((vendasAvulso as any[]).map((v) => [v.id, v]));
+  const doAvulso = creditosAll.filter((c) => c.origem_tipo === "servico");
+  const vendasMap = new Map(vendasAvulso.map((v) => [v.id, v]));
 
   const btnPrimario =
     "flex min-h-[44px] flex-1 items-center justify-center bg-[#C8282A] px-4 text-[13px] font-bold uppercase tracking-[0.08em] text-white";
@@ -380,6 +382,8 @@ export default function PortalHome() {
         anexoPendente={pendenciasDocs?.anexoPendente ?? false}
       />
 
+      <PortalSemestralCard />
+
       {/* 4. Créditos de treino */}
       <section className="space-y-2">
         <SectionLabel>Créditos de treino{avisoCreditos ? "*" : ""}</SectionLabel>
@@ -442,7 +446,7 @@ export default function PortalHome() {
             </div>
             {(frequencia?.streak ?? 0) > 0 && (
               <p className="mt-3 text-sm font-bold text-foreground">
-                {frequencia!.streak} semana{frequencia!.streak > 1 ? "s" : ""} seguida{frequencia!.streak > 1 ? "s" : ""}
+                {(frequencia?.streak ?? 0)} semana{(frequencia?.streak ?? 0) > 1 ? "s" : ""} seguida{(frequencia?.streak ?? 0) > 1 ? "s" : ""}
               </p>
             )}
           </div>
@@ -514,7 +518,7 @@ export default function PortalHome() {
         <section className="space-y-2">
           <SectionLabel>Serviços contratados à parte</SectionLabel>
           <div className={`divide-y divide-[#4A4B4B] ${cartao}`}>
-            {doAvulso.map((s: any) => {
+            {doAvulso.map((s) => {
               const saldoS = s.ilimitado ? Infinity : s.quantidade_inicial - s.quantidade_usada;
               const { icon: Icon } = iconServico(s.atividade);
               const venda = s.origem_id ? vendasMap.get(s.origem_id) : null;

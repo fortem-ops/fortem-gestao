@@ -133,6 +133,7 @@ const PortalPagamentos = lazyWithReload(() => import("./pages/portal/PortalPagam
 const CadastrarCartaoPublico = lazyWithReload(() => import("./pages/CadastrarCartao"));
 const AceitarContratoToken = lazyWithReload(() => import("./pages/AceitarContratoToken"));
 const PortalHome = lazyWithReload(() => import("./pages/portal/PortalHome"));
+const PortalSemestral = lazyWithReload(() => import("./pages/portal/PortalSemestral"));
 const PortalWorkouts = lazyWithReload(() => import("./pages/portal/PortalWorkouts"));
 const PortalAssessments = lazyWithReload(() => import("./pages/portal/PortalAssessments"));
 const PortalComunidade = lazyWithReload(() => import("./pages/portal/PortalComunidade"));
@@ -258,6 +259,7 @@ const App = () => (
             >
               <Route path="/portal" element={<PortalInicio />} />
               <Route path="/portal/home" element={<Suspense fallback={<RouteFallback />}><PortalHome /></Suspense>} />
+              <Route path="/portal/semestral" element={<Suspense fallback={<RouteFallback />}><PortalSemestral /></Suspense>} />
               <Route path="/portal/perfil" element={<Suspense fallback={<RouteFallback />}><PortalProfile /></Suspense>} />
               <Route path="/portal/treinos" element={<Suspense fallback={<RouteFallback />}><PortalWorkouts /></Suspense>} />
               <Route path="/portal/avaliacoes" element={<Suspense fallback={<RouteFallback />}><PortalAssessments /></Suspense>} />

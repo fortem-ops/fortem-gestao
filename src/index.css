@@ -201,6 +201,27 @@
     color-scheme: dark;
   }
   /* Versão clara opcional do Portal do Aluno (isolada via data-portal-tema="claro") */
+  [data-portal="true"] .portal-semestral {
+    --primary: 359.3 78.09% 57.06%;
+    --primary-foreground: 0 0% 100%;
+    --semestral-botao: 0 66.7% 47.1%;
+  }
+  [data-portal="true"] .portal-semestral,
+  [data-portal="true"] .portal-semestral :is(div,p,span,a,button,li,h1,h2) {
+    font-family: 'Archivo', sans-serif;
+    letter-spacing: 0;
+  }
+  [data-portal="true"] .portal-semestral-chamada {
+    background: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+  }
+  [data-portal="true"] .portal-semestral-botao-claro {
+    background: hsl(var(--primary-foreground));
+    color: hsl(var(--semestral-botao));
+  }
+  [data-portal="true"] .portal-semestral-opcao-selecionada {
+    border-color: hsl(var(--foreground));
+  }
   [data-portal="true"][data-portal-tema="claro"] {
     --background: 0 0% 96.1%;       /* #F5F5F5 */
     --foreground: 0 0% 7.8%;        /* #141414 */
