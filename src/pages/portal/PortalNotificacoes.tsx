@@ -7,6 +7,7 @@ import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { useStudentPortal } from "@/contexts/StudentPortalContext";
 import { supabase } from "@/integrations/supabase/client";
 import { CheckCircle2, ArrowRight } from "lucide-react";
+import { textoBeneficiosPortal } from "@/lib/portalBeneficiosTexto";
 
 export default function PortalNotificacoes() {
   const { student } = useStudentPortal();
@@ -67,8 +68,8 @@ export default function PortalNotificacoes() {
               const conteudo = (
                 <div className="flex items-start justify-between gap-3 py-3">
                   <div className="min-w-0 flex-1 space-y-1">
-                    <p className="text-sm font-bold text-foreground">{aviso.title}</p>
-                    {aviso.body && <p className="text-xs text-[#B1B3B3]">{aviso.body}</p>}
+                    <p className="text-sm font-bold text-foreground">{textoBeneficiosPortal(aviso.title)}</p>
+                    {aviso.body && <p className="text-xs text-muted-foreground">{textoBeneficiosPortal(aviso.body)}</p>}
                     <p className="text-[11px] text-[#B1B3B3]">
                       {format(parseISO(aviso.enviado_em), "dd/MM 'às' HH:mm", { locale: ptBR })}
                     </p>

@@ -1,3 +1,5 @@
+import { PortalCalendario } from "@/components/portal/PortalCalendario";
+import type { Tables } from "@/integrations/supabase/types";
 import { horarioFuturoPortal } from "@/components/portal/portalPresentation";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -10,7 +12,7 @@ import {
   mensagemErroFilaEspera,
   type FilaEsperaItem,
 } from "@/lib/filaEspera";
-import { CalendarDays, Users, X, CheckCircle2, AlertCircle, Utensils, Footprints, Activity, ChevronDown, ChevronRight, Pin, CalendarPlus, Copy, Check } from "lucide-react";
+import { CalendarDays, Users, X, CheckCircle2, AlertCircle, Utensils, Footprints, Activity, ChevronDown, ChevronRight, Pin } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { saldoTotalPorAtividade } from "@/lib/creditosServicos";
@@ -22,6 +24,13 @@ import { lerReservaPendente, limparReservaPendente, salvarReservaPendente } from
 import { useStudentPortal } from "@/contexts/StudentPortalContext";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+
+type ServicoHorario = Pick<Tables<"agenda_servicos">, "id" | "atividade" | "horario_inicio" | "horario_fim" | "dia_semana" | "local" | "profissional_id" | "data_especifica" | "tipo">;
+type ChipServico = { h: ServicoHorario; estado: "meu" | "ocupado" | "livre"; meuId: string | null };
+type RetornoAgenda = { ok?: boolean; erro?: string; detalhe?: unknown; mensagem?: string; creditos_restantes?: number | null; credito_estornado?: boolean; token?: string; cancelados?: number };
+function lerRetornoAgenda(value: unknown): RetornoAgenda {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as RetornoAgenda : {};
+}
 
 type Slot = {
   id: string;
@@ -101,7 +110,7 @@ export default function PortalAgenda() {
   const [meusAgendamentosAberto, setMeusAgendamentosAberto] = useState(false);
   const [servicoSelecionado, setServicoSelecionado] = useState<string | null>(null);
   const [diaServico, setDiaServico] = useState<Date | null>(null);
-  const [confirmandoServico, setConfirmandoServico] = useState<{ h: any; data: string; label: string } | null>(null);
+  const [confirmandoServico, setConfirmandoServico] = useState<{ h: ServicoHorario; data: string; label: string } | null>(null);
   const [confirmandoFila, setConfirmandoFila] = useState<
     | { tipo: "treino"; slot: Slot; data: string; atividade: string; instrutor?: string }
     | { tipo: "servico"; agendaServicoId: string; data: string; horarioInicio: string; horarioFim: string; atividade: string }
@@ -114,8 +123,6 @@ export default function PortalAgenda() {
   const [horarioFixoParaRemover, setHorarioFixoParaRemover] = useState<string | null>(null);
   const [diaFixo, setDiaFixo] = useState<number>(1);
   const [slotFixo, setSlotFixo] = useState<string>("");
-  const [calCopied, setCalCopied] = useState(false);
-  const [calendarioAberto, setCalendarioAberto] = useState(false);
   const [horarioFixoAberto, setHorarioFixoAberto] = useState(false);
 
 
@@ -137,7 +144,7 @@ export default function PortalAgenda() {
       const { data } = await supabase
         .from("ciclos_credito")
         .select("creditos_liberados, creditos_usados, data_inicio, data_fim, status, contratos!inner(aluno_id, status)")
-        .eq("contratos.aluno_id", student!.id)
+        .eq("contratos.aluno_id", (student?.id ?? ""))
         .eq("contratos.status", "ativo")
         .eq("status", "ativo")
         .order("creditos_liberados", { ascending: false })
@@ -188,7 +195,7 @@ export default function PortalAgenda() {
     enabled: !!student,
     queryFn: async () => {
       const hoje = format(new Date(), "yyyy-MM-dd");
-      const { data, error } = await supabase.rpc("fn_tem_plano_corrida", { p_aluno_id: student!.id, p_data: hoje });
+      const { data, error } = await supabase.rpc("fn_tem_plano_corrida", { p_aluno_id: (student?.id ?? ""), p_data: hoje });
       if (error) throw error;
       return data === true;
     },
@@ -202,7 +209,7 @@ export default function PortalAgenda() {
     queryFn: async () => {
       const { data } = await supabase.from("profiles").select("user_id, full_name").in("user_id", instrutorIds);
       const map: Record<string, string> = {};
-      for (const p of data || []) map[p.user_id] = p.full_name;
+      for (const p of data || []) map[p.user_id] = p.full_name ?? "";
       return map;
     },
   });
@@ -233,7 +240,7 @@ export default function PortalAgenda() {
       const { data, error } = await supabase
         .from("treino_agendamentos")
         .select("id, slot_id, aluno_id, status")
-        .eq("aluno_id", student!.id)
+        .eq("aluno_id", (student?.id ?? ""))
         .eq("data", dataStr)
         .in("status", ["agendado", "confirmado", "realizado", "faltou"]);
       if (error) throw error;
@@ -249,7 +256,7 @@ export default function PortalAgenda() {
       const { data, error } = await supabase
         .from("treino_agendamentos")
         .select("*, treino_slots(*)")
-        .eq("aluno_id", student!.id)
+        .eq("aluno_id", (student?.id ?? ""))
         .gte("data", format(new Date(), "yyyy-MM-dd"))
         .in("status", ["agendado", "confirmado"])
         .order("data", { ascending: true })
@@ -267,7 +274,7 @@ export default function PortalAgenda() {
       const { data, error } = await supabase
         .from("portal_fila_espera")
         .select("id, aluno_id, tipo, slot_id, agenda_servico_id, data, horario_inicio, horario_fim, atividade, profissional_id, status")
-        .eq("aluno_id", student!.id)
+        .eq("aluno_id", (student?.id ?? ""))
         .eq("status", "ativo")
         .gte("data", format(new Date(), "yyyy-MM-dd"))
         .order("data", { ascending: true })
@@ -319,84 +326,6 @@ export default function PortalAgenda() {
     },
   });
 
-  // Gera token aleatório sem depender de crypto.randomUUID (indisponível em
-  // navegadores móveis antigos / contextos não seguros).
-  const gerarTokenCalendario = () => {
-    const bytes = new Uint8Array(32);
-    if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
-      crypto.getRandomValues(bytes);
-    } else {
-      for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
-    }
-    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-  };
-
-  // Feed ICS pessoal (webcal)
-
-  const {
-    data: calendarToken,
-    isError: calendarTokenError,
-    isFetching: calendarTokenFetching,
-    refetch: refetchCalendarToken,
-    error: calendarTokenErrorObj,
-  } = useQuery({
-    queryKey: ["portal-calendar-token", student?.id],
-    enabled: !!student,
-    retry: 1,
-    queryFn: async () => {
-      const fetchExisting = async () => {
-        const { data, error } = await (supabase as any)
-          .from("aluno_calendar_tokens")
-          .select("token")
-          .eq("aluno_id", student!.id)
-          .maybeSingle();
-        if (error) throw error;
-        return (data?.token as string | undefined) ?? null;
-      };
-
-      const existing = await fetchExisting();
-      if (existing) return existing;
-
-      const newToken = gerarTokenCalendario();
-      const { data, error } = await (supabase as any)
-        .from("aluno_calendar_tokens")
-        .insert({ aluno_id: student!.id, token: newToken })
-        .select("token")
-        .maybeSingle();
-
-      if (error) {
-        // Conflito (outra aba/dispositivo criou o token antes) → relê
-        const retry = await fetchExisting();
-        if (retry) return retry;
-        throw error;
-      }
-      if (data?.token) return data.token as string;
-
-      const after = await fetchExisting();
-      if (after) return after;
-      throw new Error("Não foi possível gerar o link do calendário.");
-    },
-  });
-
-
-  const supabaseUrl = (import.meta as any).env?.VITE_SUPABASE_URL as string | undefined;
-  const feedHttpsUrl = supabaseUrl && calendarToken
-    ? `${supabaseUrl}/functions/v1/agenda-ics?token=${calendarToken}`
-    : "";
-  const feedWebcalUrl = feedHttpsUrl.replace(/^https?:\/\//, "webcal://");
-
-  const copyFeed = async () => {
-    if (!feedHttpsUrl) return;
-    try {
-      await navigator.clipboard.writeText(feedHttpsUrl);
-      setCalCopied(true);
-      toast.success("Link copiado");
-      setTimeout(() => setCalCopied(false), 2000);
-    } catch {
-      toast.error("Não foi possível copiar");
-    }
-  };
-
   // Dias que têm slots ativos (bolinha vermelha) — por modalidade
   const { data: diasPorModalidade } = useQuery({
     queryKey: ["portal-dias-com-slots"],
@@ -404,7 +333,7 @@ export default function PortalAgenda() {
       const { data } = await supabase.from("treino_slots").select("dia_semana, modalidade").eq("ativo", true);
       const treino = new Set<number>();
       const corrida = new Set<number>();
-      for (const s of (data || []) as any[]) {
+      for (const s of (data || [])) {
         (s.modalidade === "corrida" ? corrida : treino).add(s.dia_semana);
       }
       return { treino, corrida };
@@ -418,10 +347,10 @@ export default function PortalAgenda() {
     queryKey: ["portal-horarios-fixos", student?.id],
     enabled: !!student,
     queryFn: async () => {
-      const { data } = await (supabase as any)
+      const { data } = await supabase
         .from("treino_horarios_fixos")
         .select("*, treino_slots(horario_inicio, horario_fim)")
-        .eq("aluno_id", student!.id)
+        .eq("aluno_id", (student?.id ?? ""))
         .eq("ativo", true)
         .order("dia_semana");
       return data || [];
@@ -433,7 +362,7 @@ export default function PortalAgenda() {
     queryKey: ["portal-plano-horario-fixo", student?.id],
     enabled: !!student,
     queryFn: async () => {
-      const { data } = await queryPlanoPrincipalAtivo(student!.id, "tipo");
+      const { data } = await queryPlanoPrincipalAtivo((student?.id ?? ""), "tipo");
       return data ? { tipo: data.tipo, frequencia_semanal: student?.frequencia_semanal ?? 1 } : null;
     },
   });
@@ -443,7 +372,7 @@ export default function PortalAgenda() {
     queryKey: ["portal-slots-fixo-dia", diaFixo],
     enabled: showAdicionarFixo,
     queryFn: async () => {
-      const { data } = await (supabase as any)
+      const { data } = await supabase
         .from("treino_slots")
         .select("*")
         .eq("dia_semana", diaFixo)
@@ -460,12 +389,12 @@ export default function PortalAgenda() {
     queryFn: async () => {
       const hoje = format(new Date(), "yyyy-MM-dd");
       const { data } = await supabase
-        .from("creditos_aluno" as any)
+        .from("creditos_aluno")
         .select("atividade, quantidade_inicial, quantidade_usada, ilimitado, data_validade")
-        .eq("aluno_id", student!.id)
+        .eq("aluno_id", (student?.id ?? ""))
         .eq("ativo", true)
         .neq("atividade", "Treino");
-      return ((data as any[]) || []).filter(
+      return (data || []).filter(
         (c) => !c.data_validade || c.data_validade >= hoje
       );
     },
@@ -476,8 +405,8 @@ export default function PortalAgenda() {
     queryKey: ["portal-agenda-plano-servicos", student?.id],
     enabled: !!student,
     queryFn: async () => {
-      const { data } = await queryPlanoPrincipalAtivo(student!.id, "id, servicos");
-      return data as any;
+      const { data } = await queryPlanoPrincipalAtivo((student?.id ?? ""), "id, servicos");
+      return data;
     },
   });
 
@@ -488,9 +417,9 @@ export default function PortalAgenda() {
       const { data } = await supabase
         .from("consumo_servicos")
         .select("tipo_servico, tipo_registro, quantidade, agenda_id")
-        .eq("aluno_id", student!.id)
-        .eq("plano_id", planoAtivoServicos!.id);
-      return (data as any[]) || [];
+        .eq("aluno_id", (student?.id ?? ""))
+        .eq("plano_id", (planoAtivoServicos?.id ?? ""));
+      return data || [];
     },
   });
 
@@ -498,9 +427,9 @@ export default function PortalAgenda() {
   const saldoPorAtividade = useMemo(
     () =>
       saldoTotalPorAtividade(
-        (planoAtivoServicos as any)?.servicos,
-        consumosPlano as any[],
-        creditosServicos as any[],
+        planoAtivoServicos?.servicos,
+        consumosPlano,
+        creditosServicos,
       ),
     [planoAtivoServicos, consumosPlano, creditosServicos],
   );
@@ -514,7 +443,7 @@ export default function PortalAgenda() {
       const { data } = await supabase
         .from("agenda_servicos")
         .select("id, atividade, horario_inicio, horario_fim, dia_semana, local, profissional_id, data_especifica, tipo")
-        .eq("atividade", servicoSelecionado!)
+        .eq("atividade", (servicoSelecionado ?? ""))
         .eq("visivel_portal", true)
         .is("aluno_id", null)
         .order("dia_semana")
@@ -535,7 +464,7 @@ export default function PortalAgenda() {
   );
 
   const profissionaisHorarios = useMemo(
-    () => Array.from(new Set((horariosServico as any[]).map((h) => h.profissional_id).filter(Boolean))),
+    () => Array.from(new Set(horariosServico.map((h) => h.profissional_id).filter((id): id is string => !!id))),
     [horariosServico],
   );
 
@@ -571,18 +500,18 @@ export default function PortalAgenda() {
       const { data } = await supabase
         .from("agenda_servicos")
         .select("id, atividade, local, data_especifica, horario_inicio, horario_fim")
-        .eq("aluno_id", student!.id)
+        .eq("aluno_id", (student?.id ?? ""))
         .gte("data_especifica", format(new Date(), "yyyy-MM-dd"))
         .order("data_especifica", { ascending: true });
-      return (data || []) as any[];
+      return (data || []);
     },
   });
 
   const horariosServicoPorDia = useMemo(() => {
-    const map: Record<string, any[]> = {};
+    const map: Record<string, ChipServico[]> = {};
     for (const d of dias14) {
       const key = format(d, "yyyy-MM-dd");
-      const doDia = (horariosServico as any[]).filter((h) => {
+      const doDia = horariosServico.filter((h) => {
         if (h.data_especifica) return h.data_especifica === key;
         return h.dia_semana === d.getDay();
       });
@@ -591,7 +520,7 @@ export default function PortalAgenda() {
         .filter((h) => horarioFuturoPortal(key, String(h.horario_inicio), agoraVisual))
         .map((h) => {
           const ini = String(h.horario_inicio).slice(0, 5);
-          const meu = (servicosFuturos as any[]).find(
+          const meu = servicosFuturos.find(
             (s) => s.atividade === h.atividade && s.data_especifica === key && String(s.horario_inicio).slice(0, 5) === ini,
           );
           if (meu) return { h, estado: "meu" as const, meuId: meu.id as string };
@@ -611,7 +540,7 @@ export default function PortalAgenda() {
     queryFn: async () => {
       const { data } = await supabase.from("profiles").select("id, full_name").in("id", profissionaisHorarios as string[]);
       const map: Record<string, string> = {};
-      for (const p of (data as any[]) || []) map[p.id] = p.full_name;
+      for (const p of data || []) map[p.id] = p.full_name ?? "";
       return map;
     },
   });
@@ -621,7 +550,7 @@ export default function PortalAgenda() {
     queryKey: ["portal-recovery-mensal", student?.id],
     enabled: !!student,
     queryFn: async () => {
-      const { data } = await (supabase as any).rpc("fn_recovery_mensal_meu");
+      const { data } = await supabase.rpc("fn_recovery_mensal_meu");
       return (data ?? null) as { ativo: boolean; total: number; saldo: number; renova_em: string } | null;
     },
   });
@@ -631,7 +560,7 @@ export default function PortalAgenda() {
     queryKey: ["portal-recovery-avulso-preco"],
     enabled: !!student,
     queryFn: async () => {
-      const { data } = await (supabase as any).rpc("fn_portal_recovery_avulso_preco");
+      const { data } = await supabase.rpc("fn_portal_recovery_avulso_preco");
       const v = Number(data);
       return Number.isFinite(v) && v > 0 ? v : null;
     },
@@ -639,7 +568,8 @@ export default function PortalAgenda() {
 
   const comprarRecovery = useMutation({
     mutationFn: async (escolha?: { agendaId: string; data: string; atividade: string; horario: string }) => {
-      const { data, error } = await (supabase as any).rpc("fn_portal_recovery_avulso_link");
+      const { data: raw, error } = await supabase.rpc("fn_portal_recovery_avulso_link");
+      const data = lerRetornoAgenda(raw);
       if (error || !data?.token) throw new Error(error?.message ?? "sem_link");
       if (escolha && student?.id) {
         salvarReservaPendente({
@@ -678,10 +608,11 @@ export default function PortalAgenda() {
     (async () => {
       for (let tentativa = 0; tentativa < 10; tentativa++) {
         if (!lerReservaPendente(student.id)) break;
-        const { data: r, error } = await (supabase as any).rpc("fn_agendar_servico", {
+        const { data: raw, error } = await supabase.rpc("fn_agendar_servico", {
           p_agenda_servico_id: reserva.agenda_id,
           p_data: reserva.data,
         });
+        const r = lerRetornoAgenda(raw);
         const erro = error ? "erro_interno" : r?.ok ? null : String(r?.erro ?? "erro");
         if (!erro) {
           limparReservaPendente();
@@ -730,7 +661,7 @@ export default function PortalAgenda() {
       const { data } = await supabase
         .from("treino_agendamentos")
         .select("id, data, horario_inicio, horario_fim, status, treino_slots(modalidade)")
-        .eq("aluno_id", student!.id)
+        .eq("aluno_id", (student?.id ?? ""))
         .lte("data", format(new Date(), "yyyy-MM-dd"))
         .in("status", ["realizado", "faltou", "cancelado"])
         .order("data", { ascending: false })
@@ -740,7 +671,7 @@ export default function PortalAgenda() {
   });
 
   // Regra: cancelamento só estorna crédito com 8h+ de antecedência
-  const servicoDentroPrazo = (s: any) => {
+  const servicoDentroPrazo = (s: { data_especifica: string | null; horario_inicio: string | null }) => {
     if (!s?.data_especifica) return false;
     const inicio = new Date(`${s.data_especifica}T${(s.horario_inicio || "00:00:00").slice(0, 8)}`);
     return inicio.getTime() - Date.now() >= 8 * 60 * 60 * 1000;
@@ -754,11 +685,11 @@ export default function PortalAgenda() {
       const { data } = await supabase
         .from("agenda_servicos")
         .select("id, atividade, local, data_especifica, horario_inicio")
-        .eq("aluno_id", student!.id)
+        .eq("aluno_id", (student?.id ?? ""))
         .lt("data_especifica", format(new Date(), "yyyy-MM-dd"))
         .order("data_especifica", { ascending: false })
         .limit(30);
-      return (data || []) as any[];
+      return (data || []);
     },
   });
 
@@ -772,11 +703,11 @@ export default function PortalAgenda() {
         p_data: data,
       });
       if (error) throw error;
-      const r = result as any;
-      if (!r.ok) throw new Error(r.erro);
+      const r = lerRetornoAgenda(result);
+      if (!r.ok) throw new Error(r.erro ?? "erro");
       return r;
     },
-    onSuccess: (result: any) => {
+    onSuccess: (result) => {
       toast.success("Treino agendado!", {
         description:
           result.creditos_restantes == null
@@ -789,7 +720,7 @@ export default function PortalAgenda() {
       qc.invalidateQueries({ queryKey: ["portal-home-ciclo"] });
       qc.invalidateQueries({ queryKey: ["portal-home-plano"] });
     },
-    onError: (e: any) => {
+    onError: (e: Error) => {
       const msgs: Record<string, string> = {
         sem_creditos: "Você não tem créditos disponíveis.",
         sem_plano_corrida: "Este horário é exclusivo para alunos com plano de Corrida ativo. Fale com a equipe para contratar.",
@@ -806,15 +737,15 @@ export default function PortalAgenda() {
 
   const agendarServico = useMutation({
     mutationFn: async ({ agendaId, data }: { agendaId: string; data: string }) => {
-      const { data: result, error } = await (supabase as any).rpc("fn_agendar_servico", {
+      const { data: result, error } = await supabase.rpc("fn_agendar_servico", {
         p_agenda_servico_id: agendaId,
         p_data: data,
       });
       if (error) throw error;
-      const r = result as any;
+      const r = lerRetornoAgenda(result);
       if (!r?.ok) {
         const err = new Error(r?.erro || "erro");
-        (err as any).detalhe = r?.detalhe;
+        Object.assign(err, { detalhe: r?.detalhe });
         throw err;
       }
       return r;
@@ -831,8 +762,8 @@ export default function PortalAgenda() {
       qc.invalidateQueries({ queryKey: ["portal-servicos-futuros"] });
       qc.invalidateQueries({ queryKey: ["portal-recovery-mensal"] });
     },
-    onError: (e: any) => {
-      console.error("fn_agendar_servico erro:", e.message, e?.detalhe || "");
+    onError: (e: Error) => {
+      console.error("fn_agendar_servico erro:", e.message, ("detalhe" in e ? e.detalhe : ""));
       const msgs: Record<string, string> = {
         sem_creditos: "Você não tem créditos disponíveis para este serviço.",
         sem_vaga: "Esse horário já foi reservado por outro aluno.",
@@ -851,11 +782,11 @@ export default function PortalAgenda() {
         p_agendamento_id: agendamentoId,
       });
       if (error) throw error;
-      const r = result as any;
-      if (!r.ok) throw new Error(r.erro);
+      const r = lerRetornoAgenda(result);
+      if (!r.ok) throw new Error(r.erro ?? "erro");
       return r;
     },
-    onSuccess: (result: any) => {
+    onSuccess: (result) => {
       toast.success("Agendamento cancelado", { description: result.mensagem });
       setCancelando(null);
       qc.invalidateQueries({ queryKey: ["portal-meus-agendamentos"] });
@@ -869,15 +800,15 @@ export default function PortalAgenda() {
 
   const cancelarServico = useMutation({
     mutationFn: async (agendaId: string) => {
-      const { data: result, error } = await (supabase as any).rpc("fn_cancelar_agendamento_servico", {
+      const { data: result, error } = await supabase.rpc("fn_cancelar_agendamento_servico", {
         p_agenda_id: agendaId,
       });
       if (error) throw error;
-      const r = result as any;
+      const r = lerRetornoAgenda(result);
       if (!r?.ok) throw new Error(r?.erro || "erro");
       return r;
     },
-    onSuccess: (result: any) => {
+    onSuccess: (result) => {
       toast.success("Serviço cancelado", {
         description: result?.credito_estornado
           ? "Seu crédito foi estornado."
@@ -892,7 +823,7 @@ export default function PortalAgenda() {
       qc.invalidateQueries({ queryKey: ["portal-agenda-reservas-servico"] });
       qc.invalidateQueries({ queryKey: ["portal-agenda-horarios-servico"] });
     },
-    onError: (e: any) => {
+    onError: (e: Error) => {
       const msgs: Record<string, string> = {
         data_passada: "Não é possível cancelar um atendimento que já passou.",
         nao_autorizado: "Este agendamento não pertence a você.",
@@ -906,6 +837,7 @@ export default function PortalAgenda() {
 
   return (
     <div className="space-y-6 pb-32 pt-4 animate-fade-in">
+      <PortalCalendario />
       {/* Header */}
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -934,7 +866,7 @@ export default function PortalAgenda() {
         ].map((tab) => (
           <button
             key={tab.key}
-            onClick={() => setAbaAgenda(tab.key as any)}
+            onClick={() => setAbaAgenda(tab.key === "servicos" ? "servicos" : "treinos")}
             role="tab"
             aria-selected={abaAgenda === tab.key}
             className={`min-h-[44px] flex-1 border-b-2 text-[13px] font-bold uppercase tracking-[0.08em] ${
@@ -1047,7 +979,7 @@ export default function PortalAgenda() {
                         </div>
                       ) : (
                         <div className="pt-3 space-y-2">
-                          {horariosFixos.map((hf: any) => {
+                          {horariosFixos.map((hf) => {
                             const pausado = hf.pausado_ate && new Date(hf.pausado_ate) >= new Date();
                             return (
                               <div key={hf.id} className={`bg-card border rounded-xl p-4 flex items-center gap-3 ${pausado ? "border-border opacity-60" : "border-primary/30"}`}>
@@ -1185,7 +1117,7 @@ export default function PortalAgenda() {
                     const vagas = Math.max(0, slot.capacidade_maxima - ocupadas);
                     const meu = meusAgendamentosDia.find((a) => a.slot_id === slot.id);
                     const jaTemNoDia = meusAgendamentos.some(
-                      (a) => a.data === dataStr && (((a as any).treino_slots?.modalidade === "corrida") === isCorrida)
+                      (a) => a.data === dataStr && ((a.treino_slots?.modalidade === "corrida") === isCorrida)
                     );
                     const lotado = ocupadas >= slot.capacidade_maxima;
                     const instrutorNome = slot.instrutor_id ? instrutores[slot.instrutor_id] : null;
@@ -1405,7 +1337,7 @@ export default function PortalAgenda() {
                   {diaEfetivo && <SectionLabel>{format(diaEfetivo, "EEEE, dd 'de' MMMM", { locale: ptBR })}</SectionLabel>}
 
                   {PERIODOS.map((p) => {
-                    const doPeriodo = chipsDoDia.filter((c: any) => {
+                    const doPeriodo = chipsDoDia.filter((c) => {
                       const m = minutosDe(c.h.horario_inicio);
                       return m >= p.de && m <= p.ate;
                     });
@@ -1417,7 +1349,7 @@ export default function PortalAgenda() {
                           <span aria-hidden className="h-px flex-1 bg-[#4A4B4B]" />
                         </div>
                         <div className="grid grid-cols-3 gap-2">
-                          {doPeriodo.map((c: any) => {
+                          {doPeriodo.map((c) => {
                             const ini = String(c.h.horario_inicio).slice(0, 5);
                             const key = `${c.h.id}-${diaServicoStr}`;
                             if (c.estado === "meu") {
@@ -1461,7 +1393,7 @@ export default function PortalAgenda() {
                                     setConfirmandoFila({
                                       tipo: "servico",
                                       agendaServicoId: c.h.id,
-                                      data: diaServicoStr!,
+                                      data: (diaServicoStr ?? ""),
                                       horarioInicio: c.h.horario_inicio,
                                       horarioFim: c.h.horario_fim,
                                       atividade: servicoAtual.label,
@@ -1479,7 +1411,7 @@ export default function PortalAgenda() {
                                 key={key}
                                 type="button"
                                 aria-label={`${ini}, livre`}
-                                onClick={() => setConfirmandoServico({ h: c.h, data: diaServicoStr!, label: servicoAtual.label })}
+                                onClick={() => setConfirmandoServico({ h: c.h, data: (diaServicoStr ?? ""), label: servicoAtual.label })}
                                 className="h-14 border border-[#4A4B4B] bg-[#1A1A1A] flex flex-col items-center justify-center leading-none"
                               >
                                 <span className="text-[18px] font-bold text-foreground">{ini}</span>
@@ -1504,103 +1436,6 @@ export default function PortalAgenda() {
       })()}
 
       <div className="space-y-3">
-          {/* ── SINCRONIZAR CALENDÁRIO ── */}
-          <section className="space-y-2">
-            <div
-              className={cn(
-                "bg-card border rounded-2xl overflow-hidden transition-colors cursor-pointer",
-                calendarioAberto ? "border-border" : "border-border hover:border-primary/30"
-              )}
-            >
-              <button
-                onClick={() => setCalendarioAberto((v) => !v)}
-                className="w-full flex items-center justify-between gap-3 p-4 text-left"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-[#2C2C2C] flex items-center justify-center shrink-0">
-                    <CalendarPlus className="w-4 h-4 text-primary" />
-                  </div>
-                  <p className="text-sm font-semibold text-foreground line-clamp-2 leading-snug">
-                    Integrar com calendário do celular
-                  </p>
-                </div>
-                <ChevronDown
-                  className={cn(
-                    "w-4 h-4 text-muted-foreground shrink-0 transition-transform",
-                    calendarioAberto && "rotate-180"
-                  )}
-                />
-              </button>
-
-              {calendarioAberto && (
-                <div className="px-4 pb-4 space-y-3 border-t border-border/50">
-                  <p className="text-xs text-muted-foreground pt-3">
-                    Seus treinos e serviços aparecem automaticamente no seu calendário.
-                  </p>
-
-                  {calendarTokenError && !feedHttpsUrl ? (
-                    <div className="flex flex-col gap-1 bg-destructive/10 border border-destructive/30 rounded-lg px-3 py-2">
-                      <div className="flex items-center gap-2">
-                        <p className="text-[11px] text-destructive flex-1">
-                          Não foi possível gerar o link do calendário.
-                        </p>
-                        <button
-                          onClick={() => void refetchCalendarToken()}
-                          disabled={calendarTokenFetching}
-                          className="text-[11px] font-bold text-primary shrink-0 disabled:opacity-40"
-                        >
-                          {calendarTokenFetching ? "Tentando…" : "Tentar novamente"}
-                        </button>
-                      </div>
-                      {calendarTokenErrorObj && (
-                        <p className="text-[10px] text-destructive/80 font-mono break-all">
-                          {(calendarTokenErrorObj as any).code ? `[${(calendarTokenErrorObj as any).code}] ` : ""}
-                          {(calendarTokenErrorObj as Error).message}
-                        </p>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2 bg-[#0F0F0F] border border-border rounded-lg px-3 py-2">
-                      <p className="text-[11px] text-muted-foreground truncate flex-1 font-mono">
-                        {feedHttpsUrl || "Gerando link…"}
-                      </p>
-                      <button
-                        onClick={copyFeed}
-                        disabled={!feedHttpsUrl}
-                        className="w-7 h-7 rounded-md bg-primary/10 flex items-center justify-center shrink-0 disabled:opacity-40"
-                        aria-label="Copiar link"
-                      >
-                        {calCopied ? <Check className="w-3.5 h-3.5 text-primary" /> : <Copy className="w-3.5 h-3.5 text-primary" />}
-                      </button>
-                    </div>
-                  )}
-
-
-                  {feedWebcalUrl && (
-                    <a
-                      href={feedWebcalUrl}
-                      className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-primary/30 text-xs font-bold text-primary"
-                    >
-                      <CalendarPlus className="w-3.5 h-3.5" /> Abrir no Calendário do iPhone
-                    </a>
-                  )}
-
-                  <div className="space-y-2 pt-1">
-                    <div className="text-[11px] text-muted-foreground leading-relaxed">
-                      <p className="font-semibold text-foreground mb-0.5">Google Calendar</p>
-                      <p>Abra <span className="font-mono text-foreground">calendar.google.com</span> no computador → <span className="text-foreground">Outras agendas (+)</span> → <span className="text-foreground">Por URL</span> → cole o link.</p>
-                    </div>
-                    <div className="text-[11px] text-muted-foreground leading-relaxed">
-                      <p className="font-semibold text-foreground mb-0.5">iPhone</p>
-                      <p>Toque em <span className="text-foreground">Abrir no Calendário do iPhone</span>, ou copie o link e cole em <span className="text-foreground">Ajustes → Calendário → Contas → Adicionar Conta → Outra → Calendário por Assinatura</span>.</p>
-                    </div>
-                  </div>
-
-                  <p className="text-[10px] text-muted-foreground">O link é pessoal — não compartilhe. A atualização no calendário pode levar algumas horas.</p>
-                </div>
-              )}
-            </div>
-          </section>
         <section className="space-y-2">
           <button
             onClick={() => setHistoricoAberto((v) => !v)}
@@ -1826,7 +1661,7 @@ export default function PortalAgenda() {
             <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-2">
               {meusAgendamentos.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-6">Nenhum treino agendado.</p>
-              ) : meusAgendamentos.map((ag: any) => {
+              ) : meusAgendamentos.map((ag) => {
                 const deadline = new Date(`${ag.data}T${ag.horario_inicio}`);
                 deadline.setHours(deadline.getHours() - 1);
                 const dentroDoPrazo = new Date() < deadline;
@@ -1875,7 +1710,7 @@ export default function PortalAgenda() {
               {servicosFuturos.length > 0 && (
                 <p className="pt-3 text-[13px] font-bold uppercase tracking-[0.08em] text-[#B1B3B3]">Serviços</p>
               )}
-              {servicosFuturos.map((s: any) => (
+              {servicosFuturos.map((s) => (
                 <div key={s.id} className="border border-[#4A4B4B] p-4">
                   <div className="flex items-center gap-4">
                     <div className="text-center min-w-[44px] shrink-0">
@@ -2044,7 +1879,7 @@ export default function PortalAgenda() {
 
       {/* Dialog cancelar serviço */}
       {cancelandoServico && (() => {
-        const s = servicosFuturos.find((x: any) => x.id === cancelandoServico);
+        const s = servicosFuturos.find((x) => x.id === cancelandoServico);
         if (!s) return null;
         return (
           <div className="fixed inset-0 bg-black/70 z-[60] flex items-end">
@@ -2092,7 +1927,7 @@ export default function PortalAgenda() {
                 <p className="font-black text-base text-foreground" style={{fontFamily:'Archivo,sans-serif'}}>Histórico de Treinos</p>
                 {(() => {
                   const mesAtual = format(new Date(), "yyyy-MM");
-                  const realizadosMes = historicoTreinos.filter((h: any) =>
+                  const realizadosMes = historicoTreinos.filter((h) =>
                     h.data.startsWith(mesAtual) && h.status === "realizado"
                   ).length;
                   return realizadosMes > 0 ? (
@@ -2117,7 +1952,7 @@ export default function PortalAgenda() {
               ].map(f => (
                 <button
                   key={f.key}
-                  onClick={() => setFiltroTreinos(f.key as any)}
+                  onClick={() => setFiltroTreinos(f.key as "todos" | "realizado" | "faltou" | "cancelado")}
                   className={`shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full transition-colors ${
                     filtroTreinos === f.key
                       ? "bg-primary text-white"
@@ -2132,8 +1967,8 @@ export default function PortalAgenda() {
             {/* Lista */}
             <div className="overflow-y-auto flex-1 px-5 pb-8 space-y-2">
               {historicoTreinos
-                .filter((h: any) => filtroTreinos === "todos" || h.status === filtroTreinos)
-                .map((h: any) => (
+                .filter((h) => filtroTreinos === "todos" || h.status === filtroTreinos)
+                .map((h) => (
                   <div key={h.id} className="flex items-center gap-3 py-3 border-b border-border last:border-0">
                     <div className="text-center min-w-[44px] shrink-0">
                       <p className="text-[10px] font-bold uppercase text-muted-foreground">
@@ -2169,7 +2004,7 @@ export default function PortalAgenda() {
                     </span>
                   </div>
                 ))}
-              {historicoTreinos.filter((h: any) => filtroTreinos === "todos" || h.status === filtroTreinos).length === 0 && (
+              {historicoTreinos.filter((h) => filtroTreinos === "todos" || h.status === filtroTreinos).length === 0 && (
                 <p className="text-sm text-muted-foreground text-center py-8">Nenhum treino encontrado.</p>
               )}
             </div>
@@ -2191,7 +2026,7 @@ export default function PortalAgenda() {
             <div className="overflow-y-auto flex-1 px-5 pb-8 space-y-2 pt-3">
               {historicoServicos.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-8">Nenhum serviço registrado.</p>
-              ) : historicoServicos.map((s: any) => {
+              ) : historicoServicos.map((s) => {
                 const { icon: Icon } = iconServico(s.atividade ?? "");
                 return (
                   <div key={s.id} className="flex items-center gap-3 py-3 border-b border-border last:border-0">
@@ -2250,7 +2085,7 @@ export default function PortalAgenda() {
                   <p className="text-xs text-muted-foreground">Nenhum slot disponível neste dia.</p>
                 ) : (
                   <div className="space-y-2">
-                    {slotsFixo.map((s: any) => (
+                    {slotsFixo.map((s) => (
                       <button
                         key={s.id}
                         onClick={() => setSlotFixo(s.id)}
@@ -2271,10 +2106,10 @@ export default function PortalAgenda() {
                 disabled={!slotFixo}
                 onClick={async () => {
                   if (!slotFixo || !student) return;
-                  const slot = slotsFixo.find((s: any) => s.id === slotFixo);
+                  const slot = slotsFixo.find((s) => s.id === slotFixo);
                   if (!slot) return;
                   try {
-                    const { error } = await (supabase as any).from("treino_horarios_fixos").insert({
+                    const { error } = await supabase.from("treino_horarios_fixos").insert({
                       aluno_id: student.id,
                       slot_id: slotFixo,
                       dia_semana: diaFixo,
@@ -2289,8 +2124,8 @@ export default function PortalAgenda() {
                     qc.invalidateQueries({ queryKey: ["portal-meus-agendamentos"] });
                     setShowAdicionarFixo(false);
                     setSlotFixo("");
-                  } catch (e: any) {
-                    toast.error(e.message);
+                  } catch (e: unknown) {
+                    toast.error(e instanceof Error ? e.message : "Não foi possível configurar o horário.");
                   }
                 }}
                 className="flex-1 min-h-[44px] bg-[#C8282A] text-white font-bold uppercase tracking-[0.08em] text-[13px] disabled:opacity-40"
@@ -2313,7 +2148,8 @@ export default function PortalAgenda() {
               <button onClick={() => setHorarioFixoParaRemover(null)} className="flex-1 py-3 rounded-xl bg-muted text-foreground font-semibold text-sm">Cancelar</button>
               <button
                 onClick={async () => {
-                  const { data, error } = await (supabase as any).rpc("fn_excluir_horario_fixo", { p_horario_fixo_id: horarioFixoParaRemover });
+                  const { data: raw, error } = await supabase.rpc("fn_excluir_horario_fixo", { p_horario_fixo_id: horarioFixoParaRemover });
+                  const data = lerRetornoAgenda(raw);
                   if (error || !data?.ok) {
                     toast.error("Não foi possível remover o horário fixo.");
                   } else {

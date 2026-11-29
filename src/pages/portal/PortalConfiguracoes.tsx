@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Moon, Sun } from "lucide-react";
 import { usePortalTema, type PortalTema } from "@/hooks/usePortalTema";
 import { cn } from "@/lib/utils";
+import { PortalCalendario } from "@/components/portal/PortalCalendario";
 
 const OPCOES_TEMA: { valor: PortalTema; titulo: string; descricao: string; icon: typeof Moon }[] = [
   { valor: "escuro", titulo: "Escuro", descricao: "Padrão do portal", icon: Moon },
@@ -72,6 +73,7 @@ export default function PortalConfiguracoes() {
           })}
         </div>
       </section>
+      <PortalCalendario configuracoes />
     </div>
   );
 }

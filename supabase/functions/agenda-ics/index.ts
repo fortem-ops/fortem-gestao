@@ -1,6 +1,7 @@
 // Public ICS feed for a student's calendar subscription (webcal://)
 // Accessed directly by Google Calendar / Apple Calendar — no auth session.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { acessoAppCalendario } from "../_shared/calendar-client.ts";
 
 const TZ = "America/Sao_Paulo";
 const PRODID = "-//Fortem//Agenda Aluno//PT-BR";
@@ -71,7 +72,7 @@ function buildCalendar(name: string, events: string[]): string {
 
 const ICAL_HEADERS = {
   "Content-Type": "text/calendar; charset=utf-8",
-  "Cache-Control": "public, max-age=900",
+  "Cache-Control": "private, no-store",
   "Access-Control-Allow-Origin": "*",
 };
 
@@ -152,8 +153,8 @@ Deno.serve(async (req) => {
       .eq("aluno_id", alunoId);
 
     // Fetch exceptions for the recurring ones
-    const recorrentesIds = (servicos ?? []).filter((s: any) => !s.data_especifica).map((s: any) => s.id);
-    let excecoesByAgenda = new Map<string, string[]>();
+    const recorrentesIds = (servicos ?? []).filter((s) => !s.data_especifica).map((s) => s.id);
+    const excecoesByAgenda = new Map<string, string[]>();
     if (recorrentesIds.length > 0) {
       const { data: excs } = await supabase
         .from("agenda_servicos_excecoes")
@@ -213,6 +214,10 @@ Deno.serve(async (req) => {
       events.push(...lines);
     }
 
+    if (acessoAppCalendario(req.method, req.headers.get("user-agent") ?? "")) {
+      const { error } = await supabase.rpc("fn_calendario_registrar_acesso", { p_token: token });
+      if (error) console.error("agenda-ics: não foi possível confirmar integração");
+    }
     return new Response(buildCalendar(calName, events), { headers: ICAL_HEADERS, status: 200 });
   } catch (err) {
     console.error("agenda-ics error:", err);

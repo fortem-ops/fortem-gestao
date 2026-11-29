@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { desafioMaisProximo, percentualDesafio, type DesafioPortal } from "./portalPresentation";
 import { textoRecompensaDesafio } from "@/lib/portalReorganizacao";
+import { textoBeneficiosPortal } from "@/lib/portalBeneficiosTexto";
 
 export default function PortalDesafioColetivo({ enabled, compacto = false }: { enabled: boolean; compacto?: boolean }) {
   // Mesma consulta e cache anteriormente usados pela Home.
@@ -11,7 +12,7 @@ export default function PortalDesafioColetivo({ enabled, compacto = false }: { e
     queryKey: ["portal-desafios-ativos"], enabled,
     queryFn: async () => {
       const hoje = new Date().toISOString().slice(0, 10);
-      const { data } = await (supabase as any)
+      const { data } = await supabase
         .from("clube_desafios").select("*").eq("status", "ativo")
         .lte("data_inicio", hoje).gte("data_fim", hoje)
         .order("data_fim", { ascending: true });
@@ -26,15 +27,15 @@ export default function PortalDesafioColetivo({ enabled, compacto = false }: { e
       const pct = percentualDesafio(d);
       const faltam = Math.max(0, d.valor_meta - d.progresso_atual);
       const dataFimBr = new Date(`${d.data_fim}T12:00:00`).toLocaleDateString("pt-BR");
-      const recompensa = textoRecompensaDesafio(d);
+      const recompensa = textoBeneficiosPortal(textoRecompensaDesafio(d));
       const conteudo = <>
         <p className="text-[13px] font-bold uppercase tracking-[0.08em] text-muted-foreground">Desafio coletivo</p>
         <div className="flex items-start justify-between gap-3">
-          <h2 className="min-w-0 flex-1 break-words text-base font-bold">{d.titulo}</h2>
+          <h2 className="min-w-0 flex-1 break-words text-base font-bold">{textoBeneficiosPortal(d.titulo)}</h2>
           <span className="shrink-0 text-lg font-bold">{pct}%</span>
           {compacto && <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" />}
         </div>
-        {!compacto && d.descricao && <p className="text-sm text-muted-foreground">{d.descricao}</p>}
+        {!compacto && d.descricao && <p className="text-sm text-muted-foreground">{textoBeneficiosPortal(d.descricao)}</p>}
         <div role="progressbar" aria-label={d.titulo} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-1 overflow-hidden bg-border">
           <div className="h-full bg-foreground" style={{ width: `${pct}%` }} />
         </div>

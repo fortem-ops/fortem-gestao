@@ -2248,6 +2248,20 @@
       "when": 1795811981494,
       "tag": "0320_portal_sugestoes_melhorias",
       "breakpoints": true
+    },
+    {
+      "idx": 321,
+      "version": "7",
+      "when": 1795974609044,
+      "tag": "0321_portal_calendario_integracao_beneficios",
+      "breakpoints": true
+    },
+    {
+      "idx": 322,
+      "version": "7",
+      "when": 1795974970416,
+      "tag": "0322_calendario_compatibilidade_link_seguro",
+      "breakpoints": true
     }
   ]
 }

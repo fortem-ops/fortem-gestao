@@ -373,18 +373,24 @@ export type Database = {
           aluno_id: string
           created_at: string
           id: string
+          integrado_em: string | null
+          primeiro_acesso_em: string | null
           token: string
         }
         Insert: {
           aluno_id: string
           created_at?: string
           id?: string
+          integrado_em?: string | null
+          primeiro_acesso_em?: string | null
           token: string
         }
         Update: {
           aluno_id?: string
           created_at?: string
           id?: string
+          integrado_em?: string | null
+          primeiro_acesso_em?: string | null
           token?: string
         }
         Relationships: [
@@ -14097,6 +14103,10 @@ export type Database = {
         Args: { p_contrato_id: string; p_data_cancelamento?: string }
         Returns: Json
       }
+      fn_calendario_registrar_acesso: {
+        Args: { p_token: string }
+        Returns: undefined
+      }
       fn_call_edge_function: {
         Args: { p_body: Json; p_name: string }
         Returns: undefined
@@ -15857,6 +15867,7 @@ export type Database = {
         }
         Returns: Json
       }
+      fn_portal_calendario: { Args: { p_acao?: string }; Returns: Json }
       fn_portal_link_aluno: { Args: never; Returns: Json }
       fn_portal_ocupacao_servicos: {
         Args: {

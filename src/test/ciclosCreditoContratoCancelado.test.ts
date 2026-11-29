@@ -27,7 +27,7 @@ describe("Ciclos de crédito não vazam de contratos cancelados", () => {
     ]) {
       const src = readFileSync(resolve(root, relPath), "utf8");
       expect(src).toContain('.from("ciclos_credito")');
-      expect(src).toContain('.eq("contratos.aluno_id", student!.id)');
+      expect(src).toMatch(/\.eq\("contratos\.aluno_id", (?:student!\.id|\(student\?\.id \?\? ""\))\)/);
       expect(src).toContain('.eq("contratos.status", "ativo")');
       expect(src).toContain('.order("creditos_liberados", { ascending: false })');
     }

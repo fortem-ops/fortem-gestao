@@ -88,7 +88,7 @@ export default function PortalComunidade() {
   const [ocupado, setOcupado] = useState(false);
   const [alunoId, setAlunoId] = useState<string | null>(null);
   useEffect(() => {
-    supabase.rpc("fn_comunidade_meu_aluno" as any).then(({ data }) => setAlunoId((data as string) ?? null));
+    supabase.rpc("fn_comunidade_meu_aluno").then(({ data }) => setAlunoId(data ?? null));
   }, []);
 
   const atualizar = () => {
@@ -104,7 +104,7 @@ export default function PortalComunidade() {
   const entrar = async () => {
     if (!entrando) return;
     setOcupado(true);
-    const { error } = await supabase.rpc("fn_comunidade_entrar" as any, { p_clube_id: entrando.id });
+    const { error } = await supabase.rpc("fn_comunidade_entrar", { p_clube_id: entrando.id });
     setOcupado(false);
     if (error) return toast.error(mensagemErroComunidade(error));
     const id = entrando.id;
@@ -120,14 +120,14 @@ export default function PortalComunidade() {
   const explorar = (clubes ?? []).filter((c) => c.status === "ativo" && !c.sou_membro);
 
   const abaParam = params.get("aba");
-  const aba = abaParam === "clubes" || abaParam === "ranking" || abaParam === "clube" ? abaParam : "feed";
+  const aba = abaParam === "beneficios" ? "clube" : abaParam === "clubes" || abaParam === "ranking" || abaParam === "clube" ? abaParam : "feed";
   const abas = (
     <div className="grid grid-cols-4 border-b border-[#4A4B4B] pt-2" role="tablist">
       {(["feed", "ranking", "clubes", "clube"] as const).map((v) => (
         <button key={v} role="tab" aria-selected={aba === v}
           onClick={() => { const p = new URLSearchParams(params); p.set("aba", v); setParams(p); }}
           className={cn("min-h-[44px] px-1 text-[11px] font-bold uppercase tracking-[0.06em] border-b-2", aba === v ? "border-[#C8282A] text-foreground" : "border-transparent text-[#B1B3B3]")}>
-          {v === "feed" ? "Feed" : v === "ranking" ? "Ranking" : v === "clubes" ? "Clubes" : "Clube FORTEM"}
+          {v === "feed" ? "Feed" : v === "ranking" ? "Ranking" : v === "clubes" ? "Clubes" : "Benefícios"}
         </button>
       ))}
     </div>
@@ -137,6 +137,7 @@ export default function PortalComunidade() {
     return (
       <div className="space-y-6 pb-8" style={{ fontFamily: "Archivo, sans-serif" }}>
         {abas}
+        <h1 className="text-xl font-black uppercase text-foreground">Benefícios FORTEM</h1>
         <ClubeFortemAba />
       </div>
     );
@@ -279,9 +280,9 @@ function CriarClube({ alunoId, fechar, aoCriar }: { alunoId: string | null; fech
     if (arquivo) {
       if (!alunoId) { setOcupado(false); return toast.error("Não foi possível enviar a imagem."); }
       try { capa = await enviarCapa(arquivo, alunoId); }
-      catch (e: any) { setOcupado(false); return toast.error(e?.message?.startsWith("A imagem") || e?.message?.startsWith("Use") ? e.message : "Não foi possível enviar a imagem."); }
+      catch (e: unknown) { setOcupado(false); return toast.error(e instanceof Error && (e.message.startsWith("A imagem") || e.message.startsWith("Use")) ? e.message : "Não foi possível enviar a imagem."); }
     }
-    const { error } = await supabase.rpc("fn_comunidade_criar_clube" as any, {
+    const { error } = await supabase.rpc("fn_comunidade_criar_clube", {
       p_nome: nome.trim(), p_descricao: descricao.trim(), p_modalidade: modalidade, p_capa_url: capa,
     });
     setOcupado(false);
@@ -353,7 +354,7 @@ function DetalheClube({ clube, capa, voltar, aoSair }: { clube: ComunidadeClube;
 
   const sair = async () => {
     setOcupado(true);
-    const { error } = await supabase.rpc("fn_comunidade_sair" as any, { p_clube_id: clube.id });
+    const { error } = await supabase.rpc("fn_comunidade_sair", { p_clube_id: clube.id });
     setOcupado(false);
     if (error) return toast.error(mensagemErroComunidade(error));
     setConfirmarSaida(false);

@@ -33,7 +33,7 @@ export default function PortalParceiros() {
           to="/portal/comunidade?aba=clube"
           className="inline-flex min-h-[44px] items-center gap-1 text-[13px] font-bold uppercase tracking-[0.08em] text-[#B1B3B3] hover:text-foreground"
         >
-          <ChevronLeft className="h-4 w-4" /> Clube FORTEM
+          <ChevronLeft className="h-4 w-4" /> Benefícios
         </Link>
         <h1 className="text-2xl font-black uppercase leading-none text-foreground">Parceiros FORTEM</h1>
       </header>

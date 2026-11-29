@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Portal: aba Benefícios com links antigos preservados; calendário no topo, integração na conta e novo link nas Configurações; fluxo autenticado e segurança conferidos; aguarda Publish.
+
 - [x] Portal: aviso temporário no saldo de créditos de treino (home e agenda) até 03/01/2027, data de corte numa constante única; só texto/visual, sem tocar em cálculo de créditos; 8 testes novos.
 - [x] Portal Etapa 1: reorganização "cada coisa num lugar só" (Comunidade com Clube FORTEM, Parceiros FORTEM, Evolução com Frequência/Avaliações/Conquistas, Perfil/Menu enxutos e redirecionamentos); Etapa 2 (resgate de pontos em parceiros) pendente de regra; aguarda Publish.
 - [x] Push do portal Fase 4: incentivo, adiamento 7 dias, orientações iPhone/bloqueio, contexto 1x/sessão e adesão administrativa; aguarda Publish.
