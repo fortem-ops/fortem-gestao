@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { FOTOS_SITE } from "./fotos";
 
 export type ChaveFoto = keyof typeof FOTOS_SITE;
@@ -50,6 +49,8 @@ export function useAjustesFotosSite() {
     queryKey: AJUSTES_QUERY_KEY,
     staleTime: 5 * 60_000,
     queryFn: async (): Promise<Record<string, AjusteFoto>> => {
+      // Import sob demanda: a conexão com o backend não entra no pacote inicial da home (LCP).
+      const { supabase } = await import("@/integrations/supabase/client");
       const { data, error } = await supabase.rpc("fn_site_fotos_publico");
       if (error) throw error;
       const caminhos = (data ?? []).map((r) => r.arquivo_path).filter(Boolean) as string[];

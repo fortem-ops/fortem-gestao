@@ -17,6 +17,15 @@ export function limparRetornoOAuthPortal(): void {
   }
 }
 
+/** Só verifica (não consome) se há retorno de login social pendente. */
+export function temRetornoOAuthPortal(): boolean {
+  try {
+    return !!localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return false;
+  }
+}
+
 export function consumirRetornoOAuthPortal(agora = Date.now()): boolean {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);

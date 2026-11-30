@@ -7,21 +7,20 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useSearchParams } 
 import { resolverDestinoMeuPerfil } from "@/lib/portalReorganizacao";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { AuthProvider } from "@/contexts/AuthContext";
-import { ProtectedRoute } from "@/components/ProtectedRoute";
-import { RequireStudent } from "@/components/portal/RequireStudent";
-import { PortalLayout } from "@/components/portal/PortalLayout";
-import { StudentPortalProvider } from "@/contexts/StudentPortalContext";
-import { AgendaGuard } from "@/components/portal/AgendaGuard";
-import { AppLayout } from "@/components/AppLayout";
 import { AppInstalavelSync } from "@/components/AppInstalavelSync";
 import { AppEquipeGuard } from "@/components/AppEquipeGuard";
-import { DiagnosticoSessao } from "@/components/DiagnosticoSessao";
-import { OAuthPortalReturn } from "@/components/portal/OAuthPortalReturn";
-import { PortalInicio } from "@/components/portal/RequireStudent";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CartProvider } from "@/hooks/useCartLoja";
-import Login from "./pages/Login";
+import { SitePublicoShell } from "./site/SitePublicoShell";
+// Sistema (equipe/portal): tudo sob demanda, fora do pacote inicial da home pública.
+const SistemaShell = lazyWithReload(() => import("@/components/SistemaShell"));
+const ProtectedRoute = lazyWithReload(() => import("@/components/ProtectedRoute").then((m) => ({ default: m.ProtectedRoute })));
+const RequireStudent = lazyWithReload(() => import("@/components/portal/RequireStudent").then((m) => ({ default: m.RequireStudent })));
+const PortalInicio = lazyWithReload(() => import("@/components/portal/RequireStudent").then((m) => ({ default: m.PortalInicio })));
+const PortalLayout = lazyWithReload(() => import("@/components/portal/PortalLayout").then((m) => ({ default: m.PortalLayout })));
+const StudentPortalProvider = lazyWithReload(() => import("@/contexts/StudentPortalContext").then((m) => ({ default: m.StudentPortalProvider })));
+const AgendaGuard = lazyWithReload(() => import("@/components/portal/AgendaGuard").then((m) => ({ default: m.AgendaGuard })));
+const AppLayout = lazyWithReload(() => import("@/components/AppLayout").then((m) => ({ default: m.AppLayout })));
+const Login = lazyWithReload(() => import("./pages/Login"));
 const Dashboard = lazyWithReload(() => import("./pages/Dashboard"));
 const RecoverPassword = lazyWithReload(() => import("./pages/RecoverPassword"));
 const ResetPassword = lazyWithReload(() => import("./pages/ResetPassword"));
@@ -203,14 +202,22 @@ const App = () => (
         <RastreamentoPublico />
         <AppInstalavelSync />
         <AppEquipeGuard />
-        <AuthProvider>
-          <DiagnosticoSessao />
-          <OAuthPortalReturn />
-          <CartProvider>
           <Routes>
+            {/* Site institucional: sem AuthProvider/Cart/portal (pacote inicial leve). */}
+            <Route element={<SitePublicoShell />}>
+              <Route path="/" element={<Suspense fallback={null}><SiteHome /></Suspense>} />
+              <Route path="/treinamento" element={<Suspense fallback={null}><SiteTreinamento /></Suspense>} />
+              <Route path="/nutricao" element={<Suspense fallback={null}><SiteNutricao /></Suspense>} />
+              <Route path="/reabilitacao" element={<Suspense fallback={null}><SiteReabilitacao /></Suspense>} />
+              <Route path="/avaliacao" element={<Suspense fallback={null}><SiteAvaliacao /></Suspense>} />
+              <Route path="/experimental" element={<Suspense fallback={null}><SiteExperimental /></Suspense>} />
+              <Route path="/site/*" element={<SiteRedirect />} />
+            </Route>
+            {/* Demais rotas: providers do sistema carregados sob demanda. */}
+            <Route element={<Suspense fallback={<RouteFallback />}><SistemaShell /></Suspense>}>
             <Route path="/diagnostico-app" element={<Suspense fallback={<RouteFallback />}><DiagnosticoApp /></Suspense>} />
             <Route path="/facial/responsavel/:token" element={<Suspense fallback={<RouteFallback />}><FacialResponsavel /></Suspense>} />
-            <Route path="/login" element={<Login />} />
+            <Route path="/login" element={<Suspense fallback={<RouteFallback />}><Login /></Suspense>} />
             <Route path="/recuperar-senha" element={<Suspense fallback={<RouteFallback />}><RecoverPassword /></Suspense>} />
             <Route path="/redefinir-senha" element={<Suspense fallback={<RouteFallback />}><ResetPassword /></Suspense>} />
             <Route path="/corrida" element={<Suspense fallback={<RouteFallback />}><Corrida /></Suspense>} />
@@ -229,13 +236,6 @@ const App = () => (
              <Route path="/10anos/fotos" element={<Suspense fallback={<RouteFallback />}><FotosEventoPublico /></Suspense>} />
              <Route path="/10anos/fotos/privacidade" element={<Suspense fallback={<RouteFallback />}><PrivacidadeFotos /></Suspense>} />
              <Route path="/10anos/promocoes" element={<Suspense fallback={<RouteFallback />}><Promo10Promocoes /></Suspense>} />
-            <Route path="/" element={<Suspense fallback={null}><SiteHome /></Suspense>} />
-            <Route path="/treinamento" element={<Suspense fallback={null}><SiteTreinamento /></Suspense>} />
-            <Route path="/nutricao" element={<Suspense fallback={null}><SiteNutricao /></Suspense>} />
-            <Route path="/reabilitacao" element={<Suspense fallback={null}><SiteReabilitacao /></Suspense>} />
-            <Route path="/avaliacao" element={<Suspense fallback={null}><SiteAvaliacao /></Suspense>} />
-            <Route path="/experimental" element={<Suspense fallback={null}><SiteExperimental /></Suspense>} />
-            <Route path="/site/*" element={<SiteRedirect />} />
 
             <Route path="/.lovable/oauth/consent" element={<Suspense fallback={<RouteFallback />}><OAuthConsent /></Suspense>} />
 
@@ -852,9 +852,8 @@ const App = () => (
                 </Suspense>
               }
             />
+            </Route>
           </Routes>
-          </CartProvider>
-        </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

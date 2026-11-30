@@ -5,8 +5,6 @@ import { Helmet } from "react-helmet-async";
 import { ChevronDown, Menu, MessageCircle, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { OG_IMAGEM, SITE_NOME, urlCanonica } from "./seo";
-import { useAuth } from "@/contexts/AuthContext";
-import { userHasStaffAccess } from "@/lib/authAccess";
 import {
   EMAIL_CONTATO, ENDERECO_CURTO, PORTAL_EQUIPE_PATH, RAZAO_SOCIAL, REDES, WHATSAPP_EXIBICAO, WHATSAPP_NUMERO,
   linkWhatsApp, sitePath, type OrigemWhatsApp,
@@ -65,15 +63,22 @@ export function BotaoWhats({ origem, className = "" }: { origem: OrigemWhatsApp;
 
 /** Equipe logada: atalho discreto para o painel, sem redirecionar. Mesma consulta/cache do ProtectedRoute. */
 function useSessaoEquipe() {
-  const { user, isReady } = useAuth();
+  // Sem AuthProvider: o site público roda fora dos providers do sistema; lê a sessão guardada direto.
   const { data } = useQuery({
-    queryKey: ["staff-access", user?.id],
-    queryFn: () => (user ? userHasStaffAccess(user.id) : Promise.resolve(false)),
-    enabled: isReady && !!user,
+    queryKey: ["site-sessao-equipe"],
+    queryFn: async () => {
+      const [{ supabase }, { userHasStaffAccess }] = await Promise.all([
+        import("@/integrations/supabase/client"),
+        import("@/lib/authAccess"),
+      ]);
+      const { data: s } = await supabase.auth.getSession();
+      const id = s.session?.user.id;
+      return id ? userHasStaffAccess(id) : false;
+    },
     staleTime: 5 * 60_000,
     retry: false,
   });
-  return !!user && data === true;
+  return data === true;
 }
 
 export function SiteLayout({ titulo, descricao, path, origem, minimo, noIndex, jsonLd, children }: Props) {
