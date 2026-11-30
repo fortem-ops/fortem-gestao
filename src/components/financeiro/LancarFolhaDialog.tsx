@@ -154,6 +154,7 @@ const FolhaForm = forwardRef<FolhaFormHandle, {
   async function lancar(opts?: { atualizarId?: string }): Promise<LancarRes> {
     if (!forn) return "Escolha o funcionário.";
     if (!forn.categoria_padrao_id) return "Este funcionário não tem subcategoria pessoal cadastrada em Fornecedores.";
+    const cat = forn.categoria_padrao_id;
     if (tipo === "salario" && vHoras <= 0) return "Informe o valor de Horas Normais.";
     if (tipo !== "salario" && totalVenc <= 0) return "Informe os vencimentos do holerite.";
     if ([v13, vAd13, vGrat, vCom, vDsr, vInss, vVt, vHF, vMF, vTerco, vAdF, vOV, vOD].some((x) => x < 0)) return "Valores não podem ser negativos.";
@@ -199,7 +200,7 @@ const FolhaForm = forwardRef<FolhaFormHandle, {
     // Trava de duplicidade: um salário LANÇADO (pago ou com "(mmm/yyyy)") por funcionário por competência.
     // Em vez de só bloquear, compara com o gravado: igual → nada a fazer; diferente → pergunta se atualiza.
     const base = (cols = "id") => supabase.from("despesas").select(cols)
-      .eq("fornecedor_id", forn.id).eq("categoria_id", forn.categoria_padrao_id);
+      .eq("fornecedor_id", forn.id).eq("categoria_id", cat);
     const colsJa = "id, valor, valor_liquido_previsto, valor_pago, observacao, conciliado, pix_status";
     // Salário: trava antiga (mesma data). 13º/Férias: trava própria por tipo + competência, sem tocar no salário.
     // O valor do ilike vai entre aspas: sem elas, os parênteses de "(set/2026)" quebram o filtro.

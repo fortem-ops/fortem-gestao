@@ -47,8 +47,8 @@ export function ForcaTab({ alunoId, latest, history, aluno, readOnly = false }: 
           const valorMedio = (ex.direito_kg + ex.esquerdo_kg) / 2;
           const { data, error } = await supabase.rpc("fn_forca_comparativo", {
             p_movimento: ex.nome,
-            p_sexo: sexoRpc,
-            p_idade: idadeRpc,
+            p_sexo: sexoRpc!,
+            p_idade: idadeRpc!,
             p_valor_kgf: valorMedio,
           });
           if (error) {

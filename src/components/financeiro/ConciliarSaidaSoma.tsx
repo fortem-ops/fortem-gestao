@@ -53,7 +53,7 @@ export function ConciliarSaidaSoma({ movId, data, valorBanco, onDone, onClose }:
           supabase.from("conciliacao_saida_itens").select("despesa_id").eq("ativo", true).in("despesa_id", parte),
         ]);
         (a ?? []).forEach((x) => ligados.add(x.registro_id));
-        (b ?? []).forEach((x) => ligados.add(x.despesa_id));
+        (b ?? []).forEach((x) => ligados.add(x.despesa_id as string));
       }
       return (rows ?? []).filter((r) => !ligados.has(r.id)).map((r) => ({
         id: r.id, descricao: r.descricao, valor: Number(r.valor), data: r.data_pagamento ?? r.data_competencia,

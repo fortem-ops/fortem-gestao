@@ -189,7 +189,7 @@ export default function FotosEventoPublico() {
     setErro(null); setEnviando(true); setProgresso(0);
     try {
       // Etapa 1 (até 30%): reduzir no aparelho (original até 2560px, prévia e miniatura). Etapa 2 (até 90%): enviar.
-      const prontas = [];
+      const prontas: Awaited<ReturnType<typeof prepararFoto>>[] = [];
       for (let i = 0; i < arquivos.length; i++) {
         prontas.push(await prepararFoto(arquivos[i].file));
         setProgresso(Math.round(((i + 1) / arquivos.length) * 30));

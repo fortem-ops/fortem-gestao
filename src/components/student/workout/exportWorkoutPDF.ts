@@ -1,5 +1,5 @@
 import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
+import autoTable, { type Styles } from "jspdf-autotable";
 import type { Tables } from "@/integrations/supabase/types";
 import type { WorkoutExercise } from "./workoutTemplates";
 import fortemLogo from "@/assets/fortem-logo-pdf.png";
@@ -487,7 +487,7 @@ export async function exportWorkoutPDF({ student, descricao, templateFase, data,
         lineWidth: { bottom: 0.26 },
         lineColor: INK_SOFT,
       },
-      columnStyles: (() => {
+      columnStyles: ((): Record<string, Partial<Styles>> => {
         const wCat = 9, wSer = 18, wRep = 22, wKg = 14;
         if (hasDynamic) {
           const wSem = 16;

@@ -80,7 +80,7 @@ export default function LtvAlunos() {
                 <XAxis dataKey="ano" stroke="hsl(var(--muted-foreground))" fontSize={12} />
                 <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickFormatter={(v) => `R$ ${compact(v)}`} />
                 <Tooltip
-                  formatter={(v: number) => brl(v)}
+                  formatter={(v) => brl(v as number)}
                   contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}
                 />
                 <Bar dataKey="total" name="Total" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />

@@ -203,7 +203,7 @@ function WorkoutDetailClassico(props: WorkoutDetailProps) {
       ex.categoria = cat;
       ex.exercicio = "";
       ex.video_url = null;
-      if ("exercicio_id" in ex) ex.exercicio_id = null;
+      if ("exercicio_id" in ex) (ex as { exercicio_id?: string | null }).exercicio_id = null;
       return next;
     });
   };
@@ -214,7 +214,7 @@ function WorkoutDetailClassico(props: WorkoutDetailProps) {
       ex.subcategoria = sub;
       ex.exercicio = "";
       ex.video_url = null;
-      if ("exercicio_id" in ex) ex.exercicio_id = null;
+      if ("exercicio_id" in ex) (ex as { exercicio_id?: string | null }).exercicio_id = null;
       return next;
     });
   };

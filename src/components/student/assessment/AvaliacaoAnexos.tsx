@@ -36,7 +36,7 @@ export function AvaliacaoAnexos({ avaliacaoId, canEdit = true }: Props) {
       const { data, error } = await supabase
         .from("avaliacao_anexos" as never)
         .select("*")
-        .eq("avaliacao_id", avaliacaoId)
+        .eq("avaliacao_id", avaliacaoId!)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as unknown as AnexoRow[];

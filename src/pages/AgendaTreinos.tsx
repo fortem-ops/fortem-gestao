@@ -556,7 +556,7 @@ function SlotDetailSheet({
       );
       onRefetch();
     },
-    onError: (e: Error) => toastError(e.message),
+    onError: (e: unknown) => toastError(e instanceof Error ? e.message : String(e)),
   });
 
 

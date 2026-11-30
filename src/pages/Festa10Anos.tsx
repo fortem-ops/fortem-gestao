@@ -196,7 +196,7 @@ export function NossaHistoria({ ajusteAutor = AJUSTE_PADRAO, capitulos = festaHi
     if (!c?.audio) { a.pause(); setTocando(null); setFila([]); setPausado(false); return; }
     document.querySelectorAll("audio").forEach((o) => o !== a && o.pause());
     a.src = c.audio; setAtual(0); a.play().catch(() => setTocando(null)); setTocando(ano); setPausado(false); setFila(restante);
-    if (isMobile && ano !== ativo) irPara(ano);
+    if (isMobile && ano !== ativo) irPara(ano as string);
   };
   const fim = () => fila.length ? tocar(fila[0], fila.slice(1)) : setTocando(null);
   const tudo = fila.length > 0 || (tocando !== null && comAudio[0]?.ano === tocando && fila.length > 0);

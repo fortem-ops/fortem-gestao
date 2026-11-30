@@ -421,7 +421,7 @@ export default function PublicWorkout() {
     .map((key) => ({
       key,
       ...WARMUP_LABELS[key],
-      items: data.aquecimento.filter((ex) => ex.categoria === key),
+      items: data!.aquecimento.filter((ex) => ex.categoria === key),
     }))
     .filter((b) => b.items.length > 0);
 
@@ -498,7 +498,7 @@ export default function PublicWorkout() {
         )}
 
         {/* Treinos de força */}
-        {data.treinos.map((tr, tIdx) => {
+        {data!.treinos.map((tr, tIdx) => {
           const blocoA = tr.exercicios.slice(0, 2);
           const blocoB = tr.exercicios.slice(2, 5);
           const renderBloco = (label: string, items: WorkoutExercise[]) => (

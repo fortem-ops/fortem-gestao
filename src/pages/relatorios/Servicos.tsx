@@ -44,7 +44,7 @@ export default function RelatoriosServicos() {
       // Avulsos no período + todos os fixos
       const { data, error } = await supabase.from("v_servicos_agenda").select("*");
       if (error) throw error;
-      return (data ?? []).filter((r: Row) => {
+      return ((data ?? []) as Row[]).filter((r) => {
         if (r.tipo === "avulso") {
           if (!r.data_especifica) return false;
           return r.data_especifica >= periodo.inicio && r.data_especifica <= periodo.fim;

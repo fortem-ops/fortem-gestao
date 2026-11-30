@@ -48,7 +48,7 @@ export function usePortalWorkout(alunoId: string | undefined) {
       const { data, error } = await supabase
         .from("treinos")
         .select("*")
-        .eq("aluno_id", alunoId)
+        .eq("aluno_id", alunoId!)
         .eq("status", "atual")
         .order("created_at", { ascending: false })
         .limit(1)
@@ -66,7 +66,7 @@ export function usePortalWorkout(alunoId: string | undefined) {
       const { data, error } = await supabase
         .from("student_workout_progress")
         .select("*")
-        .eq("aluno_id", alunoId)
+        .eq("aluno_id", alunoId!)
         .gte("data", format(weekStart, "yyyy-MM-dd"))
         .lte("data", format(weekEnd, "yyyy-MM-dd"));
       if (error) throw error;
@@ -82,7 +82,7 @@ export function usePortalWorkout(alunoId: string | undefined) {
       const { data, error } = await supabase
         .from("treino_agendamentos")
         .select("id, data, horario_inicio, horario_fim, status, observacoes")
-        .eq("aluno_id", alunoId)
+        .eq("aluno_id", alunoId!)
         .gte("data", hoje)
         .in("status", ["confirmado", "realizado"])
         .order("data", { ascending: true })

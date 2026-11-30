@@ -137,7 +137,7 @@ export function StudentFacial({ student, contexto = "aluno" }: { student: Tables
         const c = await supabase.rpc("fn_facial_registrar_consentimento", {
           p_aluno_id: alunoId, p_tipo: precisaResp ? "responsavel" : "proprio",
           p_versao_termo: versaoTermo, p_texto_termo: textoTermo,
-          p_responsavel_nome: precisaResp ? responsavel.trim() : null,
+          p_responsavel_nome: precisaResp ? responsavel.trim() : (null as unknown as string),
         });
         if (c.error) throw c.error;
       }

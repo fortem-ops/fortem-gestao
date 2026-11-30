@@ -20,7 +20,7 @@ export function useDashboardData(professorId: string | null) {
     queryKey: ["dashboard-data", professorId],
     queryFn: async (): Promise<DashboardData> => {
       const { data, error } = await supabase.rpc("get_dashboard_data", {
-        _professor_id: professorId,
+        _professor_id: professorId as string,
       });
       if (error) throw error;
       return data as unknown as DashboardData;

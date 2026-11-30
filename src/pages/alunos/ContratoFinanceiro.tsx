@@ -1335,7 +1335,7 @@ function ContratoAtivoCard({ contrato, venda, rotulo, podeCancelar, isAdmin, alu
           open={cobrarOpen}
           onOpenChange={setCobrarOpen}
           vendaId={vendaCobravel.id!}
-          alunoId={contrato.aluno_id}
+          alunoId={contrato.aluno_id as string}
           valor={Number(cobrancas.find((x: any) => x.numero_ciclo === 1)?.valor ?? 0)}
           recorrencia
           parcelasTotais={Number(vendaCobravel.parcelas ?? 12)}

@@ -175,7 +175,7 @@ export function RescisaoDialog({
     setAvisando(true);
     try {
       await avisarAdminRescisaoConsultoria({
-        alunoId: contrato.aluno_id,
+        alunoId: contrato.aluno_id as string,
         alunoNome: alunoNome || contrato.alunos?.nome || "Aluno",
         vigenciaLabel,
         valorLabel: formatBRL(contrato.valor_cobrado),

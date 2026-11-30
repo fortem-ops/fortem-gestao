@@ -42,10 +42,10 @@ beforeAll(() => mkdirSync(OUT, { recursive: true }));
 async function capture(name: string, run: () => Promise<void>) {
   const api = jsPDF.API as typeof jsPDF.API & { save: (filename?: string) => jsPDF };
   const original = api.save;
-  api.save = function () {
+  api.save = function (this: jsPDF) {
     writeFileSync(`${OUT}/${name}.pdf`, Buffer.from(this.output("arraybuffer")));
     return this;
-  };
+  } as typeof api.save;
   try {
     await run();
   } finally {
