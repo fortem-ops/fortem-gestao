@@ -1,79 +1,56 @@
-# Plano — desempenho da home pública (soufortem.com.br)
+# Desempenho da home — Problemas A (atraso do hero) e B (fotos "duplicadas")
 
-Meta: celular ≥ 85, LCP ≤ 2,5 s, TBT ≤ 200 ms. Uma etapa por vez, com aprovação antes da seguinte. Cada correção traz seu teste de regressão no mesmo commit.
+## O que a investigação confirmou
 
-## Etapa 1 — JavaScript (causa principal do LCP)
+### Problema A — a hipótese da RPC NÃO se confirma
+- `src/site/components/PlaceholderFoto.tsx:20-29`: o `<img>` é desenhado na hora com a foto padrão (`srcFinal = ajuste?.src ?? src`); não há `opacity`, `hidden` nem espera pela RPC. A RPC só troca a foto se a equipe tiver trocado (hoje não trocou).
+- Medido no navegador (localhost): todas as 16 fotos entram no DOM no mesmo instante (1.781 ms); a RPC `fn_site_fotos_publico` só começa depois (1.862 ms). Zero desmontagens quando ela responde.
+- Sem animações de entrada: `site.css` não tem `@keyframes`/`opacity` no hero; a home não usa framer-motion.
+- Causa raiz real: o `<img>` do hero só existe depois que o JavaScript monta a página, e a página está numa cascata de arquivos:
+  1. `index-*.js` (entrada) →
+  2. `src/App.tsx:112` carrega `SiteHome` sob demanda (`lazyWithReload(() => import("./site/pages/SitePaginas"))`, com `Suspense fallback={null}` em `App.tsx:208`) →
+  3. esse pedaço puxa mais 9 arquivos pequenos (SiteLayout, fotosAjuste, useQuery, useBaseQuery, config, ícones chevron/menu/x/star/message-circle).
+  Na produção (medido): a foto termina de baixar em 884 ms, mas `SitePaginas` só chega em 856 ms e ainda falta executar. O preload faz a foto chegar cedo; quem atrasa é o JS. No celular do PageSpeed (CPU 4× mais lenta) isso vira os ~1,9 s de "atraso de renderização".
+- O `client-*.js` (54,7 KB) carrega logo de cara por DOIS motivos, ambos ao montar a página:
+  - `src/site/SiteLayout.tsx:64-80` (`useSessaoEquipe`): importa o client para ver se é alguém da equipe (atalho "painel").
+  - `src/site/fotosAjuste.ts:48-55` (`useAjustesFotosSite`): importa o client para a RPC.
+  Ele não bloqueia o desenho, mas disputa rede e processador com o hero no celular lento.
+- Fontes: o CSS do Google Fonts (4 famílias) continua bloqueando a primeira pintura (FCP 3,1 s). Isso é a Etapa 3 do plano anterior; fica fora daqui.
 
-Causa confirmada: `src/App.tsx:5-24` importa direto (sem lazy) código do sistema e do portal, que vai para o chunk inicial de toda rota, inclusive `/`: `Login` (traz framer-motion/motion-dom), `AppLayout` (sidebar, radix), `PortalLayout`, `StudentPortalProvider`, `RequireStudent`/`PortalInicio`, `AgendaGuard`, `ProtectedRoute`, `AppEquipeGuard`, `CartProvider`, `DiagnosticoSessao`, `OAuthPortalReturn`, `AuthProvider` envolvendo tudo. A home já é lazy (`SitePaginas`), então o `<img>` do hero só aparece depois do chunk principal (~977 KB bruto) + chunk do site: é o "atraso de renderização" de 1,7 s.
+### Problema B — duplicação NÃO reproduzida no app
+- Na produção (Chromium, celular 412 px, rolando até o rodapé): 18 `<img>` no DOM = 16 fotos únicas + logo no cabeçalho e no rodapé. Cada foto de Estrutura e Equipe é baixada UMA vez (1 resposta 200 cada).
+- MutationObserver desde o primeiro byte: nenhuma `<img>` desmontada/remontada quando a RPC responde; `SitePublicoShell` e o `Suspense` não remontam nada; as `key` são estáveis (`SiteHome.tsx:105` `key={f}`, `:123` `key={p.nome}`); não há carrossel.
+- Única repetição real: `home-hero.webp?w=640` aparece 2× (preload do `index.html:10` + o `<img>`); a 2ª vem do cache em 1 ms, sem novo download.
+- Lighthouse 12 rodado aqui contra a produção não listou as fotos (abaixo da dobra, `loading="lazy"`), então não consegui ver a lista dupla que o PageSpeed mostra. Provável explicação: o PageSpeed lista por ocorrência no relatório (e os "motivos" de cada foto aparecem como sub-linhas), não um download duplo. Sem o JSON do PageSpeed não confirmo; o 1º passo de B é conferir isso.
 
-Correção:
-- Trocar os imports diretos acima por `lazyWithReload` (já existe em `src/lib/lazyWithReload`).
-- Separar a árvore: rotas públicas sem `AuthProvider`/`StudentPortalProvider`/`CartProvider`; esses providers passam a envolver só `/equipe/*`, `/portal/*`, `/store`. Antes, mapear quais páginas públicas usam `useAuth` (ex.: `/planos`, `/corrida`) e mantê-las com o provider.
-- `manualChunks` em `vite.config.ts` só se ainda sobrar vendor grande.
-- Pré-renderização da home: avaliar depois (o template atual é SPA; pré-render estático do HTML de `/` com o hero já dentro). Custo médio; só se a etapa 1 não bastar.
+## Correções propostas
 
-Arquivos: `src/App.tsx`, eventualmente `src/components/AppInstalavelSync.tsx`, `vite.config.ts`.
+### A1 — hero sem cascata de JS
+- Importar `SiteHome` de forma direta (não lazy) só para a rota `/` em `src/App.tsx`; as outras páginas institucionais seguem lazy. O hero passa a ser montado assim que a entrada executa.
+- Custo: a entrada cresce o tamanho da home (estimado +20–30 KB gzip). Hoje está em 151 KB; o limite de 180 KB do `bundleHome.test.ts` continua valendo e vai acusar se estourar.
+- Alternativa se estourar: manter lazy, mas adicionar `<link rel="modulepreload">` dos chunks da home no `index.html` (menos ganho).
 
-Testes:
-- `src/test/homeSemSistema.test.ts` (node): percorre o grafo de imports estáticos a partir de `src/site/` e da parte síncrona de `App.tsx` e falha se alcançar `src/pages/portal`, `src/components/portal`, `AppLayout`, `pages/Login`, `framer-motion`.
-- Teste de build (`scripts/` + vitest lendo `dist/.vite/manifest.json`): chunk de entrada + chunk de `/` ≤ **180 KB gzip** (hoje ~294 KB só no principal).
+### A2 — adiar o client e a RPC para depois do primeiro desenho
+- Novo hook pequeno `src/site/useDepoisDoCarregamento.ts`: fica `true` após o evento `load` + `requestIdleCallback` (com `setTimeout` de reserva no Safari).
+- `useAjustesFotosSite` e `useSessaoEquipe` ganham `enabled: pronto`. A foto trocada pela equipe e o atalho "painel" aparecem alguns instantes depois, sem bloquear o hero.
+- Sem mudar `rastreamento.ts`/gtag.
 
-Riscos: tela branca curta em rotas do sistema (mitigado por `Suspense` com skeleton); redirecionamentos OAuth/app instalado que dependem de `AuthProvider` global — testar `/portal/login`, `/equipe`, atalho do app.
+### B1 — confirmar antes de corrigir
+- Salvar o JSON do PageSpeed (botão "Ver relatório" → exportar) e conferir no `image-delivery-insight` se as linhas repetidas têm o mesmo `url` como itens separados ou são sub-itens de motivo. Se for só a apresentação do relatório, não há correção de código; o teste abaixo fica como proteção.
+- Se o JSON mostrar dois downloads reais, investigar o ponto que ele indicar (nada no código atual remonta as fotos).
 
-## Etapa 2 — Imagens
+## Testes de regressão (escritos antes, falham no código atual)
+1. `src/test/homeHeroImediato.test.tsx` (jsdom): renderiza `/` com o client mockado e a RPC pendente para sempre; o `<img>` do hero aparece com o src padrão na primeira renderização síncrona e o import do client NÃO foi chamado ainda. Falha hoje (o client é importado ao montar).
+2. `src/test/homeEntradaContemHero.test.ts`: lê a parte síncrona de `App.tsx` e exige que `SiteHome` seja import estático (falha hoje, `App.tsx:112` é lazy). O `bundleHome.test.ts` existente segura o tamanho.
+3. `src/test/homeFotosUnicas.test.tsx` (jsdom): renderiza a home, resolve a RPC com uma foto trocada e outra só com enquadramento; confere que cada `src` aparece no máximo 1× entre as fotos e que as `<img>` não trocadas são o mesmo nó antes e depois (sem desmontar). Hoje deve PASSAR (proteção, já que B não se reproduziu); deixo isso explícito no relato.
 
-Causa: fotos servidas pela CDN sem `srcset` fora do hero; `estrutura-vestiarios-1.webp` com 1,17 MB. A CDN já aceita `?w=N` (confirmado na etapa 4-2). Hero já tem srcset + preload + fetchpriority (feito).
+Depois: `bunx vitest run`, tsc estrito, eslint dos arquivos alterados, build + `bun run check:bundle`, conferência no navegador (hero antes da RPC; foto trocada aplicada depois) e nova medição no PageSpeed após publicar.
 
-Correção:
-- Em `src/site/fotos.ts`, helper `srcSetCdn(url)` → `?w=400 400w, ?w=800 800w, ?w=1280 1280w`; `PlaceholderFoto` aplica por padrão às fotos estáticas (mantendo a regra: nunca em foto trocada pela equipe), com `sizes` por página (ex. grade 3 colunas: `(min-width:1024px) 33vw, 100vw`).
-- Garantir `width`/`height` no registro de fotos (já tem dimensões intrínsecas) em toda `<img>` do site.
-- Vestiário: reenviar versão comprimida (≤ 300 KB original, WebP q≈75, 1920px) via novo upload de asset e trocar o ponteiro.
+## Riscos
+- A1 aumenta a entrada para todos que abrem o site, inclusive quem vai direto para /portal ou /equipe (alguns KB a mais).
+- A2: quem é da equipe vê o atalho "painel" com pequeno atraso; foto trocada pela equipe pode "piscar" da padrão para a nova (mesmo enquadramento e tamanho, sem salto de layout).
+- O PageSpeed usa estimativa; o ganho real de A pode ser menor que 1,9 s porque parte do atraso é a fonte bloqueante (Etapa 3).
+- B pode não ter correção de código; depende do JSON do relatório.
 
-Arquivos: `src/site/fotos.ts`, `src/site/components/PlaceholderFoto.tsx`, páginas de Estrutura/Equipe/Home em `src/site/`, ponteiro do vestiário.
-
-Testes:
-- `src/test/siteImagens.test.tsx` (jsdom): renderiza Home, Estrutura e Equipe e falha se alguma `<img>` estática não tiver `srcset`, `width` e `height`.
-- Limite de peso: teste que lê os `.asset.json` (campo de tamanho, se existir; senão script opcional que faz HEAD na CDN, fora da suíte padrão) e falha acima de 150 KB para a variante ≤ 800w.
-
-Risco: baixo; foto trocada pela equipe continua sem srcset.
-
-## Etapa 3 — CSS e fontes que bloqueiam renderização
-
-Uso encontrado: Archivo (site público, comercio, cookies — 18 ocorrências), DM Sans e Inter (sistema, via `tailwind.config.ts`), Manrope (2 refs em `src/index.css`, verificar se ainda é usada).
-
-Correção:
-- Site público: só Archivo 400/500/700 (confirmar 600/800/900). DM Sans/Inter/Manrope saem do `index.html` e passam a ser carregadas só pelo sistema/portal (link injetado no layout do sistema) ou removidas se sem uso.
-- Self-host de Archivo (woff2 subset latin) com `font-display: swap` e `<link rel="preload" as="font" crossorigin>`; remove 2 conexões externas.
-- CSS crítico inline: avaliar só depois da etapa 1 (o CSS do site já é escopado); provável ganho pequeno.
-
-Arquivos: `index.html`, `src/index.css`, `src/site/site.css`, layout do sistema/portal, `public/fonts/`.
-
-Teste: atualizar `src/test/indexHtmlDesempenho.test.ts` — sem `fonts.googleapis.com` no `index.html`, preload da fonte Archivo presente, `@font-face` com `font-display: swap`.
-
-Risco: médio — sistema da equipe ficar com fonte errada se o carregamento separado falhar; conferir telas do sistema e portal.
-
-## Etapa 4 — Google Tag em dobro e antes do consentimento
-
-Já confirmado: `iniciarGtag` tem trava `gtagIniciado` (`src/site/rastreamento.ts:58-64`) e não há `StrictMode` em `src/main.tsx`, então o código não injeta 2 vezes. Hipótese a verificar primeiro: a segunda carga de ~162 KB é o próprio gtag puxando o destino vinculado (conta Google Ads ligada a GA4/outro AW), não o nosso código. Verificação: rodar a home no navegador, contar `<script src*="gtag/js">` no DOM e as requisições de rede (se 1 script no DOM e 2 requisições → origem é a conta Google).
-
-Correção:
-- Carregar o gtag só após "Aceitar" (hoje é carregado já com Consent Mode negado em `RastreamentoPublico.tsx:41`). Decisão do dono: isso perde a modelagem de conversões do Consent Mode; confirmar antes.
-- Trava também pelo DOM (`document.querySelector('script[src*="gtag/js"]')`) além da variável.
-- Se a 2ª carga vier da conta: desvincular o destino no Google Ads (ação do dono, fora do código).
-
-Arquivos: `src/site/rastreamento.ts`, `src/site/RastreamentoPublico.tsx`, `src/site/AGENTS.md`.
-
-Teste: `src/test/rastreamentoGtagUnico.test.ts` (jsdom): chamar `iniciarGtag()` 2× → 1 script; sem consentimento → 0 scripts; após aceitar → 1.
-
-Risco: médio — menos dados de conversão de quem não aceita.
-
-## Etapa 5 — Lighthouse CI
-
-- `lighthouserc.json`: `collect.url = ["https://soufortem.com.br/"]`, `numberOfRuns: 3`, preset celular; `assert`: `categories:performance ≥ 0.85`, `largest-contentful-paint ≤ 2500`, `total-blocking-time ≤ 200`, `cumulative-layout-shift ≤ 0.1` (todos `error`, mediana das 3).
-- Rodar via GitHub Actions (`.github/workflows/lighthouse.yml`) após o publish — exige o repositório conectado ao GitHub e um gatilho (manual/agendado diário, já que o publish do Lovable não dispara Action). Alternativa: rodar `bunx @lhci/cli autorun` localmente após cada etapa.
-- Começar com `warn` e virar `error` depois da etapa 3.
-
-Risco: variação do PageSpeed entre execuções; por isso mediana de 3.
-
-## Ordem e verificação de cada etapa
-Etapa 1 → 2 → 3 → 4 → 5. Em cada uma: teste novo falha antes e passa depois, `bunx vitest run`, `tsc` estrito, eslint dos arquivos, `vite build`, e medição no PageSpeed do celular após publicar.
+## Arquivos
+`src/App.tsx`, `src/site/fotosAjuste.ts`, `src/site/SiteLayout.tsx`, `src/site/useDepoisDoCarregamento.ts` (novo), 3 testes novos em `src/test/`, `src/site/AGENTS.md` (registrar a decisão), linha acrescentada ao `roadmap.md`. Sem banco, sem gtag.
