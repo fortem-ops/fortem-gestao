@@ -112,9 +112,6 @@ export function SiteLayout({ titulo, descricao, path, origem, minimo, noIndex, j
         <meta name="twitter:description" content={descricao} />
         <meta name="twitter:image" content={OG_IMAGEM} />
         {jsonLd?.map((j, i) => <script key={i} type="application/ld+json">{JSON.stringify(j)}</script>)}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&display=swap" />
       </Helmet>
 
       {!minimo && (

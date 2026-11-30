@@ -88,7 +88,6 @@ function BannerCookies() {
 
   return (
     <div ref={ref} className="sp-cookies" role="dialog" aria-live="polite" aria-label="Preferências de cookies">
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&display=swap" />
       <div className="sp-cookies-conteudo">
         <p>
           Usamos cookies para medir o uso do site e melhorar a nossa comunicação. Você pode aceitar ou recusar. Saiba mais na{" "}
