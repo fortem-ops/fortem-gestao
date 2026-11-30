@@ -1,4 +1,38 @@
 # Roadmap
 
-- [x] Desempenho home: Etapa 1 (JS / code-splitting)
-- [ ] Etapas 2-5 do plano — aguardando liberação do usuário
+- [x] Portal: botão Adicionar ao Google Agenda e orientações atualizadas, sem alterar integração ou tokens; X-WR-CALNAME já presente; aguarda Publish.
+
+- [x] Portal: chamada Semestral para agregadoras, opções autenticadas e interesse com origem portal_home; isolamento, prazo e aviso à equipe conferidos; 191 arquivos/1629 testes passaram; aguarda Publish.
+
+- [x] Portal: aba Benefícios com links antigos preservados; calendário no topo, integração na conta e novo link nas Configurações; fluxo autenticado e segurança conferidos; aguarda Publish.
+
+- [x] Portal: aviso temporário no saldo de créditos de treino (home e agenda) até 03/01/2027, data de corte numa constante única; só texto/visual, sem tocar em cálculo de créditos; 8 testes novos.
+- [x] Portal Etapa 1: reorganização "cada coisa num lugar só" (Comunidade com Clube FORTEM, Parceiros FORTEM, Evolução com Frequência/Avaliações/Conquistas, Perfil/Menu enxutos e redirecionamentos); Etapa 2 (resgate de pontos em parceiros) pendente de regra; aguarda Publish.
+- [x] Push do portal Fase 4: incentivo, adiamento 7 dias, orientações iPhone/bloqueio, contexto 1x/sessão e adesão administrativa; aguarda Publish.
+
+- [x] Push do portal Fase 2: quatro avisos, aceite de todos os contratos e aviso na tela inicial; 174 arquivos/1.532 testes, quatro ensaios SQL revertidos; rotina publicada, aviso visual aguarda Publish.
+- [x] Push do portal Fase 1: textos, regras, deduplicação por referência e fuso de Brasília; 171 arquivos/1.523 testes, cinco ensaios SQL revertidos e três funções publicadas.
+- [ ] Inativos, autoria, relatório junto à troca e avisos: aplicados e ensaios SQL revertidos passaram; falta conferência visual completa, bloqueada pela ativação de 2FA da conta temporária; não publicado.
+
+- [x] /10anos: retirar a data do topo e do título; preservar texto, áudio e botões, sem liberar e-mails, excluir teste ou publicar
+- [x] /10anos: retrospectiva, chamada principal das promoções e galeria pública (155 arquivos / 1437 testes; lint limpo; navegador celular/computador conferido)
+- [ ] Promoções Fase 4: excluir somente interesses de teste — lista e aprovação separada do dono
+- [ ] Promoções Fase 4: liberar códigos por e-mail — aprovação separada do dono
+- [ ] Promoções Fase 4: publicar — revisão da /10anos e aprovação separada do dono
+
+- [x] 2FA Fase 1 (cadastro, desafio, reserva, coluna 2FA, list-mfa/reset-mfa)
+- [x] Registrar no plano: interruptor da Fase 2 só service_role
+- [ ] 2FA Fase 2 (servidor) — aguardando pedido do dono
+
+- [x] A: remover ponto pelo WhatsApp (manter agenda de amanhã)
+- [x] B (Igor não excluído: tem vínculos): exclusão segura, Igor, papéis/desvínculo, papel aluno automático, Usuários só equipe
+
+- [x] Atalhos Aluno/Equipe: prévia do ícone (aguarda aprovação), depois manifests (id aluno "/portal", equipe "/?app=equipe"), troca por rota, testes
+
+- [x] Push da equipe Fase 1 (infra, pendentes 06:10, aba admin, aviso iPhone, proteção do push do aluno)
+- [ ] Push da equipe: revisão dos textos — aguardando o dono
+- [ ] Push da equipe Fases 2–4 — aguardando aprovação dos textos
+- [x] Portal: retorno do login social (Google/Apple + PWA), logs/aviso 1x/dia em fn_portal_link_aluno, ja_vinculado_outra_conta, consulta de integridade e ensaios com fixtures
+- [x] Push do portal Fase 3: fila de espera (treinos e serviços), aviso de vaga liberada no push e na central do portal, contagem somente leitura na agenda da equipe (precisa Publish para o frontend).
+- [x] Desempenho home: Etapa 1 (JS / code-splitting); aguarda Publish
+- [ ] Desempenho home: Etapas 2-5 — aguardando liberação do dono
