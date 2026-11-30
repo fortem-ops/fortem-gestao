@@ -19,6 +19,14 @@ const portalLayout = readFileSync(
   resolve(process.cwd(), "src/components/portal/PortalLayout.tsx"),
   "utf8",
 );
+const portalLogin = readFileSync(
+  resolve(process.cwd(), "src/pages/portal/PortalLogin.tsx"),
+  "utf8",
+);
+const oauthPortalReturn = readFileSync(
+  resolve(process.cwd(), "src/components/portal/OAuthPortalReturn.tsx"),
+  "utf8",
+);
 
 describe("Login social no Portal + prevenção de vínculo errado", () => {
   beforeEach(() => {
@@ -63,5 +71,14 @@ describe("Login social no Portal + prevenção de vínculo errado", () => {
   it("script SQL de regressão usa fixtures próprias e não depende de 9e30eeda", () => {
     expect(scriptSql).not.toMatch(/9e30eeda/);
     expect(scriptSql).toMatch(/gen_random_uuid\(\)/);
+  });
+
+  it("Google e Apple no PortalLogin usam redirect_uri /portal/login e registram log oauth_retorno", () => {
+    const matches = portalLogin.match(/redirect_uri:\s*`\$\{window\.location\.origin\}\/portal\/login`/g) ?? [];
+    expect(matches).toHaveLength(2);
+    expect(portalLogin).toMatch(/modulo:\s*"auth"/);
+    expect(portalLogin).toMatch(/acao:\s*"oauth_retorno"/);
+    expect(oauthPortalReturn).toMatch(/modulo:\s*"auth"/);
+    expect(oauthPortalReturn).toMatch(/acao:\s*"oauth_retorno"/);
   });
 });

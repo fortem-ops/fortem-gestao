@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { checarPapelEquipe } from "@/lib/authAccess";
 import { consumirRetornoOAuthPortal } from "@/lib/oauthPortalReturn";
 import { registrarDiag } from "@/lib/diagnosticoApp";
+import { supabase } from "@/integrations/supabase/client";
 
 /**
  * Após retorno de login social (Google/Apple) em redirect_uri = window.location.origin,
@@ -28,6 +29,16 @@ export function OAuthPortalReturn() {
         para,
         motivo: r.status,
       });
+      if (pathname !== "/portal/login") {
+        const provider = typeof user.app_metadata?.provider === "string" ? user.app_metadata.provider : null;
+        void supabase.from("system_logs").insert({
+          modulo: "auth",
+          acao: "oauth_retorno",
+          user_id: user.id,
+          mensagem: `${pathname} -> ${para}`,
+          payload: { rota_chegada: pathname, destino: para, origem: "OAuthPortalReturn", provider },
+        });
+      }
       navigate(para, { replace: true });
     });
     return () => {

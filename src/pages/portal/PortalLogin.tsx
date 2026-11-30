@@ -9,6 +9,7 @@ import fortemWordmark from "@/assets/fortem-wordmark.png";
 import { checarPapelEquipe } from "@/lib/authAccess";
 import { registrarDiag } from "@/lib/diagnosticoApp";
 import { lovable } from "@/integrations/lovable/index";
+import { supabase } from "@/integrations/supabase/client";
 import { limparRetornoOAuthPortal, marcarRetornoOAuthPortal } from "@/lib/oauthPortalReturn";
 import { diagnoseNetwork, describeDiagnosis, type DiagnosisResult } from "@/lib/networkDiagnostics";
 import { NetworkHelpPanel } from "@/components/NetworkHelpPanel";
@@ -54,6 +55,16 @@ export default function PortalLogin() {
       if (cancelado || r.status === "erro") return;
       const para = r.status === "equipe" ? "/equipe" : "/portal";
       registrarDiag({ tipo: "redirecionamento", origem: "PortalLogin", de: "/portal/login", para, motivo: r.status });
+      const provider = typeof user.app_metadata?.provider === "string" ? user.app_metadata.provider : null;
+      if (provider === "google" || provider === "apple") {
+        void supabase.from("system_logs").insert({
+          modulo: "auth",
+          acao: "oauth_retorno",
+          user_id: user.id,
+          mensagem: `/portal/login -> ${para}`,
+          payload: { rota_chegada: "/portal/login", destino: para, origem: "PortalLogin", provider },
+        });
+      }
       navigate(para, { replace: true });
     });
     return () => {
@@ -92,7 +103,7 @@ export default function PortalLogin() {
     setGoogleLoading(true);
     marcarRetornoOAuthPortal();
     const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
+      redirect_uri: `${window.location.origin}/portal/login`,
     });
     if (result.error) {
       limparRetornoOAuthPortal();
@@ -113,7 +124,7 @@ export default function PortalLogin() {
     setAppleLoading(true);
     marcarRetornoOAuthPortal();
     const result = await lovable.auth.signInWithOAuth("apple", {
-      redirect_uri: window.location.origin,
+      redirect_uri: `${window.location.origin}/portal/login`,
     });
     if (result.error) {
       limparRetornoOAuthPortal();
