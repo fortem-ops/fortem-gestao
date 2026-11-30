@@ -6,6 +6,9 @@
       if (window.fortemFacialResponsavel) {
         document.write('<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex, nofollow">');
       }
+      if (location.pathname === '/') {
+        document.write('<link rel="preload" as="image" fetchpriority="high" href="/__l5e/assets-v1/e6a40d88-6229-4a70-ac78-42055536ba88/home-hero.webp" imagesrcset="/__l5e/assets-v1/e6a40d88-6229-4a70-ac78-42055536ba88/home-hero.webp?w=640 640w, /__l5e/assets-v1/e6a40d88-6229-4a70-ac78-42055536ba88/home-hero.webp?w=960 960w, /__l5e/assets-v1/e6a40d88-6229-4a70-ac78-42055536ba88/home-hero.webp?w=1280 1280w, /__l5e/assets-v1/e6a40d88-6229-4a70-ac78-42055536ba88/home-hero.webp 1920w" imagesizes="100vw">');
+      }
       /* Google tag e Meta Pixel: carregados só nas rotas públicas, com consentimento (src/site/RastreamentoPublico.tsx). */
     </script>
 

@@ -58,11 +58,13 @@ const linkSeta = "sp-rotulo sp-texto-acao inline-block mt-4 hover:underline";
 export function SiteHome() {
   const destaque = DEPOIMENTOS.find((d) => d.destaque);
   const curtos = DEPOIMENTOS.filter((d) => !d.destaque);
+  const heroUrl = FOTOS_SITE["home-hero"].src;
+  const heroSrcSet = `${heroUrl}?w=640 640w, ${heroUrl}?w=960 960w, ${heroUrl}?w=1280 1280w, ${heroUrl} 1920w`;
   return (
     <SiteLayout titulo="FORTEM · Treinamento funcional, nutrição e reabilitação em Porto Alegre" descricao="Treinamento funcional em Porto Alegre, com nutrição e reabilitação no mesmo lugar. Desde 2017 na Avenida Independência." path={sitePath()} origem="home" jsonLd={[jsonLdNegocio()]}>
       {/* 1 Hero */}
       <section className="sp-fundo-preto sp-home-hero">
-        <PlaceholderFoto {...FOTOS_SITE["home-hero"]} prioridade className="sp-home-foto" />
+        <PlaceholderFoto {...FOTOS_SITE["home-hero"]} srcSet={heroSrcSet} sizes="100vw" prioridade className="sp-home-foto" />
         <div className="sp-container relative z-10 grid items-center gap-10 py-12 md:grid-cols-2 md:py-20">
           <div className="sp-home-texto">
             <p className="sp-rotulo text-[hsl(var(--sp-vermelho))]">Centro de treinamento, nutrição e reabilitação</p>

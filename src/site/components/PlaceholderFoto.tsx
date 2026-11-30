@@ -26,7 +26,7 @@ export function PlaceholderFoto({ descricao, src, srcSet, sizes, width = 1200, h
   return (
     <div className={`sp-foto w-full ${className || (srcFinal ? "" : "aspect-[4/3]")}`} role={srcFinal ? undefined : "img"} aria-label={srcFinal ? undefined : descricao}
       style={!className && trocada ? { aspectRatio: `${width} / ${height}` } : undefined}>
-      {srcFinal && <img src={srcFinal} srcSet={trocada ? undefined : srcSet} sizes={sizes} alt={descricao} width={width} height={height}
+      {srcFinal && <img src={srcFinal} srcSet={trocada ? undefined : srcSet} sizes={trocada ? undefined : sizes} alt={descricao} width={width} height={height}
         loading={prioridade ? "eager" : "lazy"} decoding="async" fetchPriority={prioridade ? "high" : undefined} style={estilo}
         className={className || trocada ? "absolute inset-0 h-full w-full object-cover" : "block h-auto w-full object-cover"} />}
       <span className="sp-canto tl" aria-hidden /><span className="sp-canto tr" aria-hidden />
