@@ -10,6 +10,7 @@ describe("primeiro ciclo manual recorrente", () => {
     expect(cobrar).toHaveBeenCalledWith(40300);
     expect(rpc.mock.calls[1][1].p_pagamento_id).toBe("p1");
     expect(rpc.mock.calls[1][1].p_resultado.nsu).toBe("502906899");
+    expect(rpc.mock.calls[1][1].p_resultado.cartao_id).toBe("c1");
     expect(res.success).toBe(true);
   });
   it("reexecução aprovada concilia sem recobrar", async () => {

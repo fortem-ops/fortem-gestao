@@ -2269,6 +2269,13 @@
       "when": 1795976627747,
       "tag": "0323_portal_semestral_ofertas",
       "breakpoints": true
+    },
+    {
+      "idx": 324,
+      "version": "7",
+      "when": 1796034095518,
+      "tag": "0324_manual_primeiro_ciclo_vincular_cartao",
+      "breakpoints": true
     }
   ]
 }

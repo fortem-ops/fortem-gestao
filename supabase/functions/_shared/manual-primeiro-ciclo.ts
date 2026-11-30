@@ -23,7 +23,7 @@ export async function reservarPrimeiroCiclo(db: any, vendaId: string, chave: str
   return data as ReservaManual;
 }
 
-export async function liquidarPrimeiroCiclo(db: any, vendaId: string, reserva: ReservaManual, resultado: any) {
+export async function liquidarPrimeiroCiclo(db: any, vendaId: string, reserva: ReservaManual, resultado: any, cartaoId: string | null = null) {
   if (!reserva.pagamento_id) throw new Error("Reserva sem pagamento");
   const { data, error } = await db.rpc("fn_manual_primeiro_ciclo_liquidar", {
     p_venda_id: vendaId, p_pagamento_id: reserva.pagamento_id,
@@ -32,6 +32,7 @@ export async function liquidarPrimeiroCiclo(db: any, vendaId: string, reserva: R
       authorization_code: resultado.authorizationCode ?? resultado.authorization_code,
       return_code: resultado.returnCode, return_message: resultado.returnMessage,
       raw_response: resultado.raw,
+      ...(cartaoId ? { cartao_id: cartaoId } : {}),
     },
   });
   if (error) throw new Error("Pagamento aprovado; conciliação pendente. Não recobrar. " + error.message);
@@ -45,7 +46,7 @@ export async function executarPrimeiroCiclo(db: any, vendaId: string, chave: str
   let resultado: any;
   try {
     resultado = await cobrar(reserva.valor_centavos);
-    if (resultado.approved && resultado.returnCode === "00") return await liquidarPrimeiroCiclo(db, vendaId, reserva, resultado);
+    if (resultado.approved && resultado.returnCode === "00") return await liquidarPrimeiroCiclo(db, vendaId, reserva, resultado, cartaoId);
   } catch (e) {
     // A reserva continua pendente: nunca tenta novamente uma captura sem confirmação.
     await db.from("system_logs").insert({ modulo: "cobrancas", acao: "manual_primeiro_ciclo_pendente",
