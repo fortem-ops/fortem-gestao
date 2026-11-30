@@ -10,7 +10,9 @@
 ## Decisões
 
 ### Onde estão as demais regras (ler o arquivo da área ANTES de mexer, inclusive em SQL, RPCs, migrações e edge functions)
-- Planos, contratos, vendas, descontos, créditos, Recovery, serviços pagos, renovação Pix Automático e ofertas semestrais do portal: `src/components/planos/AGENTS.md`.
+- Planos 2027, catálogo, contratos, site /planos, preços, descontos, vendas retroativas e promoções: `src/components/planos/AGENTS.md`.
+- Plano Semestral, pagamento manual do 1º ciclo e vendas no balcão (planos e produtos): `src/components/student/venda/AGENTS.md`.
+- Renovações, créditos mensais, Recovery, serviços pagos e renovação Pix Automático: `supabase/functions/renovar-planos-mensais/AGENTS.md`.
 - Financeiro (despesas, Pix, conciliação, encargos, "Cliente desde"): `src/lib/AGENTS.md`.
 - Clube, Comunidade, Indicações e pagamentos/desafios do portal: `src/components/clube/AGENTS.md`.
 - Site público, rastreamento, fotos e Festa: `src/site/AGENTS.md`.
