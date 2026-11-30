@@ -58,6 +58,20 @@ describe("Benefícios: navegação compatível", () => {
   });
 });
 describe("Calendário na conta do aluno", () => {
+  it.each([false, true])("abre o Google Agenda com o feed webcal na variante configurações=%s", async (configuracoes) => {
+    abrir(<PortalCalendario configuracoes={configuracoes} />);
+    fireEvent.click(screen.getByRole("button", { name: configuracoes ? /^Calendário do celular/ : "Integrar com calendário do celular" }));
+    const google = await screen.findByRole("link", { name: "Adicionar ao Google Agenda" });
+    const iphone = screen.getByRole("link", { name: "Abrir no Calendário do iPhone" });
+    const feedWebcalUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/agenda-ics?token=test-token-one`.replace(/^https?:\/\//, "webcal://");
+    expect(google).toHaveAttribute("href", `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(feedWebcalUrl)}`);
+    expect(google).toHaveAttribute("target", "_blank");
+    expect(google).toHaveAttribute("rel", "noopener noreferrer");
+    expect(iphone).toHaveAttribute("href", feedWebcalUrl);
+    expect(db.estado.integrado_em).toBeNull();
+    expect(db.rpc).toHaveBeenCalledTimes(1);
+    expect(db.rpc).toHaveBeenCalledWith("fn_portal_calendario", { p_acao: "consultar" });
+  });
   it("aparece antes de Agendar treino", async () => {
     abrir(<PortalAgenda />);
     const card = screen.getByRole("region", { name: "Calendário do celular" });

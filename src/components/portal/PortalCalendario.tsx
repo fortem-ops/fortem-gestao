@@ -46,12 +46,16 @@ export function PortalCalendario({ configuracoes = false }: { configuracoes?: bo
             <p className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">{calendario.feedHttpsUrl || "Gerando link…"}</p>
             <Button variant="ghost" size="icon" aria-label="Copiar link" title="Copiar link" disabled={!calendario.feedHttpsUrl} onClick={() => void copiar()}>{copiado ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}</Button>
           </div>}
-        {calendario.feedWebcalUrl && <Button asChild variant="outline" className="min-h-11 w-full whitespace-normal rounded-none"><a href={calendario.feedWebcalUrl}><CalendarPlus className="mr-2 h-4 w-4" />Abrir no Calendário do iPhone</a></Button>}
+        {calendario.feedWebcalUrl && <>
+          <Button asChild variant="outline" className="min-h-11 w-full whitespace-normal rounded-none"><a href={`https://calendar.google.com/calendar/render?cid=${encodeURIComponent(calendario.feedWebcalUrl)}`} target="_blank" rel="noopener noreferrer"><CalendarPlus className="mr-2 h-4 w-4" />Adicionar ao Google Agenda</a></Button>
+          <Button asChild variant="outline" className="min-h-11 w-full whitespace-normal rounded-none"><a href={calendario.feedWebcalUrl}><CalendarPlus className="mr-2 h-4 w-4" />Abrir no Calendário do iPhone</a></Button>
+        </>}
         <div className="space-y-2 text-xs text-muted-foreground">
-          <div><p className="font-semibold text-foreground">Google Calendar</p><p>Abra <span className="font-mono text-foreground">calendar.google.com</span> no computador → Outras agendas (+) → Por URL → cole o link.</p></div>
+          <div><p className="font-semibold text-foreground">Google Calendar</p><p>Toque em Adicionar ao Google Agenda e confirme. Depois, no app Google Agenda, abra Configurações, toque na agenda FORTEM e ative Sincronizar. Se o botão não funcionar, abra calendar.google.com (no navegador, use 'Versão para computador'), vá em Outras agendas (+), toque em Do URL e cole o link.</p></div>
           <div><p className="font-semibold text-foreground">iPhone</p><p>Toque em Abrir no Calendário do iPhone, ou copie o link e cole em Ajustes → Calendário → Contas → Adicionar Conta → Outra → Calendário por Assinatura.</p></div>
         </div>
-        <p className="text-xs text-muted-foreground">O link é pessoal — não compartilhe. A atualização no calendário pode levar algumas horas.</p>
+        <p className="text-xs text-muted-foreground">No Google Agenda, novos treinos podem levar algumas horas para aparecer. No iPhone a atualização é mais rápida.</p>
+        <p className="text-xs text-muted-foreground">O link é pessoal — não compartilhe.</p>
         {!integrado && <Button className="min-h-11 w-full rounded-none" disabled={calendario.alterar.isPending || !calendario.data} onClick={() => void alterar("confirmar")}>Já integrei</Button>}
         {configuracoes && <Button variant="outline" className="min-h-11 w-full rounded-none" disabled={calendario.alterar.isPending || !calendario.data} onClick={() => setRenovar(true)}>Gerar novo link</Button>}
       </div>}

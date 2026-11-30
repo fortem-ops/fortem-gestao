@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Portal: botão Adicionar ao Google Agenda e orientações atualizadas, sem alterar integração ou tokens; X-WR-CALNAME já presente; aguarda Publish.
+
 - [x] Portal: chamada Semestral para agregadoras, opções autenticadas e interesse com origem portal_home; isolamento, prazo e aviso à equipe conferidos; 191 arquivos/1629 testes passaram; aguarda Publish.
 
 - [x] Portal: aba Benefícios com links antigos preservados; calendário no topo, integração na conta e novo link nas Configurações; fluxo autenticado e segurança conferidos; aguarda Publish.
