@@ -96,8 +96,8 @@ interface WorkoutDetailProps {
   readOnly?: boolean;
 }
 
-export function WorkoutDetail({ treino, templateData, fase, alunoId, student, onBack, onSaved, readOnly }: WorkoutDetailProps) {
-  const { user } = useAuth();
+export function WorkoutDetail(props: WorkoutDetailProps) {
+  const { treino, alunoId, student, onBack, onSaved } = props;
 
   // Se o treino salvo é Personalizado (shape novo), abre o editor dedicado.
   if (treino?.conteudo && isPersonalizadoContent(treino.conteudo)) {
@@ -174,7 +174,12 @@ export function WorkoutDetail({ treino, templateData, fase, alunoId, student, on
     );
   }
 
+  return <WorkoutDetailClassico {...props} />;
+}
 
+function WorkoutDetailClassico(props: WorkoutDetailProps) {
+  const { treino, templateData, fase, alunoId, student, onBack, onSaved, readOnly } = props;
+  const { user } = useAuth();
   const initialData: WorkoutData = treino?.conteudo
     ? (treino.conteudo as unknown as WorkoutData)
     : templateData || { aquecimento: [], treinos: [] };
@@ -182,6 +187,9 @@ export function WorkoutDetail({ treino, templateData, fase, alunoId, student, on
   const [data, setData] = useState<WorkoutData>(initialData);
   const [descricao, setDescricao] = useState(treino?.descricao || fase || "");
   const [saving, setSaving] = useState(false);
+  const [exportOpen, setExportOpen] = useState<null | "download" | "print">(null);
+  const [weeks, setWeeks] = useState<number>(4);
+  const [prescribeOpen, setPrescribeOpen] = useState(false);
   const { blocosAquecimento } = useExerciseCategories();
   const subsDoBloco = (sigla: string, atual?: string) => {
     const subs = blocosAquecimento.find(b => b.sigla === sigla)?.subcategorias ?? [];
@@ -210,9 +218,6 @@ export function WorkoutDetail({ treino, templateData, fase, alunoId, student, on
       return next;
     });
   };
-  const [exportOpen, setExportOpen] = useState<null | "download" | "print">(null);
-  const [weeks, setWeeks] = useState<number>(4);
-  const [prescribeOpen, setPrescribeOpen] = useState(false);
 
   const updateExercise = (
     section: "aquecimento" | "treino",
