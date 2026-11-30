@@ -71,21 +71,6 @@
   <body>
 
     <div id="root"></div>
-    <script>
-      window.fbAsyncInit = function() {
-        FB.init({
-          appId: '973289551764344',
-          autoLogAppEvents: true,
-          xfbml: true,
-          version: 'v20.0'
-        });
-      };
-    </script>
-    <script>
-      if (!window.fortemFacialResponsavel) {
-        var sdk=document.createElement('script'); sdk.async=true; sdk.defer=true; sdk.crossOrigin='anonymous'; sdk.src='https://connect.facebook.net/pt_BR/sdk.js'; document.body.appendChild(sdk);
-      }
-    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
