@@ -11,7 +11,6 @@ import { AppInstalavelSync } from "@/components/AppInstalavelSync";
 import { AppEquipeGuard } from "@/components/AppEquipeGuard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SitePublicoShell } from "./site/SitePublicoShell";
-import { SiteHome } from "./site/pages/SiteHome";
 // Sistema (equipe/portal): tudo sob demanda, fora do pacote inicial da home pública.
 const SistemaShell = lazyWithReload(() => import("@/components/SistemaShell"));
 const ProtectedRoute = lazyWithReload(() => import("@/components/ProtectedRoute").then((m) => ({ default: m.ProtectedRoute })));
@@ -110,6 +109,7 @@ const Festa10Anos = lazyWithReload(() => import("./pages/Festa10Anos"));
 const FotosEventoPublico = lazyWithReload(() => import("./site/fotosEvento/FotosEventoPublico"));
 const PrivacidadeFotos = lazyWithReload(() => import("./site/fotosEvento/PrivacidadeFotos"));
 const Promo10Promocoes = lazyWithReload(() => import("./pages/Promo10Promocoes"));
+const SiteHome = lazyWithReload(() => import("./site/pages/SitePaginas").then((m) => ({ default: m.SiteHome })));
 const SiteTreinamento = lazyWithReload(() => import("./site/pages/SitePaginas").then((m) => ({ default: m.SiteTreinamento })));
 const SiteNutricao = lazyWithReload(() => import("./site/pages/SitePaginas").then((m) => ({ default: m.SiteNutricao })));
 const SiteReabilitacao = lazyWithReload(() => import("./site/pages/SitePaginas").then((m) => ({ default: m.SiteReabilitacao })));
@@ -205,7 +205,7 @@ const App = () => (
           <Routes>
             {/* Site institucional: sem AuthProvider/Cart/portal (pacote inicial leve). */}
             <Route element={<SitePublicoShell />}>
-              <Route path="/" element={<SiteHome />} />
+              <Route path="/" element={<Suspense fallback={null}><SiteHome /></Suspense>} />
               <Route path="/treinamento" element={<Suspense fallback={null}><SiteTreinamento /></Suspense>} />
               <Route path="/nutricao" element={<Suspense fallback={null}><SiteNutricao /></Suspense>} />
               <Route path="/reabilitacao" element={<Suspense fallback={null}><SiteReabilitacao /></Suspense>} />
