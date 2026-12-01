@@ -69,15 +69,9 @@ var get_aluno_default = defineTool2({
     const { data, error } = await supabase.from("alunos").select("*").eq("id", aluno_id).maybeSingle();
     if (error) return { content: [{ type: "text", text: error.message }], isError: true };
     if (!data) return { content: [{ type: "text", text: "Aluno n\xE3o encontrado" }], isError: true };
-    const { data: notas } = await supabase
-      .from("alunos_notas_internas")
-      .select("observacoes,motivo_perda,updated_at")
-      .eq("aluno_id", aluno_id)
-      .maybeSingle();
-    const resultado = notas ? { ...data, notas_internas: notas } : data;
     return {
-      content: [{ type: "text", text: JSON.stringify(resultado, null, 2) }],
-      structuredContent: { aluno: resultado }
+      content: [{ type: "text", text: JSON.stringify(data, null, 2) }],
+      structuredContent: { aluno: data }
     };
   }
 });
