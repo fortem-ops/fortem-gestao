@@ -36,3 +36,5 @@
 - [x] Push do portal Fase 3: fila de espera (treinos e serviços), aviso de vaga liberada no push e na central do portal, contagem somente leitura na agenda da equipe (precisa Publish para o frontend).
 - [x] Desempenho home: Etapa 1 (JS / code-splitting); aguarda Publish
 - [ ] Desempenho home: Etapas 2-5 — aguardando liberação do dono
+- [ ] Desempenho site: 4-3 srcset automático, 4-3b fontes sem bloqueio, 4-5 gtag adiado
+- [x] Desempenho site: 4-3, 4-3b e 4-5 concluídos; aguarda Publish

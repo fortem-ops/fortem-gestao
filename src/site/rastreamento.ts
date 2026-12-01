@@ -58,7 +58,7 @@ const w = () => window as unknown as { dataLayer?: unknown[]; gtag?: Fn; fbq?: F
 let gtagIniciado = false;
 let pixelIniciado = false;
 
-/** Carrega a Google tag com consentimento padrão NEGADO (antes de qualquer config). */
+/** Fila da Google tag imediata, com consentimento padrão NEGADO; o script em si é adiado. */
 export function iniciarGtag() {
   if (gtagIniciado) return;
   gtagIniciado = true;
@@ -72,10 +72,30 @@ export function iniciarGtag() {
   if (lerConsentimento() === "aceito") win.gtag("consent", "update", concedido);
   win.gtag("js", new Date());
   win.gtag("config", GOOGLE_ADS_ID);
+  agendarScriptGtag();
+}
+
+let scriptGtagInjetado = false;
+
+/** Injeta o gtag/js uma única vez (os comandos já estão na fila do dataLayer). */
+export function injetarScriptGtag() {
+  if (scriptGtagInjetado) return;
+  scriptGtagInjetado = true;
   const s = document.createElement("script");
   s.async = true;
   s.src = `https://www.googletagmanager.com/gtag/js?id=${GOOGLE_ADS_ID}`;
   document.head.appendChild(s);
+}
+
+/** Script só depois do load + ocioso, para não disputar o carregamento inicial (LCP). */
+function agendarScriptGtag() {
+  const quandoOcioso = () => {
+    const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+    if (ric) ric(injetarScriptGtag, { timeout: 1500 });
+    else window.setTimeout(injetarScriptGtag, 1500);
+  };
+  if (document.readyState === "complete") quandoOcioso();
+  else window.addEventListener("load", quandoOcioso, { once: true });
 }
 
 const concedido = { ad_storage: "granted", ad_user_data: "granted", ad_personalization: "granted", analytics_storage: "granted" };
@@ -111,6 +131,7 @@ function chamarFbq(...args: unknown[]) {
 
 export function aplicarConsentimento(escolha: Escolha) {
   iniciarGtag();
+  injetarScriptGtag();
   w().gtag?.("consent", "update", escolha === "aceito" ? concedido : negado);
   if (escolha === "aceito") iniciarPixel();
   else if (pixelIniciado) chamarFbq("consent", "revoke");
