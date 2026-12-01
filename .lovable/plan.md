@@ -61,7 +61,7 @@ O código só é escrito depois do passo 2 confirmado.
 
 ## Verificação
 - `bunx vitest run --maxWorkers=2`, `bunx tsc -p tsconfig.app.json --noEmit`, `bunx eslint` nos arquivos alterados.
-- Catálogo depois da migração: `pg_policy` de alunos, `pg_get_functiondef` do trigger e da RPC, `has_function_privilege` (anon sem execução) e grants da tabela.
+- Catálogo depois da migração: `pg_policy` de alunos, `pg_get_functiondef` do trigger, grants da tabela e `has_function_privilege` (anon sem execução do trigger).
 - Navegador: portal abre, Meus dados salva nome/telefone/e-mail; equipe continua editando a ficha do aluno.
 
 ## AGENTS.md
