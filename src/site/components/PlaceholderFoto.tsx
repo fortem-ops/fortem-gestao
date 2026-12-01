@@ -1,6 +1,16 @@
 import type { CSSProperties } from "react";
 import { chaveDoSrc, useAjustesFotosSite, variaveisCss } from "../fotosAjuste";
 
+const PREFIXO_CDN = "/__l5e/assets-v1/";
+const LARGURAS_CDN = [400, 640, 960, 1280];
+
+/** srcSet automático para fotos da CDN: variantes ?w= menores que a original + a original. */
+export function srcSetAutomatico(src: string | undefined, width: number): string | undefined {
+  if (!src || !src.startsWith(PREFIXO_CDN)) return undefined;
+  const partes = LARGURAS_CDN.filter((l) => l < width).map((l) => `${src}?w=${l} ${l}w`);
+  return [...partes, `${src} ${width}w`].join(", ");
+}
+
 interface Props {
   descricao: string;
   /** Quando houver foto real, passe src (e opcionalmente srcSet/sizes) e ela substitui o placeholder. */
@@ -22,11 +32,12 @@ export function PlaceholderFoto({ descricao, src, srcSet, sizes, width = 1200, h
   const ajuste = chave ? ajustes?.[chave] : undefined;
   const srcFinal = ajuste?.src ?? src;
   const trocada = !!ajuste?.src;
+  const srcSetFinal = trocada ? undefined : srcSet ?? srcSetAutomatico(srcFinal, width);
   const estilo = ajuste ? (variaveisCss(ajuste) as CSSProperties) : undefined;
   return (
     <div className={`sp-foto w-full ${className || (srcFinal ? "" : "aspect-[4/3]")}`} role={srcFinal ? undefined : "img"} aria-label={srcFinal ? undefined : descricao}
       style={!className && trocada ? { aspectRatio: `${width} / ${height}` } : undefined}>
-      {srcFinal && <img src={srcFinal} srcSet={trocada ? undefined : srcSet} sizes={trocada ? undefined : sizes} alt={descricao} width={width} height={height}
+      {srcFinal && <img src={srcFinal} srcSet={srcSetFinal} sizes={srcSetFinal ? sizes ?? "100vw" : undefined} alt={descricao} width={width} height={height}
         loading={prioridade ? "eager" : "lazy"} decoding="async" fetchPriority={prioridade ? "high" : undefined} style={estilo}
         className={className || trocada ? "absolute inset-0 h-full w-full object-cover" : "block h-auto w-full object-cover"} />}
       <span className="sp-canto tl" aria-hidden /><span className="sp-canto tr" aria-hidden />

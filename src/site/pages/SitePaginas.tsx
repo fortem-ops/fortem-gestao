@@ -15,7 +15,7 @@ function Hero({ rotulo, titulo, texto, origem, foto }: { rotulo: string; titulo:
           <p className="mt-4 max-w-lg text-[hsl(var(--sp-cinza))]">{texto}</p>
           <a href={linkWhatsApp(origem)} target="_blank" rel="noopener noreferrer" aria-label="Falar no WhatsApp com a FORTEM (abre em nova aba)" className="sp-btn sp-btn-acao mt-8">Falar no WhatsApp</a>
         </div>
-        <PlaceholderFoto descricao={foto} />
+        <PlaceholderFoto descricao={foto} sizes="(min-width: 1200px) 580px, (min-width: 768px) 50vw, 100vw" />
       </div>
     </section>
   );

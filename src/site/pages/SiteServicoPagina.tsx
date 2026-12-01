@@ -7,9 +7,9 @@ import { linkWhatsApp, sitePath, type OrigemWhatsApp } from "../config";
 import { PAGINAS_SERVICO, type Bloco, type Botao } from "../conteudoServicos";
 import { FOTOS_SITE, fotoEquipe } from "../fotos";
 
-function FotoPessoa({ nome, descricao }: { nome: string; descricao?: string }) {
+function FotoPessoa({ nome, descricao, sizes }: { nome: string; descricao?: string; sizes: string }) {
   const f = fotoEquipe(nome);
-  return <PlaceholderFoto descricao={f?.descricao ?? descricao ?? nome} src={f?.src} width={f?.width} height={f?.height} className="aspect-[4/5]" />;
+  return <PlaceholderFoto descricao={f?.descricao ?? descricao ?? nome} src={f?.src} width={f?.width} height={f?.height} className="aspect-[4/5]" sizes={sizes} />;
 }
 
 function Botoes({ botoes, origem, escuro }: { botoes: Botao[]; origem: OrigemWhatsApp; escuro?: boolean }) {
@@ -43,7 +43,7 @@ function BlocoView({ b, origem, fundo }: { b: Bloco; origem: OrigemWhatsApp; fun
               <Titulo rotulo={b.rotulo} titulo={b.titulo} texto={b.texto} />
               {b.botoes && <Botoes botoes={b.botoes} origem={origem} />}
             </div>
-            {b.foto && <PlaceholderFoto descricao={b.foto} />}
+            {b.foto && <PlaceholderFoto descricao={b.foto} sizes="(min-width: 1200px) 580px, (min-width: 768px) 50vw, 100vw" />}
             {b.cards && (
               <div className={`mt-10 grid gap-4 sm:grid-cols-2 ${b.cards.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
                 {b.cards.map((c) => (
@@ -117,13 +117,13 @@ function BlocoView({ b, origem, fundo }: { b: Bloco; origem: OrigemWhatsApp; fun
             <div className={`mt-8 grid gap-6 ${b.pessoas.length > 1 ? "sm:grid-cols-2 lg:grid-cols-3" : "md:grid-cols-[minmax(0,360px)_1fr] md:items-center md:gap-10"}`}>
               {b.pessoas.length > 1 ? b.pessoas.map((p) => (
                 <div key={p.nome}>
-                  <FotoPessoa nome={p.nome} descricao={p.foto} />
+                  <FotoPessoa nome={p.nome} descricao={p.foto} sizes="(min-width: 1200px) 390px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />
                   <p className="mt-4 text-xl font-bold">{p.nome}</p>
                   {p.funcao && <p className="sp-rotulo sp-texto-acao mt-1">{p.funcao}</p>}
                   {p.registro && <p className="sp-texto2 mt-1 text-sm">{p.registro}</p>}
                 </div>
               )) : (() => { const p = b.pessoas[0]; return (<>
-                <FotoPessoa nome={p.nome} descricao={p.foto} />
+                <FotoPessoa nome={p.nome} descricao={p.foto} sizes="(min-width: 768px) 360px, 100vw" />
                 <div>
                   <h2 className="text-3xl">{p.nome}</h2>
                   {p.funcao && <p className="sp-rotulo sp-texto-acao mt-2">{p.funcao}</p>}
@@ -182,7 +182,7 @@ export function SiteServicoPagina({ slug }: { slug: keyof typeof PAGINAS_SERVICO
             <p className="mt-5 max-w-lg text-[hsl(var(--sp-cinza))]">{p.hero.texto}</p>
             <Botoes botoes={p.hero.botoes} origem={p.origem} escuro />
           </div>
-          <PlaceholderFoto {...foto} prioridade />
+          <PlaceholderFoto {...foto} prioridade sizes="(min-width: 1200px) 580px, (min-width: 768px) 50vw, 100vw" />
         </div>
       </section>
       {p.blocos.map((b, i) => {

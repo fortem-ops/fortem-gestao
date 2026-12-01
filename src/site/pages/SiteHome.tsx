@@ -103,7 +103,7 @@ export function SiteHome() {
           {VIDEO_ESTRUTURA_URL && <a href={VIDEO_ESTRUTURA_URL} target="_blank" rel="noopener noreferrer" className={linkSeta}>Ver o vídeo da estrutura →</a>}
           <div className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-3">
             {FOTOS_ESTRUTURA.map((f, i) => <figure key={f}>
-              <PlaceholderFoto {...FOTOS_ESTRUTURA_SITE[i]} />
+              <PlaceholderFoto {...FOTOS_ESTRUTURA_SITE[i]} sizes="(min-width: 1200px) 390px, (min-width: 768px) 33vw, 50vw" />
               <figcaption className="sp-rotulo mt-3">{f}</figcaption>
             </figure>)}
           </div>
@@ -122,7 +122,7 @@ export function SiteHome() {
           <ul className="mt-10 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-5">
             {EQUIPE.map((p) => (
               <li key={p.nome}>
-                <CardEquipe pessoa={p} />
+                <CardEquipe pessoa={p} sizes="(min-width: 1200px) 230px, (min-width: 1024px) 20vw, (min-width: 768px) 33vw, 50vw" />
               </li>
             ))}
           </ul>

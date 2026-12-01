@@ -32,7 +32,7 @@ export function SiteExperimental() {
             <div className="mt-6"><NotaGoogle claro /></div>
             <p className="mt-2 text-sm text-[hsl(var(--sp-cinza))]">{E.hero.endereco}</p>
           </div>
-          <PlaceholderFoto {...FOTOS_SITE["experimental-hero"]} prioridade />
+          <PlaceholderFoto {...FOTOS_SITE["experimental-hero"]} prioridade sizes="(min-width: 1200px) 580px, (min-width: 768px) 50vw, 100vw" />
         </div>
       </section>
 
@@ -69,7 +69,7 @@ export function SiteExperimental() {
         <div className="sp-container">
           <h2 className={h2}>{E.espaco.titulo}</h2>
           <div className="mt-8 grid gap-4 sm:grid-cols-3">
-            {E.espaco.fotos.map((f, i) => <PlaceholderFoto key={f} {...FOTOS_ESTRUTURA_SITE[i]} />)}
+            {E.espaco.fotos.map((f, i) => <PlaceholderFoto key={f} {...FOTOS_ESTRUTURA_SITE[i]} sizes="(min-width: 1200px) 390px, (min-width: 640px) 33vw, 100vw" />)}
           </div>
         </div>
       </section>
@@ -80,7 +80,7 @@ export function SiteExperimental() {
           <ul className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
             {EQUIPE.map((p) => (
               <li key={p.nome}>
-                <CardEquipe pessoa={p} compacto />
+                <CardEquipe pessoa={p} compacto sizes="(min-width: 1200px) 290px, (min-width: 1024px) 25vw, 50vw" />
               </li>
             ))}
           </ul>
