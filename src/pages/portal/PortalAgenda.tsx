@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { saldoTotalPorAtividade } from "@/lib/creditosServicos";
 import { AvisoCreditosRecesso } from "@/components/portal/AvisoCreditosRecesso";
+import { exibicaoSaldoTreino } from "@/lib/portalTreinoLivre";
 import { portalAvisoCreditosVigente } from "@/lib/portalAvisoCreditos";
 import { supabase } from "@/integrations/supabase/client";
 import { queryPlanoPrincipalAtivo } from "@/lib/planoPrincipal";
@@ -27,7 +28,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 
 type ServicoHorario = Pick<Tables<"agenda_servicos">, "id" | "atividade" | "horario_inicio" | "horario_fim" | "dia_semana" | "local" | "profissional_id" | "data_especifica" | "tipo">;
 type ChipServico = { h: ServicoHorario; estado: "meu" | "ocupado" | "livre"; meuId: string | null };
-type RetornoAgenda = { ok?: boolean; erro?: string; detalhe?: unknown; mensagem?: string; creditos_restantes?: number | null; credito_estornado?: boolean; token?: string; cancelados?: number };
+type RetornoAgenda = { ok?: boolean; erro?: string; detalhe?: unknown; mensagem?: string; creditos_restantes?: number | null; livre?: boolean; credito_estornado?: boolean; token?: string; cancelados?: number };
 function lerRetornoAgenda(value: unknown): RetornoAgenda {
   return value && typeof value === "object" && !Array.isArray(value) ? value as RetornoAgenda : {};
 }
@@ -155,9 +156,19 @@ export default function PortalAgenda() {
     },
   });
 
+  const { data: treinoLivre = false } = useQuery({
+    queryKey: ["portal-treino-livre", student?.id],
+    enabled: !!student,
+    queryFn: async () => {
+      const { data } = await supabase.rpc("fn_portal_treino_livre");
+      return data === true;
+    },
+  });
+
   const saldo = cicloAtivo ? Math.max(0, cicloAtivo.creditos_liberados - cicloAtivo.creditos_usados) : 0;
+  const saldoExibicao = exibicaoSaldoTreino({ livre: treinoLivre, saldo });
   // Aviso temporário (recesso): só no saldo de TREINO, nunca em serviços.
-  const avisoCreditos = !!cicloAtivo && portalAvisoCreditosVigente();
+  const avisoCreditos = !!cicloAtivo && !treinoLivre && portalAvisoCreditosVigente();
 
   const { data: slots = [] } = useQuery({
     queryKey: ["portal-treino-slots", format(diaSelecionado, "yyyy-MM-dd")],
@@ -710,7 +721,7 @@ export default function PortalAgenda() {
     onSuccess: (result) => {
       toast.success("Treino agendado!", {
         description:
-          result.creditos_restantes == null
+          result.livre || result.creditos_restantes == null
             ? "Sua vaga está confirmada."
             : `${result.creditos_restantes} crédito(s) restante(s).`,
       });
@@ -853,7 +864,7 @@ export default function PortalAgenda() {
           <p className="text-[13px] font-bold uppercase tracking-[0.08em] text-[hsl(180,1%,70%)]">
             Créditos{avisoCreditos ? "*" : ""}
           </p>
-          <p className="text-xl font-black text-primary" style={{ fontFamily: "Archivo, sans-serif" }}>{saldo}</p>
+          <p className="text-xl font-black text-primary" style={{ fontFamily: "Archivo, sans-serif" }}>{saldoExibicao.texto}</p>
         </div>
       </div>
       {avisoCreditos && <AvisoCreditosRecesso />}
@@ -1121,7 +1132,7 @@ export default function PortalAgenda() {
                     );
                     const lotado = ocupadas >= slot.capacidade_maxima;
                     const instrutorNome = slot.instrutor_id ? instrutores[slot.instrutor_id] : null;
-                    const semCreditos = !isCorrida && saldo <= 0;
+                    const semCreditos = !isCorrida && saldoExibicao.bloqueia;
                     const ini = slot.horario_inicio.slice(0, 5);
 
                     if (meu) {

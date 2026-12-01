@@ -1037,7 +1037,7 @@ export default function BancoTreinos() {
     if (!user) return;
     const { error } = await supabase.from("banco_treinos_personalizados").insert({
       nome: `${m.nome} (cópia)`,
-      conteudo: m.conteudo as Json,
+      conteudo: (m.conteudo ?? {}) as NonNullable<Json>,
       criado_por: user.id,
     });
     if (error) {

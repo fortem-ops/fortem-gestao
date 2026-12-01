@@ -14359,6 +14359,7 @@ export type Database = {
         }
         Returns: Json
       }
+      fn_aluno_eh_livre: { Args: { p_aluno_id: string }; Returns: boolean }
       fn_aluno_inativo: { Args: { _aluno_id: string }; Returns: boolean }
       fn_aluno_last_access: { Args: { _aluno_id: string }; Returns: Json }
       fn_aluno_somente_online: {
@@ -16312,6 +16313,10 @@ export type Database = {
       fn_portal_recovery_avulso_preco: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      fn_portal_treino_livre: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       fn_preco_servico_rescisao: {
         Args: { p_tipo_servico: string }

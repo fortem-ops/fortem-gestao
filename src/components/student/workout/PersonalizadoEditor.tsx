@@ -263,7 +263,7 @@ export function PersonalizadoEditor({
               .from("banco_treinos_personalizados")
               .update({
                 nome: name.trim() || "Modelo Personalizado",
-                conteudo: data as unknown as Json,
+                conteudo: data as unknown as NonNullable<Json>,
               })
               .eq("id", modeloId);
           } else if (treinoId) {
@@ -569,13 +569,13 @@ export function PersonalizadoEditor({
       if (modeloId) {
         const { error } = await supabase
           .from("banco_treinos_personalizados")
-          .update({ nome: payload.nome, conteudo: payload.conteudo })
+          .update({ nome: payload.nome, conteudo: payload.conteudo as NonNullable<Json> })
           .eq("id", modeloId);
         if (error) throw error;
       } else {
         const { error } = await supabase
           .from("banco_treinos_personalizados")
-          .insert(payload);
+          .insert({ ...payload, conteudo: payload.conteudo as NonNullable<Json> });
         if (error) throw error;
       }
       toast.success("Modelo salvo no Banco de Treinos");

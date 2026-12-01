@@ -4,6 +4,7 @@ import { AvisoDocumentosPendentes } from "@/components/portal/AvisoDocumentosPen
 import { AvisoCreditosRecesso } from "@/components/portal/AvisoCreditosRecesso";
 import { portalAvisoCreditosVigente } from "@/lib/portalAvisoCreditos";
 import { buildInclusoPlano, SERVICOS_PLANO } from "@/lib/creditosServicos";
+import { exibicaoSaldoTreino } from "@/lib/portalTreinoLivre";
 
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -101,6 +102,16 @@ export default function PortalHome() {
     },
   });
   const cicloAtivo = cicloQ.data;
+
+  const livreQ = useQuery({
+    queryKey: ["portal-treino-livre", student?.id],
+    enabled: !!student,
+    queryFn: async () => {
+      const { data } = await supabase.rpc("fn_portal_treino_livre");
+      return data === true;
+    },
+  });
+  const treinoLivre = livreQ.data === true;
 
   // Mesma consulta e chave da Agenda: o resultado é compartilhado em cache.
   const agendQ = useQuery({
@@ -262,8 +273,9 @@ export default function PortalHome() {
   const dataRenovacao = planoAtivo?.proxima_renovacao ?? cicloAtivo?.data_fim ?? null;
   const diasRenovacao = dataRenovacao ? Math.max(0, differenceInCalendarDays(new Date(dataRenovacao), new Date())) : null;
   const temPlano = !!planoAtivo;
+  const saldoExibicao = exibicaoSaldoTreino({ livre: treinoLivre, saldo });
   // Aviso temporário (recesso): só no saldo de TREINO, nunca em serviços.
-  const avisoCreditos = temPlano && portalAvisoCreditosVigente();
+  const avisoCreditos = temPlano && !treinoLivre && portalAvisoCreditosVigente();
 
   const planoLabel = (() => {
     if (!planoAtivo) return "";
@@ -393,14 +405,18 @@ export default function PortalHome() {
           <div className={`space-y-3 p-5 ${cartao}`}>
             <div className="flex items-baseline justify-between gap-3">
               <p className="text-foreground">
-                <span className="text-4xl font-black">{saldo}</span>
-                <span className="text-sm text-[#B1B3B3]"> de {contratado} restantes</span>
+                <span className="text-4xl font-black">{saldoExibicao.texto}</span>
+                {!treinoLivre && (
+                  <span className="text-sm text-[#B1B3B3]"> de {contratado} restantes</span>
+                )}
               </p>
               <span className="text-xs font-bold uppercase tracking-[0.08em] text-[#B1B3B3]">{planoLabel}</span>
             </div>
-            <div className="h-1 bg-[#4A4B4B]">
-              <div className="h-full bg-foreground" style={{ width: `${Math.min(pctRestante, 100)}%` }} />
-            </div>
+            {!treinoLivre && (
+              <div className="h-1 bg-[#4A4B4B]">
+                <div className="h-full bg-foreground" style={{ width: `${Math.min(pctRestante, 100)}%` }} />
+              </div>
+            )}
             <div className="flex items-center justify-between text-xs text-[#B1B3B3]">
               <span>
                 {diasRenovacao !== null
@@ -408,7 +424,7 @@ export default function PortalHome() {
                     ? "Renova em breve"
                     : `Renova em ${diasRenovacao} dia${diasRenovacao === 1 ? "" : "s"}`
                   : "Renovação próxima"}
-                {` · ${usado} utilizados`}
+                {!treinoLivre ? ` · ${usado} utilizados` : ""}
               </span>
               <Link to="/portal/plano" className="flex min-h-[44px] items-center font-semibold text-foreground">
                 Gerenciar plano <ChevronRight className="ml-1 h-3.5 w-3.5" />

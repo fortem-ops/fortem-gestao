@@ -2283,6 +2283,13 @@
       "when": 1796124062644,
       "tag": "0325_ciclos_credito_data_fim_contrato",
       "breakpoints": true
+    },
+    {
+      "idx": 326,
+      "version": "7",
+      "when": 1796125672309,
+      "tag": "0326_portal_agendar_treino_livre",
+      "breakpoints": true
     }
   ]
 }
