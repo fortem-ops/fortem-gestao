@@ -34,14 +34,20 @@ observacoes
 Fase 1 — compatibilidade (migração A + front, sem apagar nada)
 1. Criar a tabela, grants, RLS.
 2. Copiar: `INSERT ... SELECT id, observacoes, motivo_perda FROM alunos WHERE coalesce(observacoes,'')<>'' OR motivo_perda IS NOT NULL`. Conferir 3 e 108 antes e depois (consulta separada para cada contagem).
-3. Gatilho de espelho em `alunos` (BEFORE INSERT/UPDATE OF observacoes, motivo_perda): enquanto o front antigo ainda estiver no ar, o que ele grava em alunos é copiado (upsert) para a tabela nova. Assim nada se perde entre o salvar e o Publish.
+3. Gatilhos de espelho em `alunos` (a FK exige que o aluno já exista, então nada de BEFORE no INSERT):
+   - `AFTER INSERT` (quando observacoes ou motivo_perda não nulos): upsert em `alunos_notas_internas` com NEW.id.
+   - `AFTER UPDATE OF observacoes, motivo_perda` (quando mudou): upsert com os valores novos.
+   Funções SECURITY DEFINER, execução revogada de PUBLIC/anon/authenticated. Assim nada se perde entre o salvar e o Publish.
 4. `fn_pipeline_relatorio` passa a ler da tabela nova (join por aluno_id). `fn_checkout_2027_ativar` passa a gravar observações na tabela nova (hoje grava em alunos; o espelho cobriria mesmo assim).
 5. Front muda para a tabela nova (seção 4). Publish.
 
 Fase 2 — fechar a leitura (migração B, só depois do Publish e de confirmar que o front novo está no ar)
 1. Recontar: cada valor não nulo de alunos tem igual na tabela nova.
 2. `UPDATE alunos SET observacoes = NULL, motivo_perda = NULL`.
-3. Trocar o espelho por um gatilho que zera as duas colunas em qualquer INSERT/UPDATE (front antigo em cache grava em alunos → é copiado e depois zerado; o aluno nunca lê).
+3. Trocar o espelho por um par seguro, que copia e zera:
+   - `BEFORE INSERT OR UPDATE OF observacoes, motivo_perda`: guarda os valores recebidos em variáveis de transação (`set_config('fortem.nota_obs', ..., true)` e `fortem.nota_mp`, por id do aluno) e anula NEW.observacoes/NEW.motivo_perda.
+   - `AFTER INSERT OR UPDATE`: lê os valores guardados e faz o upsert em `alunos_notas_internas` (no INSERT o aluno já existe, então a FK vale); limpa as variáveis.
+   Front antigo em cache continua funcionando: o valor vai para a tabela nova e nunca fica em alunos.
 4. `COMMENT ON COLUMN ... 'DEPRECATED: movido para alunos_notas_internas'`. As colunas ficam (remover é mudança que quebra, bloqueada); ficam sempre nulas.
 
 Com isso a anotação deixa de aparecer para o aluno a partir da Fase 2. Entre Fase 1 e Fase 2 o risco é o de hoje (1 aluno).
@@ -62,11 +68,13 @@ Com isso a anotação deixa de aparecer para o aluno a partir da Fase 2. Entre F
 ## 6. Testes (escritos antes)
 a) `alunosNotasInternas.test.ts` (lê migrações): tabela criada com GRANT authenticated e sem anon; nenhuma política com `user_id = auth.uid()` nem aluno; Fase 2 zera e gatilho anula as colunas. Falha hoje (migração não existe).
 b) Banco, em `BEGIN … ROLLBACK` com `set local role authenticated` + `request.jwt.claims` de um aluno e de um staff: aluno lê a própria linha com notas nulas e 0 linhas na tabela nova; staff lê e grava. Falha hoje (aluno recebe `observacoes`). Se a sessão de teste não puder trocar de papel (como na 0326), relato e uso a conferência de catálogo.
+b2) Banco, em `BEGIN … ROLLBACK`: inserir um aluno COM observações e motivo de perda direto em `alunos` → o cadastro funciona (sem erro de FK) e a nota aparece em `alunos_notas_internas`; repetir após a Fase 2 → nota na tabela nova e colunas de alunos nulas. Mais um caso de UPDATE. No teste que lê a migração (a), conferir que o espelho do INSERT é AFTER. Falha hoje (tabela não existe).
 c) jsdom: `markLostNotasInternas.test.tsx` (grava na tabela nova, não em alunos), `alunosPerdidosRetomar.test.tsx` (zera na tabela nova), `editStudentObservacoes.test.tsx` (lê e grava na nova). Falham hoje (gravam em alunos).
 - Depois: vitest completo, tsc estrito, eslint dos arquivos alterados, consultas de catálogo de políticas/grants/gatilhos.
 
 ## 7. Riscos
-- Front antigo em cache depois da Fase 2: coberto pelo gatilho que copia e zera.
+- Front antigo em cache depois da Fase 2: coberto pelo par BEFORE (guarda e zera) / AFTER (grava).
+- Cadastro de aluno com observações: o espelho de INSERT é AFTER para não violar a FK; coberto pelo teste b2.
 - Telas que esquecerem a 2ª consulta mostram "—" no motivo: cobertos pelos testes c) e pelo inventário.
 - Nutri/fisio editam observação de avulso? Hoje não podem editar alunos; mantido.
 - `fn_pipeline_relatorio` e `fn_checkout_2027_ativar` recriadas: só a parte da coluna muda; grants mantidos (CREATE OR REPLACE).
