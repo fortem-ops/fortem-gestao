@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Slider } from "@/components/ui/slider";
 import { FOTOS_SITE } from "@/site/fotos";
-import { AJUSTES_QUERY_KEY, ENQ_PADRAO, normalizarEnquadramento, useAjustesFotosSite, type ChaveFoto, type Enquadramento } from "@/site/fotosAjuste";
+import { AJUSTES_QUERY_KEY, ENQ_PADRAO, normalizarEnquadramento, notificarAtualizacaoFotosSite, useAjustesFotosSite, type ChaveFoto, type Enquadramento } from "@/site/fotosAjuste";
 
 const NOMES: Record<ChaveFoto, string> = {
   "home-hero": "Home · topo", "experimental-hero": "Experimental · topo",
@@ -72,7 +72,8 @@ function EditorFoto({ chave }: { chave: ChaveFoto }) {
     setSalvando(false);
     if (error) { toast.error("Não foi possível salvar: " + error.message); return false; }
     await qc.invalidateQueries({ queryKey: AJUSTES_QUERY_KEY });
-    toast.success("Foto salva. Já aparece no site.");
+    notificarAtualizacaoFotosSite();
+    toast.success("Foto salva. Pode levar alguns segundos para aparecer em sites já abertos.");
     return true;
   };
 

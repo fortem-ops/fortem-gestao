@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FOTOS_SITE } from "./fotos";
 
 export type ChaveFoto = keyof typeof FOTOS_SITE;
@@ -43,11 +44,36 @@ const CHAVE_POR_SRC = new Map<string, string>(Object.entries(FOTOS_SITE).map(([k
 export const chaveDoSrc = (src?: string) => (src ? CHAVE_POR_SRC.get(src) ?? null : null);
 
 export const AJUSTES_QUERY_KEY = ["site-fotos-ajuste"];
+export const AJUSTES_STALE_TIME_MS = 30_000;
+export const SITE_FOTOS_CANAL = "site-fotos";
+
+export function notificarAtualizacaoFotosSite() {
+  if (typeof BroadcastChannel === "undefined") return;
+  const canal = new BroadcastChannel(SITE_FOTOS_CANAL);
+  canal.postMessage({ tipo: "atualizado" });
+  canal.close();
+}
 
 export function useAjustesFotosSite() {
+  const qc = useQueryClient();
+
+  useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return;
+    const canal = new BroadcastChannel(SITE_FOTOS_CANAL);
+    const aoReceber = () => {
+      void qc.invalidateQueries({ queryKey: AJUSTES_QUERY_KEY });
+    };
+    canal.addEventListener("message", aoReceber);
+    return () => {
+      canal.removeEventListener("message", aoReceber);
+      canal.close();
+    };
+  }, [qc]);
+
   return useQuery({
     queryKey: AJUSTES_QUERY_KEY,
-    staleTime: 5 * 60_000,
+    staleTime: AJUSTES_STALE_TIME_MS,
+    refetchOnWindowFocus: true,
     queryFn: async (): Promise<Record<string, AjusteFoto>> => {
       // Import sob demanda: a conexão com o backend não entra no pacote inicial da home (LCP).
       const { supabase } = await import("@/integrations/supabase/client");
