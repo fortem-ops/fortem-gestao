@@ -17,6 +17,15 @@ describe("index.html — desempenho do site público", () => {
     expect(html).toContain('imagesizes="100vw"');
   });
 
+  it("usa o mesmo imagesrcset do preload na imagem do hero estático", () => {
+    const preload = html.match(/imagesrcset="([^"]+)"/);
+    const dados = html.match(/<script id="sp-hero-dados" type="application\/json">([\s\S]*?)<\/script>/);
+    expect(preload).not.toBeNull();
+    expect(dados).not.toBeNull();
+    const parsed = JSON.parse(dados?.[1] ?? "{}") as { srcset?: string };
+    expect(parsed.srcset).toBe(preload?.[1]);
+  });
+
   it("carrega fontes sem bloquear: preconnect + preload as=style com onload + noscript", () => {
     expect(html).toContain('<link rel="preconnect" href="https://fonts.googleapis.com"');
     expect(html).toContain('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin');
