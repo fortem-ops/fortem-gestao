@@ -10435,6 +10435,49 @@ export type Database = {
         }
         Relationships: []
       }
+      portal_acessos_app: {
+        Row: {
+          aluno_id: string
+          app_instalado: boolean
+          plataforma_app: string | null
+          primeiro_acesso_app_em: string | null
+          ultimo_acesso_app_em: string | null
+          ultimo_acesso_navegador_em: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          aluno_id: string
+          app_instalado?: boolean
+          plataforma_app?: string | null
+          primeiro_acesso_app_em?: string | null
+          ultimo_acesso_app_em?: string | null
+          ultimo_acesso_navegador_em?: string | null
+        }
+        Update: {
+          aluno_id?: string
+          app_instalado?: boolean
+          plataforma_app?: string | null
+          primeiro_acesso_app_em?: string | null
+          ultimo_acesso_app_em?: string | null
+          ultimo_acesso_navegador_em?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_acessos_app_aluno_id_fkey"
+            columns: ["aluno_id"]
+            isOneToOne: true
+            referencedRelation: "alunos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_acessos_app_aluno_id_fkey"
+            columns: ["aluno_id"]
+            isOneToOne: true
+            referencedRelation: "v_tecnico_alertas"
+            referencedColumns: ["aluno_id"]
+          },
+        ]
+      }
       portal_fila_espera: {
         Row: {
           agenda_servico_id: string | null
@@ -15249,6 +15292,19 @@ export type Database = {
         }
         Returns: undefined
       }
+      fn_equipe_adesao_app_aluno: {
+        Args: { p_professor_id?: string }
+        Returns: {
+          aluno_id: string
+          app_instalado: boolean
+          nome: string
+          plataforma_app: string
+          primeiro_acesso_app_em: string
+          telefone: string
+          ultimo_acesso_app_em: string
+          ultimo_acesso_navegador_em: string
+        }[]
+      }
       fn_equipe_definir_nascimento: {
         Args: { p_data: string; p_user_id: string }
         Returns: undefined
@@ -16353,6 +16409,10 @@ export type Database = {
       fn_portal_recovery_avulso_preco: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      fn_portal_registrar_acesso_app: {
+        Args: { p_modo: string; p_plataforma: string }
+        Returns: boolean
       }
       fn_portal_treino_livre: {
         Args: Record<PropertyKey, never>

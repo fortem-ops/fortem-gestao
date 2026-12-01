@@ -16,6 +16,7 @@ import { filtrarNavPortal } from "@/lib/portalAgenda";
 import { lerReservaPendente } from "@/lib/recoveryReservaPendente";
 import { usePortalTema } from "@/hooks/usePortalTema";
 import { useMeuPlanoClube } from "@/lib/clubePlano";
+import { useRegistroAcessoApp } from "@/pages/portal/useRegistroAcessoApp";
 
 const navItems = [
   { to: "/portal/home", label: "Início", icon: House },
@@ -29,6 +30,7 @@ const navItems = [
 export function PortalLayout() {
   const { signOut, user } = useAuth();
   const { student, loading, unlinked, linkReason, somenteOnline } = useStudentPortal();
+  useRegistroAcessoApp(student?.id, student?.is_equipe ?? false);
   const itensNav = filtrarNavPortal(navItems, somenteOnline);
   const navigate = useNavigate();
   const [menuAberto, setMenuAberto] = useState(false);

@@ -2325,6 +2325,20 @@
       "when": 1796138139908,
       "tag": "0331_alunos_notas_internas_fase2",
       "breakpoints": true
+    },
+    {
+      "idx": 332,
+      "version": "7",
+      "when": 1796159141127,
+      "tag": "0332_portal_acessos_app",
+      "breakpoints": true
+    },
+    {
+      "idx": 333,
+      "version": "7",
+      "when": 1796159366832,
+      "tag": "0333_portal_acessos_app_grants_leitura",
+      "breakpoints": true
     }
   ]
 }

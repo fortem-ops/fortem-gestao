@@ -38,3 +38,7 @@
 - [ ] Desempenho home: Etapas 2-5 — aguardando liberação do dono
 - [ ] Desempenho site: 4-3 srcset automático, 4-3b fontes sem bloqueio, 4-5 gtag adiado
 - [x] Desempenho site: 4-3, 4-3b e 4-5 concluídos; aguarda Publish
+
+- [x] Registro de acessos app/navegador do aluno, ficha e Dashboard com exportação; implementado, aguarda Publish.
+
+- [x] Registro app/navegador do aluno, ficha e Dashboard com abas, busca, ordenação e CSV; 212 arquivos/1686 testes passaram; aguarda Publish.

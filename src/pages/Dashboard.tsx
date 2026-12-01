@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { StatsCards } from "@/components/dashboard/StatsCards";
+import { AppAlunoCard } from "@/components/dashboard/AppAlunoCard";
 import { AlertsWidget } from "@/components/dashboard/AlertsWidget";
 import { AdminAlertsWidget } from "@/components/dashboard/AdminAlertsWidget";
 import { InadimplentesWidget } from "@/components/dashboard/InadimplentesWidget";
@@ -61,7 +62,8 @@ export default function Dashboard() {
   const { data: isCoordAdmin } = useQuery({
     queryKey: ["dashboard-isCoordAdmin", user?.id],
     queryFn: async () => {
-      const { data } = await supabase.rpc("is_coordinator_or_admin", { _user_id: user!.id });
+      if (!user) return false;
+      const { data } = await supabase.rpc("is_coordinator_or_admin", { _user_id: user.id });
       return !!data;
     },
     enabled: !!user,
@@ -71,7 +73,8 @@ export default function Dashboard() {
   const { data: isAdmin } = useQuery({
     queryKey: ["dashboard-isAdmin", user?.id],
     queryFn: async () => {
-      const { data } = await supabase.rpc("is_admin", { _user_id: user!.id });
+      if (!user) return false;
+      const { data } = await supabase.rpc("is_admin", { _user_id: user.id });
       return !!data;
     },
     enabled: !!user,
@@ -250,6 +253,7 @@ export default function Dashboard() {
 
 
       <StatsCards professorId={effectiveProfessorId} />
+      <AppAlunoCard professorId={effectiveProfessorId} />
 
       <div className="grid lg:grid-cols-3 gap-6 min-w-0">
         <div className="lg:col-span-2 min-w-0">{renderColumn("main")}</div>

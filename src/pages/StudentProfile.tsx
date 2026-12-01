@@ -16,6 +16,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { StudentSummary } from "@/components/student/StudentSummary";
+import { StudentAppStatus } from "@/components/student/StudentAppStatus";
 import { StudentFinanceiro } from "@/components/student/StudentFinanceiro";
 import { StudentWorkouts } from "@/components/student/StudentWorkouts";
 import { StudentFrequencia } from "@/components/student/StudentFrequencia";
@@ -89,21 +90,23 @@ export default function StudentProfile() {
   const { data: isAdmin } = useQuery({
     queryKey: ["is-admin", user?.id],
     queryFn: async () => {
-      const { data } = await supabase.rpc("is_admin", { _user_id: user!.id });
+      if (!user) return false;
+      const { data } = await supabase.rpc("is_admin", { _user_id: user.id });
       return !!data;
     },
     enabled: !!user,
   });
 
   async function handleDelete() {
+    if (!id) return;
     setDeleting(true);
     try {
-      const { error } = await supabase.from("alunos").delete().eq("id", id!);
+      const { error } = await supabase.from("alunos").delete().eq("id", id);
       if (error) throw error;
       toast.success("Aluno excluído com sucesso!");
       navigate("/alunos");
-    } catch (err: any) {
-      toast.error(err.message || "Erro ao excluir aluno.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Erro ao excluir aluno.");
     } finally {
       setDeleting(false);
     }
@@ -112,10 +115,11 @@ export default function StudentProfile() {
   const { data: student, isLoading, refetch } = useQuery({
     queryKey: ["aluno", id],
     queryFn: async () => {
+      if (!id) return null;
       const { data, error } = await supabase
         .from("alunos")
         .select("*")
-        .eq("id", id!)
+        .eq("id", id)
         .single();
       if (error) throw error;
       return data;
@@ -126,10 +130,11 @@ export default function StudentProfile() {
   const { data: responsavelNome } = useQuery({
     queryKey: ["aluno-responsavel-nome", student?.responsavel_id],
     queryFn: async () => {
+      if (!student?.responsavel_id) return null;
       const { data } = await supabase
         .from("profiles")
         .select("full_name")
-        .eq("user_id", student!.responsavel_id!)
+        .eq("user_id", student.responsavel_id)
         .maybeSingle();
       return data?.full_name || null;
     },
@@ -140,17 +145,18 @@ export default function StudentProfile() {
   const { data: statusInfo } = useQuery({
     queryKey: ["aluno_display_status", id],
     queryFn: async () => {
+      if (!id) return null;
       const { data: planos } = await supabase
-        .from("planos").select("*").eq("aluno_id", id!).eq("ativo", true)
+        .from("planos").select("*").eq("aluno_id", id).eq("ativo", true)
         .order("created_at", { ascending: false });
       // O aluno pode ter mais de um plano ativo (ex.: plano principal + Corrida).
       // Seleção determinística: principal vigente → Corrida vigente → mais recente.
-      const { plano, corridaOnly } = selecionarPlanoExibicao(planos as any[]);
+      const { plano, corridaOnly } = selecionarPlanoExibicao(planos ?? []);
       const planEnd = planoDataFim(plano);
       let licencas: AlunoLicenca[] = [];
       if (plano?.id) {
-        const { data } = await supabase.from("aluno_licencas" as any)
-          .select("*").eq("aluno_id", id!).eq("plano_id", plano.id);
+        const { data } = await supabase.from("aluno_licencas")
+          .select("*").eq("aluno_id", id).eq("plano_id", plano.id);
         licencas = (data as unknown as AlunoLicenca[]) || [];
       }
       return { planEnd, licencas, planTipo: plano?.tipo ?? null, corridaOnly };
@@ -275,7 +281,7 @@ export default function StudentProfile() {
           <TabsTrigger value="facial">Facial</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="resumo"><StudentSummary student={student} /></TabsContent>
+        <TabsContent value="resumo"><StudentAppStatus alunoId={student.id} /><StudentSummary student={student} /></TabsContent>
         {podeVerComercial && <>
           <TabsContent value="pipeline"><StudentPipelinePanel student={student} onChanged={() => refetch()} /></TabsContent>
           <TabsContent value="clube"><StudentClubePanel student={student} /></TabsContent>
