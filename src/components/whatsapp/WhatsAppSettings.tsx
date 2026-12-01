@@ -164,7 +164,9 @@ export default function WhatsAppSettings() {
             </div>
             <div>
               <Label className="text-xs text-muted-foreground">Verify Token</Label>
-              <div className="font-mono text-xs mt-1 p-2 rounded bg-muted">fortem_webhook_2024</div>
+              <div className="text-xs mt-1 p-2 rounded bg-muted text-muted-foreground">
+                O token de verificação está guardado nos segredos do projeto (WHATSAPP_VERIFY_TOKEN). Peça ao administrador se precisar reconfigurar a Meta.
+              </div>
             </div>
           </CardContent>
         </Card>

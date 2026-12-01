@@ -2,8 +2,7 @@ import { statusAvanca } from '../_shared/whatsapp-resumo.ts';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { interpretarMensagem, previaConversa, baixarMidia } from '../_shared/whatsapp-entrada.ts';
-
-const VERIFY_TOKEN = 'fortem_webhook_2024';
+import { verificarAssinaturaMeta, verificarTokenWebhook } from './assinatura.ts';
 
 const supabaseAdmin = createClient(
   Deno.env.get('SUPABASE_URL')!,
@@ -95,8 +94,9 @@ Deno.serve(async (req) => {
     const mode = url.searchParams.get('hub.mode');
     const token = url.searchParams.get('hub.verify_token');
     const challenge = url.searchParams.get('hub.challenge');
+    const verifyToken = Deno.env.get('WHATSAPP_VERIFY_TOKEN');
 
-    if (mode === 'subscribe' && token === VERIFY_TOKEN && challenge) {
+    if (mode === 'subscribe' && verificarTokenWebhook(token, verifyToken) && challenge) {
       return new Response(challenge, {
         status: 200,
         headers: { ...corsHeaders, 'Content-Type': 'text/plain' },
@@ -106,20 +106,41 @@ Deno.serve(async (req) => {
   }
 
   if (req.method === 'POST') {
+    const rawBody = await req.text();
+    const verificacao = await verificarAssinaturaMeta(
+      rawBody,
+      req.headers.get('X-Hub-Signature-256'),
+      Deno.env.get('WHATSAPP_APP_SECRET'),
+    );
+    if (!verificacao.ok) {
+      console.warn(`[whatsapp-webhook] recusado (${verificacao.status}): ${verificacao.motivo}`);
+      return new Response(verificacao.status === 503 ? 'Service Unavailable' : 'Unauthorized', {
+        status: verificacao.status,
+        headers: corsHeaders,
+      });
+    }
+
     try {
-      const payload = await req.json().catch(() => ({}));
+      let payload: Record<string, unknown> = {};
+      try {
+        payload = JSON.parse(rawBody) as Record<string, unknown>;
+      } catch {
+        payload = {};
+      }
 
       let type: string = 'unknown';
       try {
-        const change = payload?.entry?.[0]?.changes?.[0];
+        const entry = Array.isArray(payload.entry) ? payload.entry[0] as Record<string, unknown> | undefined : undefined;
+        const changes = entry && Array.isArray(entry.changes) ? entry.changes[0] as Record<string, unknown> | undefined : undefined;
+        const change = changes as { field?: unknown; value?: { messages?: unknown[]; statuses?: { id?: string; status?: string }[] } } | undefined;
         if (change?.value?.messages?.length) type = 'message';
         else if (change?.value?.statuses?.length) type = 'status';
         else if (change?.field) type = String(change.field);
 
         if (type === 'message') {
-          await handleIncomingMessages(change.value);
+          await handleIncomingMessages(change?.value);
         } else if (type === 'status') {
-          for (const st of change.value.statuses as { id?: string; status?: string }[]) {
+          for (const st of change?.value?.statuses ?? []) {
             if (!st?.id || !st?.status) continue;
             const { data: m } = await supabaseAdmin
               .from('whatsapp_mensagens').select('id, status').eq('wamid', st.id).maybeSingle();
