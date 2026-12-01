@@ -2297,6 +2297,13 @@
       "when": 1796126009467,
       "tag": "0327_portal_cancelar_treino_credito_estornado",
       "breakpoints": true
+    },
+    {
+      "idx": 328,
+      "version": "7",
+      "when": 1796127283967,
+      "tag": "0328_portal_cancelar_treino_prazo_fuso",
+      "breakpoints": true
     }
   ]
 }
