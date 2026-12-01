@@ -72,73 +72,12 @@
       "inLanguage": "pt-BR"
     }
   </script>
-  <style id="sp-hero-css">
-    body{margin:0}
-    .sp-estatico{font-family:"Archivo",system-ui,sans-serif;background:#fff;color:#000;min-height:100vh}
-    .sp-estatico *{box-sizing:border-box;margin:0}
-    .sp-estatico a{color:inherit;text-decoration:none}
-    .sp-estatico-ct{width:100%;max-width:1200px;margin:0 auto;padding:0 20px}
-    .sp-estatico-top{background:#000;color:#b1b3b3;border-bottom:1px solid #4a4b4b;font-size:12px}
-    .sp-estatico-top .sp-estatico-ct{display:flex;height:36px;align-items:center;justify-content:space-between;gap:16px}
-    .sp-estatico-top nav{display:flex;gap:16px;flex-shrink:0;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-    .sp-estatico-hdr{background:#000;color:#fff}
-    .sp-estatico-hdr .sp-estatico-ct{display:flex;height:64px;align-items:center;justify-content:space-between}
-    .sp-estatico-logo{height:24px;width:auto;display:block}
-    .sp-estatico-hero{position:relative;isolation:isolate;background:#000;color:#fff;overflow:hidden}
-    .sp-estatico-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.78) 0%,rgba(0,0,0,.58) 38%,rgba(0,0,0,.12) 65%,transparent 100%);pointer-events:none}
-    .sp-estatico-foto{position:absolute;inset:0;background:#1a1a1a;overflow:hidden}
-    .sp-estatico-img{width:100%;height:100%;object-fit:cover;object-position:var(--fx-m,50%) var(--fy-m,50%);transform-origin:var(--fx-m,50%) var(--fy-m,50%);transform:scale(var(--fz-m,1));display:block}
-    .sp-estatico-corpo{position:relative;z-index:10;display:grid;align-items:center;gap:40px;padding:48px 20px}
-    .sp-estatico-rot{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#e73c3e}
-    .sp-estatico-h1{margin-top:16px;font-size:36px;font-weight:700;line-height:1.05;text-transform:uppercase;color:#fff}
-    .sp-estatico-p{margin-top:20px;max-width:512px;font-size:16px;line-height:1.5;color:#fff}
-    .sp-estatico-acoes{margin-top:32px;display:flex;flex-direction:column;gap:12px}
-    .sp-estatico-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-    .sp-estatico-btn-acao{background:#c8282a;color:#fff}
-    .sp-estatico-btn-cont{border:1px solid #fff;color:#fff}
-    .sp-estatico-nota{margin-top:24px;min-height:20px;font-size:14px;color:#fff}
-    @media(min-width:640px){.sp-estatico-acoes{flex-direction:row}}
-    @media(min-width:768px){
-      .sp-estatico-logo{height:28px}
-      .sp-estatico-img{object-position:var(--fx-d,50%) var(--fy-d,50%);transform-origin:var(--fx-d,50%) var(--fy-d,50%);transform:scale(var(--fz-d,1))}
-      .sp-estatico-corpo{grid-template-columns:1fr 1fr;padding:80px 20px}
-      .sp-estatico-h1{font-size:60px}
-    }
-  </style>
+
 </head>
 
   <body>
-    <script id="sp-hero-dados" type="application/json">{"src":"/__l5e/assets-v1/e6a40d88-6229-4a70-ac78-42055536ba88/home-hero.webp","srcset":"/__l5e/assets-v1/e6a40d88-6229-4a70-ac78-42055536ba88/home-hero.webp?w=640 640w, /__l5e/assets-v1/e6a40d88-6229-4a70-ac78-42055536ba88/home-hero.webp?w=960 960w, /__l5e/assets-v1/e6a40d88-6229-4a70-ac78-42055536ba88/home-hero.webp?w=1280 1280w, /__l5e/assets-v1/e6a40d88-6229-4a70-ac78-42055536ba88/home-hero.webp 1920w","sizes":"100vw","alt":"Pessoas treinando com barras e pesos na área de treinamento da FORTEM","width":1920,"height":1279,"rotulo":"Centro de treinamento, nutrição e reabilitação","h1":"Treino, nutrição e reabilitação no mesmo lugar.","paragrafo":"Treinamento funcional em Porto Alegre, com metodologia própria que respeita seus limites e te auxilia evoluir. Desde 2017 na Avenida Independência.","whatsTexto":"Falar no WhatsApp","whatsHref":"https://wa.me/555135199451?text=Ol%C3%A1!%20Vim%20pelo%20site%20e%20quero%20saber%20mais%20sobre%20a%20FORTEM.","planosTexto":"Ver planos","planosHref":"/planos"}</script>
+
     <div id="root"></div>
-    <script id="sp-hero-init">
-      (function () {
-        if (location.pathname === '/' && !/[?&]app=/.test(location.search)) {
-          var r = document.getElementById('root');
-          var s = document.getElementById('sp-hero-dados');
-          if (!r || !s) return;
-          var d = JSON.parse(s.textContent || '{}');
-          var e = function (v) { return String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); };
-          r.innerHTML =
-            '<div class="sp-estatico">' +
-              '<div class="sp-estatico-top"><div class="sp-estatico-ct"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Av. Independência, 358, Porto Alegre</span><nav aria-label="Acesso"><a href="/portal">Portal do aluno</a><a href="/equipe">Portal da equipe</a></nav></div></div>' +
-              '<header class="sp-estatico-hdr"><div class="sp-estatico-ct"><a href="/" aria-label="FORTEM — início"><img src="/fortem-logo.png" alt="FORTEM" width="160" height="30" class="sp-estatico-logo"></a></div></header>' +
-              '<section class="sp-estatico-hero">' +
-                '<div class="sp-estatico-foto"><img class="sp-estatico-img" src="' + e(d.src) + '" srcset="' + e(d.srcset) + '" sizes="' + e(d.sizes) + '" alt="' + e(d.alt) + '" width="' + e(d.width) + '" height="' + e(d.height) + '" fetchpriority="high" loading="eager" decoding="async"></div>' +
-                '<div class="sp-estatico-ct sp-estatico-corpo"><div>' +
-                  '<p class="sp-estatico-rot">' + e(d.rotulo) + '</p>' +
-                  '<h1 class="sp-estatico-h1">' + e(d.h1) + '</h1>' +
-                  '<p class="sp-estatico-p">' + e(d.paragrafo) + '</p>' +
-                  '<div class="sp-estatico-acoes">' +
-                    '<a href="' + e(d.whatsHref) + '" target="_blank" rel="noopener noreferrer" aria-label="Falar no WhatsApp com a FORTEM (abre em nova aba)" class="sp-estatico-btn sp-estatico-btn-acao">' + e(d.whatsTexto) + '</a>' +
-                    '<a href="' + e(d.planosHref) + '" class="sp-estatico-btn sp-estatico-btn-cont">' + e(d.planosTexto) + '</a>' +
-                  '</div>' +
-                  '<div class="sp-estatico-nota" aria-hidden="true"></div>' +
-                '</div></div>' +
-              '</section>' +
-            '</div>';
-        }
-      })();
-    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
