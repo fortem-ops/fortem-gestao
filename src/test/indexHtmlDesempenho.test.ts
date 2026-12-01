@@ -17,9 +17,14 @@ describe("index.html — desempenho do site público", () => {
     expect(html).toContain('imagesizes="100vw"');
   });
 
-  it("carrega fontes via link preconnect e stylesheet no head", () => {
+  it("carrega fontes sem bloquear: preconnect + preload as=style com onload + noscript", () => {
     expect(html).toContain('<link rel="preconnect" href="https://fonts.googleapis.com"');
     expect(html).toContain('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin');
-    expect(html).toContain('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?');
+    const preload = html.match(/<link rel="preload" as="style" href="(https:\/\/fonts\.googleapis\.com\/css2\?[^"]+)" onload="this\.onload=null;this\.rel='stylesheet'"/);
+    expect(preload).not.toBeNull();
+    const url = preload?.[1] ?? "";
+    expect(url).toContain("display=swap");
+    expect(html).toContain(`<noscript><link rel="stylesheet" href="${url}" /></noscript>`);
+    expect(html.replace(/<noscript>[\s\S]*?<\/noscript>/g, "")).not.toContain('<link rel="stylesheet" href="https://fonts.googleapis.com');
   });
 });
