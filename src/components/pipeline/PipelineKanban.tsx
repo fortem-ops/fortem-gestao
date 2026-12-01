@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { DndContext, DragEndEvent, DragOverlay, DragStartEvent, PointerSensor, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
 import { supabase } from "@/integrations/supabase/client";
+import { buscarNotasInternasLote } from "@/lib/notasInternasAluno";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
@@ -148,10 +149,12 @@ export function PipelineKanban({ funnelId, funnelSlug, filters }: PipelineKanban
     queryFn: async () => {
       const { data, error } = await supabase
         .from("alunos")
-        .select("id,nome,foto_url,responsavel_id,current_pipeline_stage_id,motivo_perda,telefone,email")
+        .select("id,nome,foto_url,responsavel_id,current_pipeline_stage_id,telefone,email")
         .not("current_pipeline_stage_id", "is", null);
       if (error) throw error;
-      return data || [];
+      const rows = data || [];
+      const notasMap = await buscarNotasInternasLote(rows.map((a) => a.id));
+      return rows.map((a) => ({ ...a, motivo_perda: notasMap[a.id]?.motivo_perda ?? null }));
     },
   });
 

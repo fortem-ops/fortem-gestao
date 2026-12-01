@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { salvarNotasInternasAluno } from "@/lib/notasInternasAluno";
 
 const MOTIVOS = ["Preço", "Sem tempo", "Escolheu concorrente", "Não respondeu", "Outro"] as const;
 
@@ -32,7 +33,7 @@ export function MarkLostDialog({ open, onOpenChange, alunoId, alunoNome, destino
     const finalMotivo = motivo === "Outro" ? detalhe.trim() : motivo;
     if (motivo === "Outro" && !finalMotivo) return toast.error("Descreva o motivo");
     setBusy(true);
-    const { error: e1 } = await supabase.from("alunos").update({ motivo_perda: finalMotivo } as any).eq("id", alunoId);
+    const { error: e1 } = await salvarNotasInternasAluno(alunoId, { motivo_perda: finalMotivo });
     if (e1) { setBusy(false); return toast.error(e1.message); }
     const { error: e2 } = await supabase.rpc("fn_move_pipeline", {
       _aluno_id: alunoId,
@@ -45,6 +46,7 @@ export function MarkLostDialog({ open, onOpenChange, alunoId, alunoNome, destino
     if (e2) return toast.error(e2.message);
     toast.success("Marcado como perdido");
     qc.invalidateQueries({ queryKey: ["pipeline-alunos"] });
+    qc.invalidateQueries({ queryKey: ["alunos-notas-internas", alunoId] });
     qc.invalidateQueries({ queryKey: ["pipeline-last-moves"] });
     onOpenChange(false);
   }

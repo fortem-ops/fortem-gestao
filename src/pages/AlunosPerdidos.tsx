@@ -16,6 +16,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { useUserRoles } from "@/hooks/useUserRoles";
 import { ConvertToAvulsoButton } from "@/components/leads/ConvertToAvulsoButton";
 import { ConvertToAlunoDialog } from "@/components/pipeline/ConvertToAlunoDialog";
+import { buscarNotasInternasLote, salvarNotasInternasAluno } from "@/lib/notasInternasAluno";
 
 const ETAPAS_RETOMADA = ["Novo lead", "Informações encaminhadas", "Prospect", "Treino experimental agendado", "Follow Up"];
 
@@ -54,11 +55,12 @@ export default function AlunosPerdidos() {
       if (!perdidoId) return { rows: [] as Perdido[], profiles: {} as Record<string, string> };
       const { data: alunos, error } = await supabase
         .from("alunos")
-        .select("id,nome,telefone,responsavel_id,motivo_perda")
+        .select("id,nome,telefone,responsavel_id")
         .eq("current_pipeline_stage_id", perdidoId)
         .order("nome");
       if (error) throw error;
-      const ids = (alunos || []).map((a: any) => a.id);
+      const ids = (alunos || []).map((a) => a.id);
+      const notasMap = await buscarNotasInternasLote(ids);
       const movs: Record<string, any> = {};
       if (ids.length) {
         const { data: m } = await supabase
@@ -72,8 +74,9 @@ export default function AlunosPerdidos() {
       const { data: profs } = await supabase.from("profiles").select("user_id,full_name");
       const profiles: Record<string, string> = {};
       (profs || []).forEach((p: any) => { profiles[p.user_id] = p.full_name; });
-      const rows: Perdido[] = (alunos || []).map((a: any) => ({
+      const rows: Perdido[] = (alunos || []).map((a) => ({
         ...a,
+        motivo_perda: notasMap[a.id]?.motivo_perda ?? null,
         perdido_em: movs[a.id]?.moved_at ?? null,
         etapa_anterior: movs[a.id]?.from_stage_id ? stageName[movs[a.id].from_stage_id] ?? null : null,
       }));
@@ -110,7 +113,7 @@ export default function AlunosPerdidos() {
       _aluno_id: retomar.id, _to_stage_name: etapa, _source: "manual",
       _notes: "Retomado de perdido", _moved_by: user?.id ?? null,
     } as any);
-    if (!error) await supabase.from("alunos").update({ motivo_perda: null } as any).eq("id", retomar.id);
+    if (!error) await salvarNotasInternasAluno(retomar.id, { motivo_perda: null });
     setSaving(false);
     if (error) return toast.error(error.message);
     toast.success(`${retomar.nome} retomado para ${etapa}`);

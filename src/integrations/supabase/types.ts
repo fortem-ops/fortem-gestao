@@ -578,6 +578,46 @@ export type Database = {
           },
         ]
       }
+      alunos_notas_internas: {
+        Row: {
+          aluno_id: string
+          motivo_perda: string | null
+          observacoes: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          aluno_id: string
+          motivo_perda?: string | null
+          observacoes?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          aluno_id?: string
+          motivo_perda?: string | null
+          observacoes?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alunos_notas_internas_aluno_id_fkey"
+            columns: ["aluno_id"]
+            isOneToOne: true
+            referencedRelation: "alunos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "alunos_notas_internas_aluno_id_fkey"
+            columns: ["aluno_id"]
+            isOneToOne: true
+            referencedRelation: "v_tecnico_alertas"
+            referencedColumns: ["aluno_id"]
+          },
+        ]
+      }
       arquivos_metodologicos_itens: {
         Row: {
           created_at: string

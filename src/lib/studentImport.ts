@@ -1,6 +1,7 @@
 import { z } from "zod";
 import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
+import { salvarNotasInternasAluno } from "@/lib/notasInternasAluno";
 import { ORIGEM_LEAD_OPTIONS, SEXO_OPTIONS, normalizePhone } from "@/lib/leads";
 import { getPlanDetails } from "@/components/student/StudentFormFields";
 import { isAutoRenewPlan } from "@/lib/planTipo";
@@ -515,7 +516,6 @@ export async function importStudents(
           sexo: p.sexo || null,
           frequencia_semanal:
             typeof p.frequencia_semanal === "number" ? p.frequencia_semanal : null,
-          observacoes: p.observacoes || null,
           rg: p.rg || null,
           cep: p.cep ? p.cep.replace(/\D/g, "") : null,
           logradouro: p.logradouro || null,
@@ -530,6 +530,13 @@ export async function importStudents(
         .select("id")
         .single();
       if (error) throw error;
+
+      if (aluno && p.observacoes?.trim()) {
+        const { error: notaErr } = await salvarNotasInternasAluno(aluno.id, {
+          observacoes: p.observacoes.trim(),
+        });
+        if (notaErr) console.error("Erro ao gravar observações internas:", notaErr);
+      }
 
       const cpfDigits = p.cpf ? p.cpf.replace(/\D/g, "") : "";
       if (cpfDigits.length === 11 && aluno) {

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { salvarNotasInternasAluno } from "@/lib/notasInternasAluno";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -48,11 +49,19 @@ export default function AddStudentDialog({ onStudentAdded }: AddStudentDialogPro
         data_nascimento: values.data_nascimento || null,
         status: values.status,
         frequencia_semanal: values.frequencia_semanal,
-        observacoes: values.observacoes || null,
         responsavel_id: responsavelId,
         consultor_id: values.consultor_id || null,
       }).select("id").single();
       if (error) throw error;
+
+      if (aluno && values.observacoes?.trim()) {
+        const { error: notaErr } = await salvarNotasInternasAluno(aluno.id, {
+          observacoes: values.observacoes.trim(),
+        });
+        if (notaErr) {
+          toast.error(`Aluno cadastrado, mas as observações não foram salvas: ${notaErr.message}`);
+        }
+      }
 
       // Indicação antes do plano: com plano vigente o indicado seria recusado como "já ativo".
       if (aluno && isOrigemIndicacao(values.origem_lead)) {

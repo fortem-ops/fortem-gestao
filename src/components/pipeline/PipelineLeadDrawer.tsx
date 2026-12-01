@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useNotasInternasAluno } from "@/lib/notasInternasAluno";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
@@ -60,12 +61,13 @@ export function PipelineLeadDrawer({ open, onOpenChange, student, stages }: Prop
     queryFn: async () => {
       const { data } = await supabase
         .from("alunos")
-        .select("id,nome,telefone,email,motivo_perda")
+        .select("id,nome,telefone,email")
         .eq("id", alunoId!)
         .maybeSingle();
       return data;
     },
   });
+  const { data: notasInternas } = useNotasInternasAluno(alunoId, open);
 
   const { data: meta } = useQuery({
     queryKey: ["drawer-meta", alunoId],
@@ -241,7 +243,7 @@ export function PipelineLeadDrawer({ open, onOpenChange, student, stages }: Prop
 
   const phone = (aluno as any)?.telefone;
   const email = (aluno as any)?.email;
-  const motivoPerda = (aluno as any)?.motivo_perda;
+  const motivoPerda = notasInternas?.motivo_perda ?? null;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>

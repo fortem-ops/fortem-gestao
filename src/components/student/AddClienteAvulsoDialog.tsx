@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { salvarNotasInternasAluno } from "@/lib/notasInternasAluno";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -109,12 +110,20 @@ export default function AddClienteAvulsoDialog({ onCreated }: Props) {
           bairro: values.bairro || null,
           cidade: values.cidade || null,
           uf: values.uf || null,
-          observacoes: values.observacoes || null,
           responsavel_id: values.responsavel_id || user.id,
         })
         .select("id")
         .single();
       if (error) throw error;
+
+      if (cliente && values.observacoes?.trim()) {
+        const { error: notaErr } = await salvarNotasInternasAluno(cliente.id, {
+          observacoes: values.observacoes.trim(),
+        });
+        if (notaErr) {
+          toast.error(`Cliente cadastrado, mas as observações não foram salvas: ${notaErr.message}`);
+        }
+      }
 
       if (cpfDigits.length === 11 && cliente) {
         const { error: cpfErr } = await supabase.rpc("fn_update_cpf", {

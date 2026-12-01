@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Pencil } from "lucide-react";
 import { invalidatePlanoCaches } from "@/lib/planoCache";
+import { buscarNotasInternasAluno, salvarNotasInternasAluno } from "@/lib/notasInternasAluno";
 import type { Tables } from "@/integrations/supabase/types";
 
 interface EditStudentDialogProps {
@@ -29,15 +30,24 @@ export default function EditStudentDialog({ student, onStudentUpdated }: EditStu
   const [frequencia, setFrequencia] = useState(String(student.frequencia_semanal || 3));
   const [professorId, setProfessorId] = useState(student.responsavel_id || NONE);
   const [consultorId, setConsultorId] = useState((student as any).consultor_id || NONE);
-  const [observacoes, setObservacoes] = useState(student.observacoes || "");
+  const [observacoes, setObservacoes] = useState("");
 
   useEffect(() => {
     if (!open) return;
+    let active = true;
     setNome(student.nome || "");
     setFrequencia(String(student.frequencia_semanal || 3));
     setProfessorId(student.responsavel_id || NONE);
     setConsultorId((student as any).consultor_id || NONE);
-    setObservacoes(student.observacoes || "");
+    setObservacoes("");
+    buscarNotasInternasAluno(student.id)
+      .then((nota) => {
+        if (active) setObservacoes(nota?.observacoes ?? "");
+      })
+      .catch(() => {
+        if (active) setObservacoes("");
+      });
+    return () => { active = false; };
   }, [open, student]);
 
   useEffect(() => {
@@ -70,12 +80,17 @@ export default function EditStudentDialog({ student, onStudentUpdated }: EditStu
           frequencia_semanal: Number(frequencia),
           responsavel_id: professorId === NONE ? null : professorId,
           consultor_id: consultorId === NONE ? null : consultorId,
-          observacoes: observacoes.trim() || null,
         })
         .eq("id", student.id);
       if (error) throw error;
 
+      const { error: notaError } = await salvarNotasInternasAluno(student.id, {
+        observacoes: observacoes.trim() || null,
+      });
+      if (notaError) throw notaError;
+
       toast.success("Aluno atualizado com sucesso!");
+      queryClient.invalidateQueries({ queryKey: ["alunos-notas-internas", student.id] });
       invalidatePlanoCaches(queryClient, student.id);
       setOpen(false);
       onStudentUpdated();

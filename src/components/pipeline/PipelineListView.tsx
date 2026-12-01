@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { buscarNotasInternasLote } from "@/lib/notasInternasAluno";
 import { useAuth } from "@/contexts/AuthContext";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -92,10 +93,12 @@ export function PipelineListView({ funnelId, funnelSlug, filters }: Props) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("alunos")
-        .select("id,nome,foto_url,responsavel_id,current_pipeline_stage_id,motivo_perda,telefone,email")
+        .select("id,nome,foto_url,responsavel_id,current_pipeline_stage_id,telefone,email")
         .not("current_pipeline_stage_id", "is", null);
       if (error) throw error;
-      return data || [];
+      const rows = data || [];
+      const notasMap = await buscarNotasInternasLote(rows.map((a) => a.id));
+      return rows.map((a) => ({ ...a, motivo_perda: notasMap[a.id]?.motivo_perda ?? null }));
     },
   });
 

@@ -2311,6 +2311,13 @@
       "when": 1796132210996,
       "tag": "0329_alunos_lista_permitida_self_update",
       "breakpoints": true
+    },
+    {
+      "idx": 330,
+      "version": "7",
+      "when": 1796137393715,
+      "tag": "0330_alunos_notas_internas_fase1",
+      "breakpoints": true
     }
   ]
 }

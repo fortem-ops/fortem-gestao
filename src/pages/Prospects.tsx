@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { buscarNotasInternasLote } from "@/lib/notasInternasAluno";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Tables } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
@@ -117,15 +118,16 @@ export default function Prospects() {
       if (!stageIds.length) return [];
       const { data: alunos } = await supabase
         .from("alunos")
-        .select("id,nome,telefone,created_at,current_pipeline_stage_id,motivo_perda")
+        .select("id,nome,telefone,created_at,current_pipeline_stage_id")
         .in("current_pipeline_stage_id", stageIds)
         .order("created_at", { ascending: false });
       if (!alunos?.length) return [];
       const ids = alunos.map((a) => a.id);
-      const [{ data: meta }, { data: agenda }, { data: avals }] = await Promise.all([
+      const [{ data: meta }, { data: agenda }, { data: avals }, notasMap] = await Promise.all([
         supabase.from("pipeline_metadata").select("aluno_id,origem_lead").in("aluno_id", ids),
         supabase.from("agenda_servicos").select("id,aluno_id,data_especifica,dia_semana,tipo,atividade,horario_inicio").in("aluno_id", ids).ilike("atividade", "Treino Experimental%"),
         supabase.from("avaliacoes").select("id,aluno_id,created_at").eq("tipo", "experimental").in("aluno_id", ids).order("created_at", { ascending: false }),
+        buscarNotasInternasLote(ids),
       ]);
       const agendaIds = (agenda || []).map((a: any) => a.id);
       const { data: presencas } = agendaIds.length
@@ -161,6 +163,7 @@ export default function Prospects() {
         }
         return {
           ...a,
+          motivo_perda: notasMap[a.id]?.motivo_perda ?? null,
           origem: metaMap[a.id] || "—",
           agenda_status: agendaStatus,
           tem_agenda: list.length > 0,

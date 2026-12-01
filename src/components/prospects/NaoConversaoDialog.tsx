@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Plus } from "lucide-react";
+import { salvarNotasInternasAluno } from "@/lib/notasInternasAluno";
 
 interface Props {
   open: boolean;
@@ -70,15 +71,13 @@ export function NaoConversaoDialog({ open, onOpenChange, alunoId, alunoNome }: P
     const motivo = motivos.find((m) => m.id === motivoId);
     if (!motivo) return;
     setBusy(true);
-    const { error: e1 } = await supabase
-      .from("alunos")
-      .update({ motivo_perda: motivo.nome } as any)
-      .eq("id", alunoId);
+    const { error: e1 } = await salvarNotasInternasAluno(alunoId, { motivo_perda: motivo.nome });
     setBusy(false);
     if (e1) return toast.error(e1.message);
     toast.success("Marcado como não conversão");
     qc.invalidateQueries({ queryKey: ["prospects-list"] });
     qc.invalidateQueries({ queryKey: ["pipeline-alunos"] });
+    qc.invalidateQueries({ queryKey: ["alunos-notas-internas", alunoId] });
     onOpenChange(false);
   }
 

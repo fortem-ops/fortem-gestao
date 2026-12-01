@@ -2,6 +2,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { CalendarDays, Dumbbell, ClipboardCheck, Heart, Clock, User, AlertTriangle, RefreshCw, UserX, Activity, Calendar, DollarSign, FileText, Pencil, Utensils, Footprints, Sparkles, Scale, ShieldCheck, Camera, Eye, Smartphone, CreditCard, Link2, Loader2 } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useNotasInternasAluno } from "@/lib/notasInternasAluno";
 import { Badge } from "@/components/ui/badge";
 import { useState, useEffect } from "react";
 import { dataClienteDesde } from "@/lib/clienteDesde";
@@ -1271,12 +1272,7 @@ export function StudentSummary({ student }: { student: Aluno }) {
       </div>
 
       {/* Observações */}
-      {student.observacoes && (
-        <div className="glass-card rounded-lg p-4">
-          <h3 className="text-sm font-semibold text-foreground mb-2">Observações</h3>
-          <p className="text-sm text-muted-foreground">{student.observacoes}</p>
-        </div>
-      )}
+      <ObservacoesInternasCard alunoId={student.id} />
 
       <IndicacoesDoIndicador alunoId={student.id} />
 
@@ -1295,6 +1291,17 @@ export function StudentSummary({ student }: { student: Aluno }) {
         onOpenChange={setEditingCadastro}
         alunoId={student.id}
       />
+    </div>
+  );
+}
+
+function ObservacoesInternasCard({ alunoId }: { alunoId: string }) {
+  const { data } = useNotasInternasAluno(alunoId);
+  if (!data?.observacoes) return null;
+  return (
+    <div className="glass-card rounded-lg p-4">
+      <h3 className="text-sm font-semibold text-foreground mb-2">Observações</h3>
+      <p className="text-sm text-muted-foreground">{data.observacoes}</p>
     </div>
   );
 }
