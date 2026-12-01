@@ -1,4 +1,4 @@
-# Segurança S1 (webhook WhatsApp) + S2 (cadastro do aluno)
+# Segurança S1 (webhook WhatsApp) + S2a (lista permitida do cadastro do aluno)
 
 ## Inventário (confirmado nesta conversa)
 
@@ -50,36 +50,29 @@ O código só é escrito depois do passo 2 confirmado.
    - regra: `(to_jsonb(NEW) - permitidas - 'user_id') = (to_jsonb(OLD) - permitidas - 'user_id')`, senão erro. Coluna nova no futuro já nasce bloqueada.
    - Política `alunos_self_update`: WITH CHECK simplificado para `user_id = auth.uid()`; a lista permitida fica em um só lugar (o trigger), que roda também nas funções definer chamadas pelo aluno. As subconsultas atuais saem.
    - CPF continua só pela função de serviço; endereço, rg, sexo, data_nascimento, foto_url passam a ser recusados (o portal não os grava).
-6. Esconder colunas internas — opções:
-   | Opção | Prós | Contras |
-   |---|---|---|
-   | Tabela separada para anotações | isolamento total | mexe em ~10 telas da equipe e no MCP; risco alto |
-   | View para o portal | simples de ler | com `security_invoker` (regra do projeto) a view ainda depende de `alunos_self_select`, que expõe a linha toda; não esconde nada |
-   | **RPC `fn_portal_meu_cadastro()` SECURITY DEFINER com colunas explícitas** | equipe não muda; portal lê só o necessário | `StudentPortalContext` passa a usar a RPC e um tipo próprio |
-   **Recomendação: RPC.** Devolve só `id, nome, email, telefone, data_nascimento, foto_url, sexo, status, frequencia_semanal, user_id, created_at, aluno_desde?` (lista final = colunas que o portal realmente usa, levantadas com busca em `student.` no portal na execução), grant só `authenticated`, revogada de anon. Depois: remover `alunos_self_select`. Antes de remover, conferir no catálogo se alguma política/função de outra tabela lê `alunos` com a sessão do aluno (ex.: subconsultas em políticas do portal); as que forem `SECURITY DEFINER` (como `fn_current_aluno_id`) não são afetadas. Sem SELECT próprio, o `update().eq()` do PortalMeusDados continua funcionando (o UPDATE usa o USING da política de update, sem `returning`).
-   MCP `get_aluno`: roda para equipe, não muda.
+6. Fora desta etapa (S2b, decisão do dono): a RPC do portal e a remoção de `alunos_self_select` não entram, porque 27 políticas em 22 tabelas fazem subconsulta em `alunos` com a sessão do aluno. O aluno continua LENDO `observacoes`, `motivo_perda` e as demais colunas internas da própria linha até uma etapa própria; S2a só impede que ele as ALTERE.
 7. Migração nova em `drizzle/migrations` (próxima: 0329) via ferramenta de migração.
 
 ## Testes de regressão (escritos antes)
 - `src/test/whatsappWebhookAssinatura.test.ts`: extrair a checagem para `supabase/functions/whatsapp-webhook/assinatura.ts` (função pura) e testar: sem cabeçalho → 401; assinatura errada → 401; correta → aceito; segredo ausente → recusa; token GET certo/errado; e leitura do index garantindo `req.text()` antes do parse e ausência do token fixo. **Hoje falham todos** (módulo não existe, token está no código).
 - Após deploy: curl na função sem assinatura → 401 e `whatsapp_events` sem linha nova.
-- `src/test/alunosListaPermitida.test.ts` (lê a migração): trigger usa lista permitida com nome/telefone/email; política self_update sem subconsultas; `alunos_self_select` removida; RPC sem `observacoes`/`motivo_perda`/`consultor_id`/`is_equipe`. **Hoje falha.**
-- `src/test/portalCadastroRpc.test.ts`: `StudentPortalContext` não usa `select("*")` em `alunos` e usa a RPC. **Hoje falha.**
-- No banco, em `BEGIN … ROLLBACK` com `SET LOCAL ROLE authenticated` e `request.jwt.claims` de um aluno de teste: alterar is_equipe/consultor_id/observacoes/aluno_desde → erro (**hoje passam sem erro = falha do teste**); nome/telefone/email → ok (hoje ok); `select observacoes from alunos` → 0 linhas (hoje devolve); repetir como staff → tudo ok. Nas rodadas anteriores a sessão de teste não conseguiu simular o JWT; se isso se repetir, faço a prova com uma conta de aluno de teste no navegador (portal → Meus dados salva; console tentando `update({is_equipe:true})` recebe erro).
+- `src/test/alunosListaPermitida.test.ts` (lê a migração): trigger usa lista permitida com nome/telefone/email/updated_at e o vínculo de user_id; política self_update sem subconsultas; `alunos_self_select` intocada. **Hoje falha.**
+- No banco, em `BEGIN … ROLLBACK` com `SET LOCAL ROLE authenticated` e `request.jwt.claims` de um aluno de teste: alterar is_equipe/consultor_id/observacoes/aluno_desde → erro (**hoje passam sem erro = falha do teste**); nome/telefone/email → ok (hoje ok); vínculo de user_id pelo `fn_portal_link_aluno` → ok; repetir como staff → tudo ok. Nas rodadas anteriores a sessão de teste não conseguiu simular o JWT; se isso se repetir, faço a prova com uma conta de aluno de teste no navegador (portal → Meus dados salva; console tentando `update({is_equipe:true})` recebe erro).
 
 ## Verificação
 - `bunx vitest run --maxWorkers=2`, `bunx tsc -p tsconfig.app.json --noEmit`, `bunx eslint` nos arquivos alterados.
 - Catálogo depois da migração: `pg_policy` de alunos, `pg_get_functiondef` do trigger e da RPC, `has_function_privilege` (anon sem execução) e grants da tabela.
-- Navegador: portal abre, Meus dados salva nome/telefone/e-mail; ficha do aluno na equipe mostra observações.
+- Navegador: portal abre, Meus dados salva nome/telefone/e-mail; equipe continua editando a ficha do aluno.
 
 ## AGENTS.md
-- Raiz: "alunos: aluno só altera colunas da lista permitida do trigger e lê o próprio cadastro só por `fn_portal_meu_cadastro`. Por quê: anotações internas e campos de gestão vazavam/eram alteráveis."
+- Raiz: "alunos: conta de aluno só altera as colunas da lista permitida do trigger (coluna nova nasce bloqueada); `alunos_self_select` fica porque políticas de outras tabelas dependem dela. Por quê: aluno conseguia mudar is_equipe, consultor_id e anotações internas."
 - `src/components/disparos/AGENTS.md` (WhatsApp): "whatsapp-webhook exige X-Hub-Signature-256 com WHATSAPP_APP_SECRET, falha fechada; verify token só em segredo. Por quê: URL pública aceitava mensagens falsas."
 
 ## Riscos
 - S1: segredo com valor errado = recebimento parado até corrigir (mitigado pela ordem e conferência imediata).
-- S2: alguma tela do portal que use coluna fora da RPC fica vazia (mitigado pelo levantamento de `student.*` e teste no navegador); remover `alunos_self_select` pode afetar política de outra tabela que leia `alunos` como aluno (conferência de catálogo antes).
+- S2a: caminho do aluno que grave coluna fora da lista passa a dar erro (inventário acima não achou nenhum além de nome/telefone/e-mail/vínculo).
+- Risco residual aceito: leitura das anotações internas pelo próprio aluno continua até a S2b.
 - `fn_checkout_2027_ativar`/`fn_update_cpf` chamadas com sessão de aluno seriam recusadas — conferir o chamador; se for aluno, a função passa a marcar exceção explícita (variável de sessão local) em vez de abrir a lista.
 
 ## Estimativa
-S1 ~40 min + espera do dono cadastrar os segredos. S2 ~90-120 min (inventário de colunas do portal, migração, RPC, contexto, testes, conferências).
+S1 ~40 min + espera do dono cadastrar os segredos. S2a ~45-60 min (migração, testes, conferências de catálogo e navegador).
