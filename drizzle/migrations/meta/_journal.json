@@ -2276,6 +2276,13 @@
       "when": 1796034095518,
       "tag": "0324_manual_primeiro_ciclo_vincular_cartao",
       "breakpoints": true
+    },
+    {
+      "idx": 325,
+      "version": "7",
+      "when": 1796124062644,
+      "tag": "0325_ciclos_credito_data_fim_contrato",
+      "breakpoints": true
     }
   ]
 }
