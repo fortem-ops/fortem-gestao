@@ -32,3 +32,14 @@ export function filtrarTarefasConsultor<
       !TIPOS_OCULTOS_CONSULTOR.includes((t.tipo_auto || "") as (typeof TIPOS_OCULTOS_CONSULTOR)[number]),
   );
 }
+
+/**
+ * Mantém apenas as tarefas em que o profissional informado é o responsável.
+ * Quando responsavelId é null/undefined (visão "Todos" de coordenador/admin), mantém todas.
+ */
+export function filtrarTarefasDoResponsavel<
+  T extends { responsavel_id?: string | null },
+>(tarefas: T[], responsavelId: string | null | undefined): T[] {
+  if (!responsavelId) return tarefas;
+  return tarefas.filter((t) => t.responsavel_id === responsavelId);
+}
