@@ -6,11 +6,10 @@ import { Label } from "@/components/ui/label";
 import { AuthBackdrop } from "@/components/portal/AuthBackdrop";
 import { toast } from "sonner";
 import fortemWordmark from "@/assets/fortem-wordmark.png";
-import { checarPapelEquipe } from "@/lib/authAccess";
 import { registrarDiag } from "@/lib/diagnosticoApp";
 import { lovable } from "@/integrations/lovable/index";
-import { supabase } from "@/integrations/supabase/client";
-import { limparRetornoOAuthPortal, marcarRetornoOAuthPortal } from "@/lib/oauthPortalReturn";
+import { concluirRetornoSocial, detectarRetornoSocial, limparRetornoOAuthPortal, marcarRetornoOAuthPortal } from "@/lib/oauthPortalReturn";
+import { prepararDestinoLogin } from "@/lib/retornoLoginSocial";
 import { diagnoseNetwork, describeDiagnosis, type DiagnosisResult } from "@/lib/networkDiagnostics";
 import { NetworkHelpPanel } from "@/components/NetworkHelpPanel";
 import { Seo } from "@/components/Seo";
@@ -24,7 +23,7 @@ export default function PortalLogin() {
   const [loginFalhou, setLoginFalhou] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [appleLoading, setAppleLoading] = useState(false);
-  const { signIn, user, resetAuthState } = useAuth();
+  const { signIn, user, isReady, resetAuthState } = useAuth();
   const navigate = useNavigate();
 
   const runDiagnosis = async () => {
@@ -48,29 +47,30 @@ export default function PortalLogin() {
   }, []);
 
   useEffect(() => {
-    if (!user) return;
+    if (!isReady || !user) return;
     let cancelado = false;
-    checarPapelEquipe(user.id).then((r) => {
-      // Sem confirmação (erro): fica no login do portal, sem redirecionar.
-      if (cancelado || r.status === "erro") return;
-      const para = r.status === "equipe" ? "/equipe" : "/portal";
-      registrarDiag({ tipo: "redirecionamento", origem: "PortalLogin", de: "/portal/login", para, motivo: r.status });
-      const provider = typeof user.app_metadata?.provider === "string" ? user.app_metadata.provider : null;
-      if (provider === "google" || provider === "apple") {
-        void supabase.from("system_logs").insert({
-          modulo: "auth",
-          acao: "oauth_retorno",
-          user_id: user.id,
-          mensagem: `/portal/login -> ${para}`,
-          payload: { rota_chegada: "/portal/login", destino: para, origem: "PortalLogin", provider },
-        });
+    const provider = typeof user.app_metadata.provider === "string" ? user.app_metadata.provider : undefined;
+    const social = detectarRetornoSocial({ search: window.location.search, hash: window.location.hash, provider, ultimoLogin: user.last_sign_in_at });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tentar = async (tentativa = 0) => {
+      try {
+        const para = await prepararDestinoLogin({ user, rota: "/portal/login", social });
+        if (cancelado || !para) return;
+        if (social) concluirRetornoSocial(user.id, user.last_sign_in_at);
+        registrarDiag({ tipo: "redirecionamento", origem: "PortalLogin", de: "/portal/login", para, motivo: social ? "oauth" : "login" });
+        navigate(para, { replace: true });
+      } catch {
+        if (cancelado) return;
+        if (tentativa < 2) timer = setTimeout(() => { void tentar(tentativa + 1); }, 1500 * (tentativa + 1));
+        else toast.error("Não foi possível concluir o acesso", { description: "Confira a conexão e tente novamente." });
       }
-      navigate(para, { replace: true });
-    });
+    };
+    void tentar();
     return () => {
       cancelado = true;
+      clearTimeout(timer);
     };
-  }, [navigate, user]);
+  }, [navigate, user, isReady]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -116,7 +116,6 @@ export default function PortalLogin() {
       return;
     }
     // Sessão definida sem redirect: o useEffect acima navega para o destino.
-    limparRetornoOAuthPortal();
     setGoogleLoading(false);
   }
 
@@ -137,7 +136,6 @@ export default function PortalLogin() {
       return;
     }
     // Sessão definida sem redirect: o useEffect acima navega para o destino.
-    limparRetornoOAuthPortal();
     setAppleLoading(false);
   }
 

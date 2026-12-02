@@ -43,3 +43,4 @@
 
 - [x] Registro app/navegador do aluno, ficha e Dashboard com abas, busca, ordenação e CSV; 212 arquivos/1686 testes passaram; aguarda Publish.
 - [x] Sessão da equipe no PWA iOS: resiliência a falha de rede/safety de 4s no AuthContext (sem mexer em 2FA/banco); aguarda Publish e validação em iPhone real.
+- [x] Retorno Apple/Google na raiz: sinais OAuth/sessão recente, aluno standalone, vínculo antes do destino e log aguardado; aguarda Publish e validação social real em produção.

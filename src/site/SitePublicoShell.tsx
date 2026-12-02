@@ -1,14 +1,25 @@
-import { Suspense, useState } from "react";
-import { Outlet } from "react-router-dom";
+import { Suspense, useEffect, useState } from "react";
+import { Outlet, useLocation } from "react-router-dom";
 import { lazyWithReload } from "@/lib/lazyWithReload";
-import { temRetornoOAuthPortal } from "@/lib/oauthPortalReturn";
+import { deveCarregarRetornoPublico } from "@/lib/oauthPortalReturn";
 
-/** Rede de segurança do login social: só baixa o código de sessão se houver retorno OAuth pendente. */
+/** Sessão sob demanda: visitantes sem sessão nem sinal OAuth continuam com a home leve. */
 const RetornoOAuthPublico = lazyWithReload(() => import("@/components/portal/RetornoOAuthPublico"));
 
 /** Páginas institucionais (home etc.): sem providers do sistema, para o pacote inicial ficar leve. */
 export function SitePublicoShell() {
-  const [retorno] = useState(temRetornoOAuthPortal);
+  const { pathname, search, hash } = useLocation();
+  const [, atualizar] = useState(0);
+  useEffect(() => {
+    const conferir = () => atualizar((n) => n + 1);
+    window.addEventListener("storage", conferir);
+    window.addEventListener("focus", conferir);
+    return () => {
+      window.removeEventListener("storage", conferir);
+      window.removeEventListener("focus", conferir);
+    };
+  }, []);
+  const retorno = deveCarregarRetornoPublico(pathname, search, hash);
   return (
     <>
       {retorno && (
