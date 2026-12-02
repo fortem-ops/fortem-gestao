@@ -16538,6 +16538,10 @@ export type Database = {
         Args: { _data_inicio: string }
         Returns: string
       }
+      fn_push_texto_seguro: {
+        Args: { p_max: number; p_texto: string }
+        Returns: string
+      }
       fn_reativar_contrato: {
         Args: { _contrato_id: string; _motivo?: string; _nova_data_fim: string }
         Returns: Json

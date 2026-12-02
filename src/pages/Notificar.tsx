@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -34,6 +35,9 @@ const globalArq = (n: Item) => n.status === "arquivada" || n.status === "conclui
 export default function Notificar() {
   useNotificacaoRealtime();
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const paramId = searchParams.get("id");
+  const appliedParamIdRef = useRef<string | null>(null);
   const [pasta, setPasta] = useState<Pasta>("entrada");
   const [selected, setSelected] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -82,6 +86,23 @@ export default function Notificar() {
     const arquivadas = [...arqMap.values()].sort((a, b) => b.created_at.localeCompare(a.created_at));
     return { entrada, enviadas: env, aguardando, arquivadas };
   }, [recebidas, enviadas, resumo, user?.id]);
+
+  useEffect(() => {
+    if (!paramId || appliedParamIdRef.current === paramId) return;
+    if (pastas.entrada.some((n) => n.id === paramId)) {
+      setPasta("entrada");
+      setSelected(paramId);
+      appliedParamIdRef.current = paramId;
+    } else if (pastas.enviadas.some((n) => n.id === paramId)) {
+      setPasta("enviadas");
+      setSelected(paramId);
+      appliedParamIdRef.current = paramId;
+    } else if (pastas.arquivadas.some((n) => n.id === paramId)) {
+      setPasta("arquivadas");
+      setSelected(paramId);
+      appliedParamIdRef.current = paramId;
+    }
+  }, [paramId, pastas]);
 
   const isUnread = (n: Item) => n.visualizado_em === null;
   const naoLidas = pastas.entrada.filter(isUnread).length;

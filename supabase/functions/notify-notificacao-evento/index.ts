@@ -29,15 +29,33 @@ async function sendGmailEmail(opts: { from: string; to: string; subject: string;
 
 const PRIO_COR: Record<string, string> = { urgente: "#dc2626", alta: "#ea580c", media: "#d97706", baixa: "#0891b2" };
 
-function buildHtml(n: any, evento: string, comentario: string | null) {
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function buildHtml(n: any, evento: string, comentario: string | null, nomeAutor: string | null) {
   const cor = PRIO_COR[n.prioridade] || "#1a1a2e";
-  const titulo = evento === "resposta" ? "Notificação respondida" : evento === "respondida" ? "Notificação marcada como respondida" : "Nova notificação";
+  const nomeEsc = nomeAutor ? escapeHtml(nomeAutor) : null;
+  const titulo =
+    evento === "resposta"
+      ? `${nomeEsc || "Alguém"} respondeu`
+      : evento === "respondida"
+        ? (nomeEsc ? `${nomeEsc} marcou como respondida` : "Notificação marcada como respondida")
+        : `${nomeEsc || "Alguém"} enviou uma notificação`;
+  const rotuloResposta = evento === "resposta" ? `Resposta de ${nomeEsc || "Alguém"}` : "Resposta";
   const prazo = n.prazo ? new Date(n.prazo).toLocaleString("pt-BR") : "—";
+  const tituloNotifEsc = escapeHtml(String(n.titulo ?? ""));
+  const comentarioEsc = comentario ? escapeHtml(comentario) : null;
   return `<!DOCTYPE html><html><body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:640px;margin:0 auto;padding:24px;background:#f8f9fa;">
   <div style="background:white;border-radius:16px;padding:32px;box-shadow:0 2px 8px rgba(0,0,0,.06);">
     <div style="text-align:center;margin-bottom:20px;"><span style="font-size:12px;font-weight:700;letter-spacing:2px;color:#1a1a2e;">FORTEM</span></div>
     <h1 style="font-size:20px;color:${cor};margin:0 0 6px;text-align:center;">${titulo}</h1>
-    <p style="font-size:14px;color:#555;text-align:center;margin:0 0 24px;">${n.titulo}</p>
+    <p style="font-size:14px;color:#555;text-align:center;margin:0 0 24px;">${tituloNotifEsc}</p>
     <hr style="border:none;border-top:1px solid #eee;margin:16px 0;" />
     <table style="width:100%;border-collapse:collapse;font-size:14px;color:#333;">
       <tr><td style="padding:8px 0;color:#888;width:140px;vertical-align:top;">Descrição</td><td style="padding:8px 0;">${n.descricao || "—"}</td></tr>
@@ -45,7 +63,7 @@ function buildHtml(n: any, evento: string, comentario: string | null) {
       <tr><td style="padding:8px 0;color:#888;">Prioridade</td><td style="padding:8px 0;text-transform:capitalize;">${n.prioridade}</td></tr>
       <tr><td style="padding:8px 0;color:#888;">Tipo</td><td style="padding:8px 0;text-transform:capitalize;">${n.tipo}</td></tr>
       <tr><td style="padding:8px 0;color:#888;">Prazo</td><td style="padding:8px 0;">${prazo}</td></tr>
-      ${comentario ? `<tr><td style="padding:8px 0;color:#888;vertical-align:top;">Resposta</td><td style="padding:8px 0;font-style:italic;">${comentario}</td></tr>` : ""}
+      ${comentarioEsc ? `<tr><td style="padding:8px 0;color:#888;vertical-align:top;">${rotuloResposta}</td><td style="padding:8px 0;font-style:italic;">${comentarioEsc}</td></tr>` : ""}
     </table>
     <p style="color:#aaa;font-size:11px;text-align:center;margin-top:28px;">FORTEM Gestão Técnica — notificação automática</p>
   </div></body></html>`;
@@ -55,6 +73,15 @@ async function getEmail(admin: any, uid: string): Promise<string | null> {
   try {
     const { data } = await admin.auth.admin.getUserById(uid);
     return data?.user?.email || null;
+  } catch { return null; }
+}
+
+async function getProfileName(admin: any, uid: string | null | undefined): Promise<string | null> {
+  if (!uid) return null;
+  try {
+    const { data } = await admin.from("profiles").select("full_name").eq("user_id", uid).maybeSingle();
+    const nome = typeof data?.full_name === "string" ? data.full_name.trim() : "";
+    return nome || null;
   } catch { return null; }
 }
 
@@ -129,8 +156,24 @@ Deno.serve(async (req) => {
     }
 
     const from = `${cfg.remetente_nome} <${cfg.remetente_email}>`;
-    const subject = `FORTEM — ${evento === "nova" ? "Nova notificação" : "Notificação respondida"}: ${n.titulo}`;
-    const html = buildHtml(n, evento, comentario);
+    let nomeAutor: string | null = null;
+    if (evento === "nova") {
+      nomeAutor = (await getProfileName(admin, n.criado_por)) || "Alguém";
+    } else if (evento === "resposta") {
+      nomeAutor = (await getProfileName(admin, autor_id)) || "Alguém";
+    } else if (evento === "respondida" && autor_id) {
+      nomeAutor = await getProfileName(admin, autor_id);
+    }
+
+    const subject =
+      evento === "nova"
+        ? `FORTEM — ${nomeAutor} enviou: ${n.titulo}`
+        : evento === "resposta"
+          ? `FORTEM — ${nomeAutor} respondeu: ${n.titulo}`
+          : nomeAutor
+            ? `FORTEM — ${nomeAutor} marcou como respondida: ${n.titulo}`
+            : `FORTEM — Notificação respondida: ${n.titulo}`;
+    const html = buildHtml(n, evento, comentario, nomeAutor);
 
     let sent = 0;
     for (const uid of recipientIds) {
