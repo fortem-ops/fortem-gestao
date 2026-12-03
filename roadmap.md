@@ -45,3 +45,4 @@
 - [x] Sessão da equipe no PWA iOS: resiliência a falha de rede/safety de 4s no AuthContext (sem mexer em 2FA/banco); aguarda Publish e validação em iPhone real.
 - [x] Retorno Apple/Google na raiz: sinais OAuth/sessão recente, aluno standalone, vínculo antes do destino e log aguardado; aguarda Publish e validação social real em produção.
 - [x] Portal do aluno (bugs 1, 2 e 3): filtro de professores só com equipe + responsáveis atuais, contas sem papel separadas em "Contas sem vínculo" com ação link-aluno, gatilho de vínculo automático em auth.users e Daiane vinculada; aguarda Publish.
+- [x] Conciliação bancária e Pix programado: credencial gerenciada do agendador restaurada (jobs 49–51), casamento por nome+valor em `conciliar-extrato-diario`, pausa e erro claro `PIXP97` em `enviar-pagamentos-pix`; aguarda recuperação do atraso sob aprovação.

@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { adminAtivo } from "../_shared/admin-ativo.ts";
+import { authenticateCronRequest } from "../_shared/cron-auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -88,7 +89,8 @@ Deno.serve(async (req) => {
   const expected = Deno.env.get("INTER_EXTRATO_WEBHOOK_SECRET");
   const provided = req.headers.get("x-webhook-secret");
   const viaSegredo = !!expected && !!provided && provided === expected;
-  if (!viaSegredo) {
+  const viaCron = authenticateCronRequest(req) === null;
+  if (!viaSegredo && !viaCron) {
     const sbAdm = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     if (!(await adminAtivo(sbAdm, req.headers.get("authorization")))) {
       return json({ ok: false, error: "Unauthorized" }, 401);

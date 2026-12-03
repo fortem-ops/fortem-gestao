@@ -1,5 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { adminAtivo } from "../_shared/admin-ativo.ts";
+import { authenticateCronRequest } from "../_shared/cron-auth.ts";
+import { escolherDespesaPendente, normTexto } from "./match.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -21,24 +23,7 @@ function addDias(d: string, n: number): string {
 }
 
 const JANELA_PENDENTE_DIAS = 3;
-/** Palavras genéricas que não identificam beneficiário. */
-const STOP = new Set([
-  "pix", "enviado", "enviada", "recebido", "pagamento", "pagto", "transferencia", "ted", "doc", "boleto",
-  "debito", "credito", "conta", "salario", "ferias", "vale", "transporte", "aluguel", "ltda", "eireli",
-  "servicos", "servico", "comercio", "parcela", "referente", "mensal", "fatura", "cartao", "banco", "inter",
-]);
-export function normTexto(s: string): string {
-  return (s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
-    .replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
-}
-function tokensNome(s: string): string[] {
-  return normTexto(s).split(" ").filter((t) => t.length >= 4 && !/\d/.test(t) && !STOP.has(t));
-}
-/** Mesma ideia do casarFuncionario da folha: ao menos um token de nome (4+ letras) em comum. */
-export function casaPorNome(movDesc: string, despDesc: string): boolean {
-  const tm = new Set(tokensNome(movDesc));
-  return tokensNome(despDesc).some((t) => tm.has(t));
-}
+export { normTexto };
 
 /** Boleto que vence no fim de semana é debitado no próximo dia útil. */
 export function proximoDiaUtil(d: string): string {
@@ -99,12 +84,18 @@ async function baixarPendente(sb: any, m: any, registrosUsados: Set<string>): Pr
   if (!pend.length) return "nenhum";
   const movTexto = `${m.descricao ?? ""} ${m.titulo ?? ""}`;
 
-  // Camada 1: nome
-  let cands = pend.filter((d: any) => casaPorNome(movTexto, d.descricao));
-  if (cands.length > 1) return "multiplos";
+  // Camada 1: nome (pontuado + desempate por valor exato)
+  const escolha = escolherDespesaPendente(
+    pend.map((d: any) => ({ id: d.id, descricao: String(d.descricao ?? ""), valor: Number(d.valor) })),
+    { valor: Number(m.valor), texto: movTexto },
+  );
+  if (escolha.tipo === "multiplos") return "multiplos";
+
+  let d: { id: string; descricao: string; valor: number } | null =
+    escolha.tipo === "encontrado" ? escolha.despesa : null;
 
   // Camada 2: mapeamento manual
-  if (!cands.length) {
+  if (!d) {
     if (!mapeamentosCache) {
       const { data: mp, error: e } = await sb.from("mapeamento_beneficiarios_pix")
         .select("padrao_pix, despesa_descricao").eq("ativo", true);
@@ -118,12 +109,12 @@ async function baixarPendente(sb: any, m: any, registrosUsados: Set<string>): Pr
       const alvo = r.despesa_descricao.toLowerCase();
       pend.filter((d: any) => (d.descricao ?? "").toLowerCase().includes(alvo)).forEach((d: any) => ids.add(d.id));
     }
-    cands = pend.filter((d: any) => ids.has(d.id));
+    const cands = pend.filter((x: any) => ids.has(x.id));
     if (cands.length > 1) return "multiplos";
+    d = cands[0] ?? null;
   }
-  if (!cands.length) return "nenhum";
+  if (!d) return "nenhum";
 
-  const d = cands[0];
   const valorBanco = Math.round(Number(m.valor) * 100) / 100;
   const confianca = Math.abs(Number(d.valor) - valorBanco) < 0.005 ? "exata" : "aproximada";
   const { error: insErr } = await sb.from("conciliacoes_bancarias").insert({
@@ -173,7 +164,8 @@ Deno.serve(async (req) => {
   mapeamentosCache = null;
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const viaSegredo = !!secret && req.headers.get("x-webhook-secret") === secret;
-  if (!viaSegredo && !(await adminAtivo(sb, req.headers.get("authorization")))) {
+  const viaCron = authenticateCronRequest(req) === null;
+  if (!viaSegredo && !viaCron && !(await adminAtivo(sb, req.headers.get("authorization")))) {
     return json({ ok: false, error: "unauthorized" }, 401);
   }
 

@@ -1,18 +1,12 @@
 // Envia em lote pagamentos Pix (Banco Inter) para despesas escolhidas pelo Admin.
 import { admin, corsHeaders, jsonResponse } from "../_shared/inter.ts";
 import { enviarPix, exigirAdmin } from "../_shared/inter-pagamento.ts";
+import { formatarErroPixInter } from "./erro.ts";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 const hoje = () => new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
-
-function msgErro(data: any, raw: string, status: number) {
-  if (data && typeof data === "object") {
-    const v = data.violacoes?.map((x: any) => x.razao ?? x.propriedade).join("; ");
-    return `HTTP ${status}: ${[data.title, data.detail, v].filter(Boolean).join(" — ") || raw.substring(0, 300)}`;
-  }
-  return `HTTP ${status}: ${String(raw).substring(0, 300)}`;
-}
+const pausa = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -38,7 +32,9 @@ Deno.serve(async (req) => {
   const detalhes: any[] = [];
   let enviados = 0, concluidos = 0, erros = 0, ignorados = 0;
 
-  for (const id of ids) {
+  for (let idx = 0; idx < ids.length; idx++) {
+    const id = ids[idx];
+    if (idx > 0) await pausa(500);
     const dataEsc = datas.get(id) ?? hj;
     if (!DATA.test(dataEsc) || isNaN(Date.parse(dataEsc)) || dataEsc < hj) {
       ignorados++;
@@ -81,7 +77,7 @@ Deno.serve(async (req) => {
         enviados++;
         detalhes.push({ despesa_id: id, resultado: upd.pix_status, codigo: r.data.codigoSolicitacao, data_pagamento: r.data.dataPagamento ?? dataEsc, tipoRetorno: r.data.tipoRetorno });
       } else {
-        const m = msgErro(r.data, r.raw, r.status);
+        const m = formatarErroPixInter(r.data, r.raw, r.status);
         await sup.from("despesas").update({ pix_status: "ERRO", pix_erro: m }).eq("id", id);
         erros++;
         detalhes.push({ despesa_id: id, resultado: "ERRO", erro: m });

@@ -3,6 +3,8 @@
 // Só lê o Inter — nunca envia pagamento.
 import { admin, corsHeaders, jsonResponse } from "../_shared/inter.ts";
 import { consultarPix, exigirAdmin } from "../_shared/inter-pagamento.ts";
+import { authenticateCronRequest } from "../_shared/cron-auth.ts";
+import { autorizarRotinaPix } from "./auth.ts";
 
 const CONCLUIDO = new Set(["PAGO", "EFETIVADO", "REALIZADO", "CONCLUIDO", "PROCESSADO", "LIQUIDADO", "DEBITADO"]);
 const REJEITADO = new Set(["CANCELADO", "REPROVADO", "REJEITADO", "EXPIRADO", "FALHA", "ERRO", "DEVOLVIDO", "NAO_APROVADO", "RECUSADO"]);
@@ -10,12 +12,12 @@ const hoje = () => new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  const bearer = req.headers.get("Authorization")?.replace(/^Bearer /, "") ?? "";
-  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!service || bearer !== service) {
-    const auth = await exigirAdmin(req);
-    if ("error" in auth) return auth.error;
-  }
+  const authErr = await autorizarRotinaPix(req, {
+    cronAuth: authenticateCronRequest,
+    serviceRoleKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),
+    exigirAdmin,
+  });
+  if (authErr) return authErr;
 
   const sup = admin();
   const { data: pend } = await sup.from("despesas")
