@@ -67,10 +67,16 @@ async function ultimoAdminAtivo(admin: ReturnType<typeof createClient>, targetId
 
 const ListMfaSchema = z.object({ action: z.literal("list-mfa") });
 const ResetMfaSchema = z.object({ action: z.literal("reset-mfa"), user_id: z.string().uuid() });
+const LinkAlunoSchema = z.object({
+  action: z.literal("link-aluno"),
+  user_id: z.string().uuid(),
+  aluno_id: z.string().uuid(),
+});
 
 const BodySchema = z.discriminatedUnion("action", [
   ListMfaSchema,
   ResetMfaSchema,
+  LinkAlunoSchema,
   CreateSchema,
   UpdateSchema,
   DeleteSchema,
@@ -367,6 +373,47 @@ Deno.serve(async (req) => {
       });
       if (!r.ok) return json({ error: r.erro, vinculos: r.vinculos ?? [] }, r.status);
       return json({ ok: true });
+    }
+
+    if (body.action === "link-aluno") {
+      const { data: tRoles, error: rErr } = await admin.from("user_roles").select("role").eq("user_id", body.user_id);
+      if (rErr) return json({ error: rErr.message }, 500);
+      const rolesAlvo = (tRoles ?? []).map((r: { role: string }) => r.role);
+      if (ehEquipe(rolesAlvo)) {
+        return json({ error: "Não é possível vincular conta com papel da equipe como aluno" }, 400);
+      }
+
+      const { data: aluno, error: aErr } = await admin
+        .from("alunos")
+        .select("id, nome, user_id, is_equipe")
+        .eq("id", body.aluno_id)
+        .maybeSingle();
+      if (aErr) return json({ error: aErr.message }, 500);
+      if (!aluno) return json({ error: "Ficha de aluno não encontrada" }, 404);
+      if (aluno.is_equipe) return json({ error: "Ficha marcada como equipe não pode ser vinculada" }, 400);
+      if (aluno.user_id) return json({ error: "Esta ficha já possui um usuário vinculado" }, 409);
+
+      const { error: uErr } = await admin
+        .from("alunos")
+        .update({ user_id: body.user_id, updated_at: new Date().toISOString() })
+        .eq("id", body.aluno_id)
+        .is("user_id", null);
+      if (uErr) return json({ error: uErr.message }, 500);
+
+      const { error: roleErr } = await admin
+        .from("user_roles")
+        .upsert({ user_id: body.user_id, role: "aluno" }, { onConflict: "user_id,role" });
+      if (roleErr) return json({ error: roleErr.message }, 500);
+
+      await admin.from("audit_log").insert({
+        tabela: "alunos",
+        registro_id: body.aluno_id,
+        operacao: "ADMIN_LINK_ALUNO",
+        user_id: callerId,
+        dados_depois: { user_id: body.user_id, aluno_id: body.aluno_id, aluno_nome: aluno.nome, vinculado_por: callerId },
+      });
+
+      return json({ ok: true, aluno_id: body.aluno_id, aluno_nome: aluno.nome });
     }
 
     return json({ error: "Unknown action" }, 400);

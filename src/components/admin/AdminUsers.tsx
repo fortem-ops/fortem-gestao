@@ -25,6 +25,7 @@ import { Constants } from "@/integrations/supabase/types";
 import { Switch } from "@/components/ui/switch";
 import { FichaFuncionario } from "./FichaFuncionario";
 import { usuarioApareceNaEquipe } from "@/lib/authAccess";
+import { ContasSemVinculo } from "./ContasSemVinculo";
 
 const ROLES = Constants.public.Enums.app_role;
 const ROLE_LABELS: Record<string, string> = {
@@ -292,6 +293,20 @@ export function AdminUsers() {
       email.toLowerCase().includes(q)
     );
   });
+
+  const contasSemVinculo = isAdmin
+    ? profiles
+        .filter((p) => {
+          const email = emailByUserId.get(p.user_id) || "";
+          if (/^teste\..*@fortem\.app$/i.test(email)) return false;
+          return getRolesForUser(p.user_id).length === 0;
+        })
+        .map((p) => ({
+          user_id: p.user_id,
+          full_name: p.full_name,
+          email: emailByUserId.get(p.user_id) || "",
+        }))
+    : [];
 
   const existingRolesForSelected = selectedUser
     ? getRolesForUser(selectedUser.userId).map((r) => r.role)
@@ -629,6 +644,18 @@ export function AdminUsers() {
         </AlertDialogContent>
       </AlertDialog>
 
+      {isAdmin && (
+        <ContasSemVinculo
+          contas={contasSemVinculo}
+          onAddRole={(userId, name) => {
+            setSelectedUser({ userId, name });
+            setAddRoleOpen(true);
+          }}
+          onDelete={(userId) => deleteMutation.mutate(userId)}
+          deleting={deleteMutation.isPending}
+          onLinked={invalidateAll}
+        />
+      )}
     </div>
   );
 }

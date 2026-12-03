@@ -56,8 +56,8 @@ export function PipedriveImportSheet({ open, onOpenChange }: Props) {
   const profiles = useQuery({
     queryKey: ["pipedrive-profiles"],
     queryFn: async () => {
-      const { data } = await supabase.from("profiles").select("user_id, full_name").order("full_name");
-      return data || [];
+      const { data } = await supabase.rpc("fn_listar_profissionais");
+      return (data || []).map((p) => ({ user_id: p.user_id, full_name: p.full_name }));
     },
     staleTime: 5 * 60_000,
     enabled: open,

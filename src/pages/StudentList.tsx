@@ -23,6 +23,7 @@ import AddStudentDialog from "@/components/student/AddStudentDialog";
 import ImportStudentsCSVDialog from "@/components/student/ImportStudentsCSVDialog";
 import { StudentListFilters, defaultFilters, type StudentFilters } from "@/components/student/StudentListFilters";
 import { dataClienteDesde, menorInicioPorAluno, matchClienteDesde } from "@/lib/clienteDesde";
+import { montarOpcoesProfissionais } from "@/lib/listaProfissionais";
 import { addMonths, format, isAfter, isBefore, startOfDay } from "date-fns";
 import { getDisplayStatus, ACTIVE_STATUS_KEYS } from "@/lib/studentStatus";
 import { selecionarPlanoExibicao, planoDataFim } from "@/lib/planoPrincipal";
@@ -116,14 +117,14 @@ export default function StudentList({ mode = "ativos" }: { mode?: "ativos" | "in
     staleTime: 5 * 60_000,
   });
 
-  const { professors, profileMap } = useMemo(() => {
-    const map: Record<string, string> = {};
-    profiles.forEach((p) => { map[p.user_id] = p.full_name; });
-    return {
-      professors: profiles.map((p) => ({ id: p.user_id, name: p.full_name })),
-      profileMap: map,
-    };
-  }, [profiles]);
+  const { data: equipe = [] } = useQuery({
+    queryKey: ["profissionais_equipe"],
+    queryFn: async () => {
+      const { data } = await supabase.rpc("fn_listar_profissionais");
+      return (data || []).map((p) => ({ user_id: p.user_id, full_name: p.full_name }));
+    },
+    staleTime: 5 * 60_000,
+  });
 
   const { data: debugAccess } = useQuery({
     queryKey: ["debug-alunos-access", user?.id],
@@ -350,6 +351,11 @@ export default function StudentList({ mode = "ativos" }: { mode?: "ativos" | "in
   });
 
   const debouncedSearch = useDebounce(filters.search, 250);
+
+  const { professors, profileMap } = useMemo(
+    () => montarOpcoesProfissionais(equipe, alunos.map((a) => a.responsavel_id as string | null | undefined), profiles),
+    [equipe, alunos, profiles],
+  );
 
   const filtered = useMemo(() => {
     console.log("[StudentList] Recalculando filtros. Total alunos:", alunos.length, "isInativos:", isInativos);

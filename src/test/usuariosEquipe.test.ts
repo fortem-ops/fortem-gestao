@@ -5,8 +5,9 @@ import { excluirUsuarioSeguro, type ExclusaoDeps } from "../../supabase/function
 
 describe("Tela de Usuários", () => {
   it("só aluno não aparece", () => expect(usuarioApareceNaEquipe(["aluno"])).toBe(false));
+  it("professor aparece", () => expect(usuarioApareceNaEquipe(["professor"])).toBe(true));
   it("equipe aparece mesmo se também for aluno", () => expect(usuarioApareceNaEquipe(["professor", "aluno"])).toBe(true));
-  it("sem papel aparece (Sem permissão)", () => expect(usuarioApareceNaEquipe([])).toBe(true));
+  it("sem papel não aparece na lista principal da equipe", () => expect(usuarioApareceNaEquipe([])).toBe(false));
 });
 
 function deps(over: Partial<ExclusaoDeps> = {}) {

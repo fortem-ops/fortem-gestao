@@ -2353,6 +2353,13 @@
       "when": 1796261941751,
       "tag": "0335_portal_acessos_app_agregadoras",
       "breakpoints": true
+    },
+    {
+      "idx": 336,
+      "version": "7",
+      "when": 1796301257529,
+      "tag": "0336_portal_vinculo_automatico_auth_users",
+      "breakpoints": true
     }
   ]
 }

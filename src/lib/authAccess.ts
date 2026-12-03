@@ -110,6 +110,6 @@ export async function userHasStaffAccess(userId: string): Promise<boolean> {
 
 /** Tela de Usuários: mostra equipe e quem não tem papel; quem é só aluno não aparece. */
 export function usuarioApareceNaEquipe(roles: readonly string[]): boolean {
-  if (roles.length === 0) return true;
+  if (roles.length === 0) return false;
   return roles.some((r) => (STAFF_ROLES as readonly string[]).includes(r));
 }

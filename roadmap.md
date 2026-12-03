@@ -44,3 +44,4 @@
 - [x] Registro app/navegador do aluno, ficha e Dashboard com abas, busca, ordenação e CSV; 212 arquivos/1686 testes passaram; aguarda Publish.
 - [x] Sessão da equipe no PWA iOS: resiliência a falha de rede/safety de 4s no AuthContext (sem mexer em 2FA/banco); aguarda Publish e validação em iPhone real.
 - [x] Retorno Apple/Google na raiz: sinais OAuth/sessão recente, aluno standalone, vínculo antes do destino e log aguardado; aguarda Publish e validação social real em produção.
+- [x] Portal do aluno (bugs 1, 2 e 3): filtro de professores só com equipe + responsáveis atuais, contas sem papel separadas em "Contas sem vínculo" com ação link-aluno, gatilho de vínculo automático em auth.users e Daiane vinculada; aguarda Publish.

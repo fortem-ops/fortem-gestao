@@ -16419,6 +16419,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      fn_portal_vincular_por_email: { Args: { _uid: string }; Returns: Json }
       fn_preco_servico_rescisao: {
         Args: { p_tipo_servico: string }
         Returns: number
