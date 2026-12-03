@@ -15298,6 +15298,7 @@ export type Database = {
           aluno_id: string
           app_instalado: boolean
           nome: string
+          origem: string
           plataforma_app: string
           primeiro_acesso_app_em: string
           telefone: string
