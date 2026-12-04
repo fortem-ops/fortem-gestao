@@ -383,29 +383,50 @@ export type Database = {
       }
       aluno_calendar_tokens: {
         Row: {
+          acessos_total: number
           aluno_id: string
           created_at: string
           id: string
           integrado_em: string | null
           primeiro_acesso_em: string | null
+          revogado_em: string | null
+          revogado_por: string | null
+          rl_contagem: number
+          rl_janela: string | null
           token: string
+          token_hash: string | null
+          ultimo_acesso_em: string | null
         }
         ComputedFields: never
         Insert: {
+          acessos_total?: number
           aluno_id: string
           created_at?: string
           id?: string
           integrado_em?: string | null
           primeiro_acesso_em?: string | null
+          revogado_em?: string | null
+          revogado_por?: string | null
+          rl_contagem?: number
+          rl_janela?: string | null
           token: string
+          token_hash?: string | null
+          ultimo_acesso_em?: string | null
         }
         Update: {
+          acessos_total?: number
           aluno_id?: string
           created_at?: string
           id?: string
           integrado_em?: string | null
           primeiro_acesso_em?: string | null
+          revogado_em?: string | null
+          revogado_por?: string | null
+          rl_contagem?: number
+          rl_janela?: string | null
           token?: string
+          token_hash?: string | null
+          ultimo_acesso_em?: string | null
         }
         Relationships: [
           {
@@ -14690,6 +14711,10 @@ export type Database = {
           user_id: string
         }[]
       }
+      fn_admin_calendario_aluno: {
+        Args: { p_acao: string; p_aluno_id?: string }
+        Returns: Json
+      }
       fn_admin_fix_timezone_divergencias: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -14757,6 +14782,10 @@ export type Database = {
           p_primeiro_venc?: string
           p_tipo: string
         }
+        Returns: Json
+      }
+      fn_aluno_calendario_feed: {
+        Args: { p_registrar?: boolean; p_token: string }
         Returns: Json
       }
       fn_aluno_eh_livre: { Args: { p_aluno_id: string }; Returns: boolean }

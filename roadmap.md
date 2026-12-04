@@ -54,3 +54,5 @@
 - [x] Calendário da Equipe — Fase 3 entregue (push de eventos e lembrete das 07:30 seg–sex); aguarda Publish. Fase 4 (ICS) pendente.
 - [ ] Calendário da Equipe Fase 4: link ICS pessoal só leitura (hash, revogação, 404/429, admin revoga) — em execução
 - [x] Calendário da Equipe — Fase 4 entregue (link pessoal para Google/iPhone, só leitura, revogável); aguarda Publish.
+- [x] Link de calendário do portal do aluno — etapa 1 entregue (hash, só ativo/avulso, 60/h, renovar/desconectar, revogação pelo admin); aguarda Publish.
+- [ ] Link de calendário do portal do aluno — etapa 2: remover coluna token em texto, gatilhos antigos e políticas diretas (aguarda conferência e aprovação do dono).

@@ -37,6 +37,7 @@ const Auditoria = lazyWithReload(() => import("./pages/Auditoria"));
 const Loja = lazyWithReload(() => import("./pages/Loja"));
 const AdminNotificacoesEmail = lazyWithReload(() => import("./pages/AdminNotificacoesEmail"));
 const AdminPushEquipe = lazyWithReload(() => import("./pages/AdminPushEquipe"));
+const AdminPortalConfig = lazyWithReload(() => import("./pages/AdminPortalConfig"));
 const SugestoesMelhorias = lazyWithReload(() => import("./pages/SugestoesMelhorias"));
 
 const Agenda = lazyWithReload(() => import("./pages/Agenda"));
@@ -681,6 +682,14 @@ const App = () => (
                 element={
                   <Suspense fallback={<RouteFallback />}>
                     <AdminPushEquipe />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/admin/portal"
+                element={
+                  <Suspense fallback={<RouteFallback />}>
+                    <AdminPortalConfig />
                   </Suspense>
                 }
               />

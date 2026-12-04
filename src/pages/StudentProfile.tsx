@@ -34,6 +34,7 @@ import { StudentPlanoFinanceiro, PLANO_FIN_SUBTABS, type PlanoFinSubTab } from "
 import { getDisplayStatus } from "@/lib/studentStatus";
 import { selecionarPlanoExibicao, planoDataFim } from "@/lib/planoPrincipal";
 import type { AlunoLicenca } from "@/lib/licencas";
+import { CalendarioPortalAlunoBloco } from "@/components/portal-admin/CalendarioPortalAdmin";
 import { addMonths } from "date-fns";
 
 
@@ -281,7 +282,7 @@ export default function StudentProfile() {
           <TabsTrigger value="facial">Facial</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="resumo"><StudentAppStatus alunoId={student.id} /><StudentSummary student={student} /></TabsContent>
+        <TabsContent value="resumo"><StudentAppStatus alunoId={student.id} />{isAdmin && <CalendarioPortalAlunoBloco alunoId={student.id} />}<StudentSummary student={student} /></TabsContent>
         {podeVerComercial && <>
           <TabsContent value="pipeline"><StudentPipelinePanel student={student} onChanged={() => refetch()} /></TabsContent>
           <TabsContent value="clube"><StudentClubePanel student={student} /></TabsContent>

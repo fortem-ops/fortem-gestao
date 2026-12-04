@@ -128,6 +128,7 @@ const sistemaCoordAdminItems = [
 ];
 const sistemaAdminItems: { title: string; url: string; icon: typeof Bell }[] = [
   { title: "Push da equipe", url: "/admin/push-equipe", icon: Bell },
+  { title: "Configurações › Portal", url: "/admin/portal", icon: Settings },
 ];
 
 const sistemaCoordAdminExtraItems = [
