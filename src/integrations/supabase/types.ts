@@ -4455,6 +4455,46 @@ export type Database = {
           },
         ]
       }
+      equipe_calendar_tokens: {
+        Row: {
+          acessos_total: number
+          criado_em: string
+          id: string
+          revogado_em: string | null
+          revogado_por: string | null
+          rl_contagem: number
+          rl_janela: string | null
+          token_hash: string
+          ultimo_acesso_em: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acessos_total?: number
+          criado_em?: string
+          id?: string
+          revogado_em?: string | null
+          revogado_por?: string | null
+          rl_contagem?: number
+          rl_janela?: string | null
+          token_hash: string
+          ultimo_acesso_em?: string | null
+          user_id: string
+        }
+        Update: {
+          acessos_total?: number
+          criado_em?: string
+          id?: string
+          revogado_em?: string | null
+          revogado_por?: string | null
+          rl_contagem?: number
+          rl_janela?: string | null
+          token_hash?: string
+          ultimo_acesso_em?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       equipe_evento_avisos: {
         Row: {
           acao: string
@@ -15657,6 +15697,34 @@ export type Database = {
         Returns: string
       }
       fn_eq_gestor: { Args: { p_uid: string }; Returns: boolean }
+      fn_eq_itens_do_usuario: {
+        Args: {
+          p_fim: string
+          p_incluir_cancelados: boolean
+          p_incluir_grade: boolean
+          p_inicio: string
+          p_user: string
+        }
+        Returns: {
+          aluno_nome: string
+          atualizado_em: string
+          consultor_id: string
+          cor: string
+          fim: string
+          grade: boolean
+          id: string
+          inicio: string
+          local: string
+          meu: boolean
+          origem: string
+          participantes: string[]
+          profissional_id: string
+          recovery: boolean
+          status: string
+          tipo: string
+          titulo: string
+        }[]
+      }
       fn_eq_notas_abertas: { Args: { p_evento: string }; Returns: boolean }
       fn_eq_ocorrencias: {
         Args: { p_ate: string; p_inicio: string; p_repetir: string }
@@ -15688,6 +15756,12 @@ export type Database = {
           ultimo_acesso_navegador_em: string
         }[]
       }
+      fn_equipe_calendario_admin: {
+        Args: { p_acao: string; p_user?: string }
+        Returns: Json
+      }
+      fn_equipe_calendario_feed: { Args: { p_token: string }; Returns: Json }
+      fn_equipe_calendario_link: { Args: { p_acao?: string }; Returns: Json }
       fn_equipe_combinado_criar_tarefa: {
         Args: { p_combinado: string }
         Returns: string

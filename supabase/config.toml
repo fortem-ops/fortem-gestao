@@ -6,6 +6,9 @@ verify_jwt = false
 [functions.agenda-ics]
 verify_jwt = false
 
+[functions.equipe-agenda-ics]
+verify_jwt = false
+
 [functions.rede-salvar-cartao]
 verify_jwt = false
 

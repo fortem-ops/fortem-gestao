@@ -52,3 +52,5 @@
 - [ ] Calendário da Equipe — Fase 2: eventos internos (tipos, eventos, recorrência, notas, combinados→tarefa, conflitos) — em execução (04/12/2026)
 - [x] Calendário da Equipe — Fase 2 entregue (eventos, tipos, recorrência, notas, combinados→tarefa, conflitos); aguarda Publish. Fases 3 (push/07:30) e 4 (ICS) pendentes.
 - [x] Calendário da Equipe — Fase 3 entregue (push de eventos e lembrete das 07:30 seg–sex); aguarda Publish. Fase 4 (ICS) pendente.
+- [ ] Calendário da Equipe Fase 4: link ICS pessoal só leitura (hash, revogação, 404/429, admin revoga) — em execução
+- [x] Calendário da Equipe — Fase 4 entregue (link pessoal para Google/iPhone, só leitura, revogável); aguarda Publish.

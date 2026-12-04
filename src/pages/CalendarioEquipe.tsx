@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Loader2, Plus } from "lucide-react";
+import { CalendarSync, ChevronLeft, ChevronRight, Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
@@ -16,6 +16,7 @@ import { VisaoLista } from "@/components/calendario-equipe/VisaoLista";
 import { NovoEventoDialog, type EventoEdicao } from "@/components/calendario-equipe/NovoEventoDialog";
 import { EventoDetalhePainel } from "@/components/calendario-equipe/EventoDetalhePainel";
 import { TiposEventoDialog } from "@/components/calendario-equipe/TiposEventoDialog";
+import { SincronizarCalendarioDialog } from "@/components/calendario-equipe/SincronizarCalendarioDialog";
 import type { PessoaEquipe } from "@/lib/equipeEventos";
 import {
   agruparLadoALado, aplicarFiltros, carregarFiltrosSalvos, chaveDia, diasDaSemana, diasDoMes, emBrasilia, hojeBrasilia,
@@ -117,6 +118,7 @@ export default function CalendarioEquipe() {
   const [edicao, setEdicao] = useState<EventoEdicao | null>(null);
   const [eventoAberto, setEventoAberto] = useState<string | null>(null);
   const [tiposAberto, setTiposAberto] = useState(false);
+  const [sincAberto, setSincAberto] = useState(false);
   const recarregar = () => { void qc.invalidateQueries({ queryKey: ["calendario-equipe"] }); void qc.invalidateQueries({ queryKey: ["eq-evento"] }); };
 
   const itens = useMemo(
@@ -194,6 +196,7 @@ export default function CalendarioEquipe() {
           {podeVerEquipe && (
             <Button size="sm" onClick={() => { setEdicao(null); setNovoAberto(true); }}><Plus className="mr-1.5 h-4 w-4" />Novo evento</Button>
           )}
+          <Button variant="outline" size="sm" onClick={() => setSincAberto(true)}><CalendarSync className="mr-1.5 h-4 w-4" />Sincronizar com meu calendário</Button>
           {visao === "dia" && podeVerEquipe && (
             <Button variant={ladoALado ? "default" : "outline"} size="sm" onClick={() => setParam({ lado: ladoALado ? null : "1" })}>Equipe lado a lado</Button>
           )}
@@ -233,6 +236,7 @@ export default function CalendarioEquipe() {
       <EventoDetalhePainel eventoId={eventoAberto} onClose={() => setEventoAberto(null)} onAbrirEvento={setEventoAberto}
         onEditar={(e) => { setEdicao(e); setNovoAberto(true); }} podeGerir={podeVerEquipe}
         tipos={tiposEv.data ?? []} pessoas={ativas.data ?? []} nomes={nomes} />
+      <SincronizarCalendarioDialog open={sincAberto} onOpenChange={setSincAberto} isAdmin={!!papeis?.isAdmin} />
       {podeVerEquipe && <TiposEventoDialog open={tiposAberto} onOpenChange={setTiposAberto} tipos={tiposEv.data ?? []} cores={cores.data ?? []} />}
     </div>
   );

@@ -2402,6 +2402,20 @@
       "when": 1796395558468,
       "tag": "0342_equipe_eventos_push",
       "breakpoints": true
+    },
+    {
+      "idx": 343,
+      "version": "7",
+      "when": 1796396756776,
+      "tag": "0343_equipe_calendario_ics",
+      "breakpoints": true
+    },
+    {
+      "idx": 344,
+      "version": "7",
+      "when": 1796396822807,
+      "tag": "0344_equipe_calendario_ics_link",
+      "breakpoints": true
     }
   ]
 }
