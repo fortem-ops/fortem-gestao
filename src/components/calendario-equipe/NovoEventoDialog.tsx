@@ -25,6 +25,7 @@ interface Props {
   pessoas: PessoaEquipe[];
   dataInicial?: string;
   edicao?: EventoEdicao | null;
+  criadorId?: string;
   onSaved: () => void;
 }
 
@@ -34,7 +35,7 @@ function useDebounce<T>(v: T, ms: number): T {
   return d;
 }
 
-export function NovoEventoDialog({ open, onOpenChange, tipos, pessoas, dataInicial, edicao, onSaved }: Props) {
+export function NovoEventoDialog({ open, onOpenChange, tipos, pessoas, dataInicial, edicao, criadorId, onSaved }: Props) {
   const ativos = tipos.filter((t) => t.ativo || t.id === edicao?.evento.tipo_id);
   const [tipoId, setTipoId] = useState("");
   const [titulo, setTitulo] = useState("");
@@ -65,7 +66,8 @@ export function NovoEventoDialog({ open, onOpenChange, tipos, pessoas, dataInici
       const t = ativos[0];
       setTipoId(t?.id ?? ""); setTitulo(t?.nome ?? ""); setData(dataInicial ?? chaveDia(emBrasilia(new Date())));
       setIni("09:00"); setFim(somarMinutos("09:00", t?.duracao_padrao_min ?? 60));
-      setRepetir("nao"); setAte(""); setLocal(""); setPauta(""); setPart([]); setPush(false); setLembrete(false); setEscopo("este");
+      const inicial = criadorId && pessoas.some((p) => p.id === criadorId) ? [criadorId] : [];
+      setRepetir("nao"); setAte(""); setLocal(""); setPauta(""); setPart(inicial); setPush(false); setLembrete(false); setEscopo("este");
     }
     setBusca("");
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -36,4 +36,23 @@ describe("Novo evento", () => {
     fireEvent.click(screen.getByRole("button", { name: "Equipe toda" }));
     expect(screen.getByText("Participantes (2)")).toBeTruthy();
   });
+  it("criador já entra como participante na criação e pode ser removido", () => {
+    rpc.mockResolvedValue({ data: [], error: null });
+    render(wrap(
+      <NovoEventoDialog
+        open
+        onOpenChange={() => {}}
+        tipos={[tipo]}
+        pessoas={[{ id: "adm", nome: "Nicolas", papeis: ["admin"] }, { id: "p1", nome: "Gustavo", papeis: ["professor"] }]}
+        criadorId="adm"
+        onSaved={() => {}}
+      />,
+    ));
+    const cbCriador = screen.getByRole("checkbox", { name: "Nicolas" });
+    expect(cbCriador.getAttribute("data-state")).toBe("checked");
+    expect(screen.getByText("Participantes (1)")).toBeTruthy();
+    fireEvent.click(cbCriador);
+    expect(cbCriador.getAttribute("data-state")).toBe("unchecked");
+    expect(screen.getByText("Participantes (0)")).toBeTruthy();
+  });
 });

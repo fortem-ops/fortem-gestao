@@ -186,13 +186,14 @@ export function atribuirFaixas<T extends { inicio: string; fim: string }>(itens:
 
 // ── Filtros salvos por usuário ──
 const chaveFiltros = (uid: string) => `fortem.calendarioEquipe.filtros.${uid}`;
-export function carregarFiltrosSalvos(uid: string | undefined): FiltrosCalendario {
-  if (!uid) return FILTROS_PADRAO;
+export function carregarFiltrosSalvos(uid: string | undefined, podeVerEquipe = false): FiltrosCalendario {
+  const padrao: FiltrosCalendario = podeVerEquipe ? { ...FILTROS_PADRAO, escopo: "equipe" } : FILTROS_PADRAO;
+  if (!uid) return padrao;
   try {
     const bruto = localStorage.getItem(chaveFiltros(uid));
-    if (!bruto) return FILTROS_PADRAO;
+    if (!bruto) return padrao;
     const v: unknown = JSON.parse(bruto);
-    if (!v || typeof v !== "object") return FILTROS_PADRAO;
+    if (!v || typeof v !== "object") return padrao;
     const o = v as Partial<FiltrosCalendario>;
     const lista = (x: unknown): string[] => (Array.isArray(x) ? x.filter((s): s is string => typeof s === "string") : []);
     return {
@@ -204,7 +205,7 @@ export function carregarFiltrosSalvos(uid: string | undefined): FiltrosCalendari
       fimDeSemana: o.fimDeSemana === true,
     };
   } catch {
-    return FILTROS_PADRAO;
+    return padrao;
   }
 }
 export function salvarFiltros(uid: string | undefined, f: FiltrosCalendario): void {

@@ -10,6 +10,10 @@ const F2 = process.env.EQ_SQL ?? (() => {
   const f = existsSync(DIR) ? readdirSync(DIR).find((n) => /^\d{4}_equipe_eventos\.sql$/.test(n)) : undefined;
   return f ? `${DIR}/${f}` : "";
 })();
+const F3 = (() => {
+  const f = existsSync(DIR) ? readdirSync(DIR).find((n) => /^\d{4}_fn_calendario_equipe_criador_meu\.sql$/.test(n)) : undefined;
+  return f ? `${DIR}/${f}` : "";
+})();
 
 const U = (n: number) => `00000000-0000-0000-0000-${String(n).padStart(12, "0")}`;
 const admin = U(1), coord = U(2), prof = U(3), outroProf = U(4), nutri = U(5), fisio = U(6), aluno = U(7), inativo = U(9);
@@ -45,6 +49,7 @@ beforeAll(async () => {
   await db.exec(readFileSync(F1, "utf8"));
   if (F2 && existsSync(F2)) {
     await db.exec(readFileSync(F2, "utf8"));
+    if (F3 && existsSync(F3)) await db.exec(readFileSync(F3, "utf8"));
     tipoReuniao = (await db.query<{ id: string }>("SELECT id FROM equipe_evento_tipos WHERE nome='Reunião'")).rows[0].id;
     tipoConversa = (await db.query<{ id: string }>("SELECT id FROM equipe_evento_tipos WHERE nome='Conversa'")).rows[0].id;
   }
@@ -241,7 +246,10 @@ describe.sequential("equipe_eventos (Fase 2)", () => {
     expect(await sel(prof)).toHaveLength(0);
     const a = await sel(admin);
     expect(a.map((x) => x.id)).toEqual([id]);
-    expect(a[0].meu).toBe(false);
+    expect(a[0].meu).toBe(true);
+    const c = await sel(coord);
+    expect(c.map((x) => x.id)).toEqual([id]);
+    expect(c[0].meu).toBe(false);
   });
 
   it("fn_calendario_equipe lê a cor do serviço da tabela de cores e mantém Recovery sem dono", async () => {

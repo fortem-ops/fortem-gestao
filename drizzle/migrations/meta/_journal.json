@@ -2388,6 +2388,13 @@
       "when": 1796392784147,
       "tag": "0340_equipe_eventos",
       "breakpoints": true
+    },
+    {
+      "idx": 341,
+      "version": "7",
+      "when": 1796394006011,
+      "tag": "0341_fn_calendario_equipe_criador_meu",
+      "breakpoints": true
     }
   ]
 }

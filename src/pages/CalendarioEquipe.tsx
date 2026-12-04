@@ -44,8 +44,8 @@ export default function CalendarioEquipe() {
     setParams(n, { replace: true });
   };
 
-  const [filtros, setFiltros] = useState<FiltrosCalendario>(() => carregarFiltrosSalvos(user?.id));
-  useEffect(() => { setFiltros(carregarFiltrosSalvos(user?.id)); }, [user?.id]);
+  const [filtros, setFiltros] = useState<FiltrosCalendario>(() => carregarFiltrosSalvos(user?.id, podeVerEquipe));
+  useEffect(() => { setFiltros(carregarFiltrosSalvos(user?.id, podeVerEquipe)); }, [user?.id, podeVerEquipe]);
   const mudarFiltros = (f: FiltrosCalendario) => { setFiltros(f); salvarFiltros(user?.id, f); };
 
   const { inicio, fim } = intervaloDaVisao(visao, data);
@@ -228,7 +228,7 @@ export default function CalendarioEquipe() {
         onSaved={() => qc.invalidateQueries({ queryKey: ["calendario-equipe"] })} />
       {podeVerEquipe && (
         <NovoEventoDialog open={novoAberto} onOpenChange={(o) => { setNovoAberto(o); if (!o) setEdicao(null); }}
-          tipos={tiposEv.data ?? []} pessoas={ativas.data ?? []} dataInicial={data} edicao={edicao} onSaved={recarregar} />
+          tipos={tiposEv.data ?? []} pessoas={ativas.data ?? []} dataInicial={data} edicao={edicao} criadorId={user?.id} onSaved={recarregar} />
       )}
       <EventoDetalhePainel eventoId={eventoAberto} onClose={() => setEventoAberto(null)} onAbrirEvento={setEventoAberto}
         onEditar={(e) => { setEdicao(e); setNovoAberto(true); }} podeGerir={podeVerEquipe}

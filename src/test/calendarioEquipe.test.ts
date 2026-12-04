@@ -71,4 +71,18 @@ describe("datas e filtros salvos", () => {
     expect(carregarFiltrosSalvos("u")).toEqual(FILTROS_PADRAO);
     spy.mockRestore();
   });
+  it("gestor sem filtro salvo abre em 'equipe'; professor abre em 'meus'; filtro salvo é respeitado", () => {
+    const mapa = new Map<string, string>();
+    const get = vi.spyOn(Storage.prototype, "getItem").mockImplementation((k) => mapa.get(k) ?? null);
+    const set = vi.spyOn(Storage.prototype, "setItem").mockImplementation((k, v) => { mapa.set(k, v); });
+    try {
+      expect(carregarFiltrosSalvos("gestor-1", true).escopo).toBe("equipe");
+      expect(carregarFiltrosSalvos("prof-1", false).escopo).toBe("meus");
+      mapa.set("fortem.calendarioEquipe.filtros.gestor-1", JSON.stringify({ ...FILTROS_PADRAO, escopo: "meus" }));
+      expect(carregarFiltrosSalvos("gestor-1", true).escopo).toBe("meus");
+    } finally {
+      get.mockRestore();
+      set.mockRestore();
+    }
+  });
 });
