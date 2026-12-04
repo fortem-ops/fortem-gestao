@@ -17,7 +17,7 @@ export function BlocoItem({ item, comoConsultor, compacto, style, className, onC
     <button
       type="button"
       onClick={() => onClick(item)}
-      style={{ ...estiloBloco(item.tipo, item.grade), ...style } as CSSProperties}
+      style={{ ...estiloBloco(item.tipo, item.grade, item.cor), ...style } as CSSProperties}
       className={cn("bloco-calendario text-left", item.grade && "bloco-calendario-grade", className)}
       title={`${horaCurta(item.inicio)}–${horaCurta(item.fim)} ${titulo}${item.aluno_nome ? ` · ${item.aluno_nome}` : ""}`}
     >
@@ -26,7 +26,7 @@ export function BlocoItem({ item, comoConsultor, compacto, style, className, onC
       </span>
       {!compacto && (
         <span className="block truncate opacity-90">
-          {item.aluno_nome ? item.titulo : "Grade de disponibilidade"}
+          {item.origem === "evento" ? item.tipo : item.aluno_nome ? item.titulo : "Grade de disponibilidade"}
           {comoConsultor && <span className="ml-1 rounded bg-background/60 px-1 text-[10px] font-semibold uppercase">consultor</span>}
         </span>
       )}

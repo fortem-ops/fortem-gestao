@@ -4455,6 +4455,221 @@ export type Database = {
           },
         ]
       }
+      equipe_evento_combinados: {
+        Row: {
+          created_at: string
+          criado_por: string | null
+          evento_id: string
+          feito: boolean
+          id: string
+          prazo: string | null
+          responsavel_id: string | null
+          tarefa_id: string | null
+          texto: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          criado_por?: string | null
+          evento_id: string
+          feito?: boolean
+          id?: string
+          prazo?: string | null
+          responsavel_id?: string | null
+          tarefa_id?: string | null
+          texto: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          criado_por?: string | null
+          evento_id?: string
+          feito?: boolean
+          id?: string
+          prazo?: string | null
+          responsavel_id?: string | null
+          tarefa_id?: string | null
+          texto?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "equipe_evento_combinados_evento_id_fkey"
+            columns: ["evento_id"]
+            isOneToOne: false
+            referencedRelation: "equipe_eventos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "equipe_evento_combinados_tarefa_id_fkey"
+            columns: ["tarefa_id"]
+            isOneToOne: false
+            referencedRelation: "tarefas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      equipe_evento_notas: {
+        Row: {
+          editado_em: string
+          editado_por: string | null
+          evento_id: string
+          texto: string
+        }
+        ComputedFields: never
+        Insert: {
+          editado_em?: string
+          editado_por?: string | null
+          evento_id: string
+          texto?: string
+        }
+        Update: {
+          editado_em?: string
+          editado_por?: string | null
+          evento_id?: string
+          texto?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "equipe_evento_notas_evento_id_fkey"
+            columns: ["evento_id"]
+            isOneToOne: true
+            referencedRelation: "equipe_eventos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      equipe_evento_participantes: {
+        Row: {
+          evento_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          evento_id: string
+          user_id: string
+        }
+        Update: {
+          evento_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "equipe_evento_participantes_evento_id_fkey"
+            columns: ["evento_id"]
+            isOneToOne: false
+            referencedRelation: "equipe_eventos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      equipe_evento_tipos: {
+        Row: {
+          ativo: boolean
+          cor: string
+          created_at: string
+          duracao_padrao_min: number
+          envia_push: boolean
+          id: string
+          nome: string
+          permite_notas: boolean
+          sistema: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          cor?: string
+          created_at?: string
+          duracao_padrao_min?: number
+          envia_push?: boolean
+          id?: string
+          nome: string
+          permite_notas?: boolean
+          sistema?: boolean
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          cor?: string
+          created_at?: string
+          duracao_padrao_min?: number
+          envia_push?: boolean
+          id?: string
+          nome?: string
+          permite_notas?: boolean
+          sistema?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      equipe_eventos: {
+        Row: {
+          avisar_push: boolean
+          created_at: string
+          criado_por: string
+          fim: string
+          id: string
+          incluir_lembrete: boolean
+          inicio: string
+          local: string | null
+          pauta: string | null
+          serie_ate: string | null
+          serie_id: string | null
+          serie_regra: string | null
+          status: string
+          tipo_id: string
+          titulo: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          avisar_push?: boolean
+          created_at?: string
+          criado_por: string
+          fim: string
+          id?: string
+          incluir_lembrete?: boolean
+          inicio: string
+          local?: string | null
+          pauta?: string | null
+          serie_ate?: string | null
+          serie_id?: string | null
+          serie_regra?: string | null
+          status?: string
+          tipo_id: string
+          titulo: string
+          updated_at?: string
+        }
+        Update: {
+          avisar_push?: boolean
+          created_at?: string
+          criado_por?: string
+          fim?: string
+          id?: string
+          incluir_lembrete?: boolean
+          inicio?: string
+          local?: string | null
+          pauta?: string | null
+          serie_ate?: string | null
+          serie_id?: string | null
+          serie_regra?: string | null
+          status?: string
+          tipo_id?: string
+          titulo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "equipe_eventos_tipo_id_fkey"
+            columns: ["tipo_id"]
+            isOneToOne: false
+            referencedRelation: "equipe_evento_tipos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       equipe_push_log: {
         Row: {
           corpo: string
@@ -4535,6 +4750,25 @@ export type Database = {
           p256dh?: string
           user_agent?: string | null
           user_id?: string
+        }
+        Relationships: []
+      }
+      equipe_servico_cores: {
+        Row: {
+          atividade: string
+          cor: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          atividade: string
+          cor: string
+          updated_at?: string
+        }
+        Update: {
+          atividade?: string
+          cor?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -15313,6 +15547,25 @@ export type Database = {
         }
         Returns: undefined
       }
+      fn_eq_exigir_gestor: { Args: Record<PropertyKey, never>; Returns: string }
+      fn_eq_gestor: { Args: { p_uid: string }; Returns: boolean }
+      fn_eq_notas_abertas: { Args: { p_evento: string }; Returns: boolean }
+      fn_eq_ocorrencias: {
+        Args: { p_ate: string; p_inicio: string; p_repetir: string }
+        Returns: string[]
+      }
+      fn_eq_participa: {
+        Args: { p_evento: string; p_uid: string }
+        Returns: boolean
+      }
+      fn_eq_pode_ver: {
+        Args: { p_evento: string; p_uid: string }
+        Returns: boolean
+      }
+      fn_eq_validar_participantes: {
+        Args: { p_participantes: string[] }
+        Returns: string[]
+      }
       fn_equipe_adesao_app_aluno: {
         Args: { p_professor_id?: string }
         Returns: {
@@ -15327,13 +15580,89 @@ export type Database = {
           ultimo_acesso_navegador_em: string
         }[]
       }
+      fn_equipe_combinado_criar_tarefa: {
+        Args: { p_combinado: string }
+        Returns: string
+      }
+      fn_equipe_conversas_anteriores: {
+        Args: { p_evento: string }
+        Returns: {
+          id: string
+          inicio: string
+          status: string
+          tem_notas: boolean
+          tipo: string
+          titulo: string
+        }[]
+      }
       fn_equipe_definir_nascimento: {
         Args: { p_data: string; p_user_id: string }
         Returns: undefined
       }
+      fn_equipe_evento_conflitos: {
+        Args: {
+          p_fim: string
+          p_ignorar_evento?: string
+          p_inicio: string
+          p_participantes: string[]
+        }
+        Returns: {
+          fim: string
+          inicio: string
+          origem: string
+          titulo: string
+          user_id: string
+        }[]
+      }
+      fn_equipe_evento_criar: {
+        Args: {
+          p_ate?: string
+          p_avisar_push?: boolean
+          p_fim: string
+          p_incluir_lembrete?: boolean
+          p_inicio: string
+          p_local: string
+          p_participantes: string[]
+          p_pauta: string
+          p_repetir?: string
+          p_tipo_id: string
+          p_titulo: string
+        }
+        Returns: string
+      }
+      fn_equipe_evento_editar: {
+        Args: {
+          p_ate?: string
+          p_avisar_push?: boolean
+          p_escopo: string
+          p_fim: string
+          p_id: string
+          p_incluir_lembrete?: boolean
+          p_inicio: string
+          p_local: string
+          p_participantes: string[]
+          p_pauta: string
+          p_repetir?: string
+          p_tipo_id: string
+          p_titulo: string
+        }
+        Returns: string
+      }
+      fn_equipe_evento_status: {
+        Args: { p_escopo?: string; p_id: string; p_status: string }
+        Returns: number
+      }
       fn_equipe_garantir_cadastro: {
         Args: { p_user_id: string }
         Returns: string
+      }
+      fn_equipe_pessoas_ativas: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          full_name: string
+          papeis: string[]
+          user_id: string
+        }[]
       }
       fn_estoque_movimentar: {
         Args: {

@@ -49,3 +49,5 @@
 - [x] Agenda de serviços: ao editar horário fixo, perguntar se a alteração é avulsa (só naquele dia, via linha avulsa + exceção) ou recorrente; aguarda Publish.
 - [ ] Calendário da Equipe — Fase 1 (visão somente leitura + filtros, Recovery sem dono). Fases 2 (eventos/reuniões), 3 (push) e 4 (ICS) pendentes.
 - [x] Calendário da Equipe — Fase 1 entregue (/calendario-equipe, função fn_calendario_equipe); aguarda Publish. Fases 2–4 seguem pendentes.
+- [ ] Calendário da Equipe — Fase 2: eventos internos (tipos, eventos, recorrência, notas, combinados→tarefa, conflitos) — em execução (04/12/2026)
+- [x] Calendário da Equipe — Fase 2 entregue (eventos, tipos, recorrência, notas, combinados→tarefa, conflitos); aguarda Publish. Fases 3 (push/07:30) e 4 (ICS) pendentes.

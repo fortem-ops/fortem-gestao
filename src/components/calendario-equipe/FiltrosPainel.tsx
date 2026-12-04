@@ -3,6 +3,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Settings2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { CARGOS, TIPOS, type Cargo, type FiltrosCalendario } from "@/lib/calendarioEquipe";
 import { cn } from "@/lib/utils";
 
@@ -11,11 +13,14 @@ interface Props {
   onChange: (f: FiltrosCalendario) => void;
   podeVerEquipe: boolean;
   pessoas: { id: string; nome: string }[];
+  /** Tipos exibidos (serviços + tipos de evento), com a cor atual. */
+  tipos?: { atividade: string; rotulo: string; cor: string }[];
+  onGerenciarTipos?: () => void;
 }
 
 function alternar<T>(lista: T[], v: T): T[] { return lista.includes(v) ? lista.filter((x) => x !== v) : [...lista, v]; }
 
-export function FiltrosPainel({ filtros: f, onChange, podeVerEquipe, pessoas }: Props) {
+export function FiltrosPainel({ filtros: f, onChange, podeVerEquipe, pessoas, tipos = TIPOS, onGerenciarTipos }: Props) {
   const [busca, setBusca] = useState("");
   const set = (p: Partial<FiltrosCalendario>) => onChange({ ...f, ...p });
   const visiveis = pessoas.filter((p) => p.nome.toLowerCase().includes(busca.trim().toLowerCase()));
@@ -35,8 +40,15 @@ export function FiltrosPainel({ filtros: f, onChange, podeVerEquipe, pessoas }: 
         </div>
       </div>
       <div className={secao}>
-        <h2 className={titulo}>Tipos</h2>
-        {TIPOS.map((t) => (
+        <div className="flex items-center justify-between">
+          <h2 className={titulo}>Tipos</h2>
+          {onGerenciarTipos && (
+            <Button type="button" variant="ghost" size="sm" className="h-6 px-1.5 text-xs" onClick={onGerenciarTipos}>
+              <Settings2 className="mr-1 h-3.5 w-3.5" />Gerenciar tipos
+            </Button>
+          )}
+        </div>
+        {tipos.map((t) => (
           <label key={t.atividade} className="flex cursor-pointer items-center gap-2">
             <Checkbox checked={!f.tiposOcultos.includes(t.atividade)} onCheckedChange={() => set({ tiposOcultos: alternar(f.tiposOcultos, t.atividade) })} aria-label={t.rotulo} />
             <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: t.cor }} />

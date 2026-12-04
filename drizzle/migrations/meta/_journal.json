@@ -2381,6 +2381,13 @@
       "when": 1796391319128,
       "tag": "0339_fn_calendario_equipe",
       "breakpoints": true
+    },
+    {
+      "idx": 340,
+      "version": "7",
+      "when": 1796392784147,
+      "tag": "0340_equipe_eventos",
+      "breakpoints": true
     }
   ]
 }

@@ -43,9 +43,22 @@ export function ehRecovery(item: Pick<ItemCalendario, "tipo">): boolean {
   return item.tipo === RECOVERY;
 }
 
+function misturar(hex: string, alvo: number, f: number): string {
+  const n = Number.parseInt(hex.slice(1), 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (alvo - v) * f));
+  return `#${c.map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+}
+/** Tom de texto para uma cor qualquer (tipos de evento e cores trocadas): escuro no claro, claro no escuro. */
+export function tonsDaCor(cor: string): { texto: string; textoEscuro: string } {
+  if (!/^#[0-9A-Fa-f]{6}$/.test(cor)) return { texto: OUTRO.texto, textoEscuro: OUTRO.textoEscuro };
+  return { texto: misturar(cor, 0, 0.55), textoEscuro: misturar(cor, 255, 0.7) };
+}
+
 /** Variáveis CSS do bloco (claro e escuro); a classe `bloco-calendario` as consome. */
-export function estiloBloco(atividade: string, grade: boolean): Record<string, string> {
-  const t = tipoDe(atividade);
+export function estiloBloco(atividade: string, grade: boolean, cor?: string | null): Record<string, string> {
+  const base = tipoDe(atividade);
+  const t = cor && /^#[0-9A-Fa-f]{6}$/.test(cor) && cor.toUpperCase() !== base.cor.toUpperCase()
+    ? { ...base, cor, ...tonsDaCor(cor) } : base;
   return {
     "--bloco-cor": t.cor,
     "--bloco-bg": grade ? `${t.cor}0D` : `${t.cor}1F`,
@@ -139,13 +152,15 @@ export function aplicarFiltros(itens: ItemCalendario[], f: FiltrosCalendario, ct
 }
 
 export interface ColunaPessoa { id: string; nome: string; itens: { item: ItemCalendario; comoConsultor: boolean }[] }
-/** "Equipe lado a lado": Recovery só na coluna fixa; consultor ganha seus agendamentos com a marca. */
+/** "Equipe lado a lado": Recovery só na coluna fixa; consultor ganha seus agendamentos com a marca; evento entra na coluna de cada participante. */
 export function agruparLadoALado(itens: ItemCalendario[], pessoas: { id: string; nome: string }[]): { recovery: ItemCalendario[]; colunas: ColunaPessoa[] } {
   const recovery = itens.filter(ehRecovery);
   const colunas = pessoas.map((p) => ({
     ...p,
     itens: itens
-      .filter((it) => !ehRecovery(it) && (it.profissional_id === p.id || it.consultor_id === p.id))
+      .filter((it) => !ehRecovery(it) && (it.origem === "evento"
+        ? (it.participantes ?? []).includes(p.id)
+        : it.profissional_id === p.id || it.consultor_id === p.id))
       .map((item) => ({ item, comoConsultor: item.consultor_id === p.id && item.profissional_id !== p.id })),
   }));
   return { recovery, colunas };

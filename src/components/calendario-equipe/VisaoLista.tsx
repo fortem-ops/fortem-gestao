@@ -15,12 +15,12 @@ export function VisaoLista({ itens, nomes, onClick }: { itens: ItemCalendario[];
             {lista.map((i) => (
               <li key={`${i.id}-${i.inicio}`}>
                 <button type="button" onClick={() => onClick(i)} className="flex w-full items-center gap-3 px-4 py-2 text-left text-sm hover:bg-muted/60">
-                  <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: tipoDe(i.tipo).cor }} />
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: i.cor || tipoDe(i.tipo).cor }} />
                   <span className="w-24 shrink-0 tabular-nums text-muted-foreground">{horaCurta(i.inicio)}–{horaCurta(i.fim)}</span>
-                  <span className="flex-1 truncate font-medium">{i.aluno_nome ?? "Grade de disponibilidade"}</span>
+                  <span className="flex-1 truncate font-medium">{i.origem === "evento" ? i.titulo : i.aluno_nome ?? "Grade de disponibilidade"}</span>
                   <span className="hidden w-44 truncate sm:block">{tipoDe(i.tipo).rotulo}</span>
                   <span className="hidden w-40 truncate text-muted-foreground md:block">
-                    {i.profissional_id ? nomes[i.profissional_id] ?? "" : i.tipo === "Recovery (Bota de Compressão)" ? "Toda a equipe" : ""}
+                    {i.origem === "evento" ? `${(i.participantes ?? []).length} participante(s)` : i.profissional_id ? nomes[i.profissional_id] ?? "" : i.tipo === "Recovery (Bota de Compressão)" ? "Toda a equipe" : ""}
                   </span>
                 </button>
               </li>
