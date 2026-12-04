@@ -8,6 +8,21 @@ import { toast } from "sonner";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  houveAlteracaoEventoFixo,
+  montarAlteracaoAvulsa,
+  precisaPerguntarEscopo,
+  type EscopoEdicaoFixa,
+} from "@/lib/edicaoAgendaFixa";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -123,6 +138,7 @@ export function AddAgendaDialog({ open, onOpenChange, prefill, editEvent, cellDa
   const [visivelPortal, setVisivelPortal] = useState(false);
   const [agendamentoSalvo, setAgendamentoSalvo] = useState<any>(null);
   const [notificando, setNotificando] = useState(false);
+  const [confirmarEscopoOpen, setConfirmarEscopoOpen] = useState(false);
 
   const isEditing = !!editEvent;
   // Modo lote: criação de horários fixos em várias combinações dia × horário
@@ -404,7 +420,7 @@ export function AddAgendaDialog({ open, onOpenChange, prefill, editEvent, cellDa
   }, [alunos, alunoId, selectedAlunoData]);
 
   const mutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (escopoFixo?: EscopoEdicaoFixa) => {
       const base: any = {
         atividade,
         local,
@@ -481,6 +497,43 @@ export function AddAgendaDialog({ open, onOpenChange, prefill, editEvent, cellDa
       if (isEditing) {
         const alunoAnterior = editEvent?.aluno_id ?? null;
 
+        // Alteração avulsa de um horário fixo: cria linha avulsa na data clicada
+        // + exceção no modelo, sem alterar o modelo recorrente.
+        if (editandoFixo && !alunoId && escopoFixo === "avulso" && cellDateStr) {
+          const { linhaAvulsa, excecao } = montarAlteracaoAvulsa({
+            agendaId: editEvent.id,
+            cellDateStr,
+            base: {
+              atividade,
+              local,
+              horario_inicio: horarioInicio,
+              horario_fim: horarioFim,
+              profissional_id: base.profissional_id || editEvent.profissional_id || user?.id || "",
+              consultor_id: base.consultor_id ?? null,
+              protocolo: base.protocolo ?? null,
+              observacoes: base.observacoes ?? null,
+              visivel_portal: visivelPortal,
+            },
+          });
+
+          const { data: avulsoCriado, error: errAvulso } = await supabase
+            .from("agenda_servicos")
+            .insert(linhaAvulsa)
+            .select()
+            .single();
+          if (errAvulso) throw errAvulso;
+
+          const { error: errExcecao } = await supabase
+            .from("agenda_servicos_excecoes")
+            .insert(excecao);
+          if (errExcecao) {
+            await supabase.from("agenda_servicos").delete().eq("id", avulsoCriado.id);
+            throw errExcecao;
+          }
+
+          return { ...avulsoCriado, __alunoAnterior: null };
+        }
+
         // Proteção: remover o aluno de uma reserva exige confirmação explícita.
         // O crédito é devolvido automaticamente pelo banco ao desvincular.
         if (!editandoFixo && alunoAnterior && !payload.aluno_id) {
@@ -541,6 +594,7 @@ export function AddAgendaDialog({ open, onOpenChange, prefill, editEvent, cellDa
     },
     onSuccess: (inserted: any) => {
       queryClient.invalidateQueries({ queryKey: ["agenda_servicos"] });
+      queryClient.invalidateQueries({ queryKey: ["agenda_servicos_excecoes"] });
       queryClient.invalidateQueries({ queryKey: ["student_credits"] });
       queryClient.invalidateQueries({ queryKey: ["creditos-aluno", alunoId] });
       if (inserted?.lote) {
@@ -682,6 +736,60 @@ export function AddAgendaDialog({ open, onOpenChange, prefill, editEvent, cellDa
     !studentCredits.temLinhas ||
     studentCredits.ilimitado ||
     studentCredits.restante > 0;
+
+  const handleSalvarClick = () => {
+    if (isEditing && editEvent) {
+      const profAtual = profissionalId || (atividade === "Avaliação Funcional" ? null : user?.id ?? null);
+      const consultorAtual = ["Treino Experimental", "Avaliação Funcional"].includes(atividade)
+        ? (consultorId || null)
+        : null;
+      const protocoloAtual = atividade === "Avaliação Funcional" ? (protocolo || null) : null;
+      const alterado = houveAlteracaoEventoFixo(
+        {
+          atividade: editEvent.atividade || "",
+          local: editEvent.local || "",
+          tipo: editEvent.tipo || "avulso",
+          dia_semana: editEvent.dia_semana ?? null,
+          data_inicio: editEvent.data_inicio ?? null,
+          horario_inicio: editEvent.horario_inicio || "",
+          horario_fim: editEvent.horario_fim || "",
+          profissional_id: editEvent.profissional_id ?? null,
+          consultor_id: editEvent.consultor_id ?? null,
+          protocolo: editEvent.protocolo ?? null,
+          observacoes: editEvent.observacoes ?? null,
+          visivel_portal: Boolean(editEvent.visivel_portal),
+        },
+        {
+          atividade,
+          local,
+          tipo,
+          dia_semana: tipo === "fixo" ? parseInt(diaSemana, 10) : new Date(dataEspecifica + "T12:00:00").getDay(),
+          data_inicio: tipo === "fixo" ? (dataInicio || null) : null,
+          horario_inicio: horarioInicio,
+          horario_fim: horarioFim,
+          profissional_id: profAtual,
+          consultor_id: consultorAtual,
+          protocolo: protocoloAtual,
+          observacoes: observacoes || null,
+          visivel_portal: visivelPortal,
+        },
+      );
+      if (
+        precisaPerguntarEscopo({
+          editEventTipo: editEvent.tipo,
+          cellDateStr,
+          alterado,
+          vinculandoAluno: Boolean(alunoId),
+        })
+      ) {
+        setConfirmarEscopoOpen(true);
+        return;
+      }
+    }
+    mutation.mutate(undefined);
+  };
+
+  const dataCelulaFormatada = cellDate ? format(cellDate, "dd/MM/yyyy") : "";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -1101,7 +1209,7 @@ export function AddAgendaDialog({ open, onOpenChange, prefill, editEvent, cellDa
             <>
               <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
               <Button
-                onClick={() => mutation.mutate()}
+                onClick={handleSalvarClick}
                 disabled={!canSubmit || mutation.isPending || (!!alunoId && !hasCredits)}
               >
                 {mutation.isPending ? "Salvando..." : isEditing ? "Salvar Alterações" : "Salvar"}
@@ -1110,6 +1218,39 @@ export function AddAgendaDialog({ open, onOpenChange, prefill, editEvent, cellDa
           )}
         </DialogFooter>
       </DialogContent>
+
+      <AlertDialog open={confirmarEscopoOpen} onOpenChange={setConfirmarEscopoOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Esta alteração vale para quais dias?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Este é um horário fixo recorrente. Escolha se a mudança vale somente para {dataCelulaFormatada} ou para toda a recorrência.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-col sm:flex-row gap-2">
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <Button
+              variant="outline"
+              disabled={mutation.isPending}
+              onClick={() => {
+                setConfirmarEscopoOpen(false);
+                mutation.mutate("avulso");
+              }}
+            >
+              Somente em {dataCelulaFormatada} (avulsa)
+            </Button>
+            <Button
+              disabled={mutation.isPending}
+              onClick={() => {
+                setConfirmarEscopoOpen(false);
+                mutation.mutate("recorrente");
+              }}
+            >
+              Toda a recorrência
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }

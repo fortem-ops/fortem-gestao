@@ -1,0 +1,3 @@
+# Agenda de serviços
+
+- Edição de horário fixo (`AddAgendaDialog`) pergunta o escopo quando há alteração sem vínculo de aluno e com data da célula (`precisaPerguntarEscopo` em `src/lib/edicaoAgendaFixa.ts`): **avulsa** cria uma linha `tipo = 'avulso'` na data clicada + exceção em `agenda_servicos_excecoes` (com rollback da linha avulsa se a exceção falhar), sem alterar o modelo; **recorrente** atualiza o modelo semanal. Por quê: evitar que uma mudança pontual replique para todas as semanas seguintes.
