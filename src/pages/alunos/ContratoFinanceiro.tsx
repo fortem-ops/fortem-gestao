@@ -31,6 +31,7 @@ import {
   Undo2,
   ReceiptText,
   Trash2,
+  Pencil,
 } from "lucide-react";
 import {
   Dialog,
@@ -82,6 +83,10 @@ import { rotuloVigenciaNovo } from "@/lib/vigenciaLabels";
 import { PagarCartaoDialog } from "@/components/pagamentos/PagarCartaoDialog";
 import { invalidarPagamentos } from "@/hooks/useCartoesCobranca";
 import { podeCobrarPrimeiroCiclo } from "@/lib/cobrarMensalidade";
+import {
+  podeAbrirEdicaoDadosVenda,
+  podeEditarFormaCobranca,
+} from "@/lib/edicaoCobranca";
 
 
 
@@ -1020,7 +1025,7 @@ function ContratoAtivoCard({ contrato, venda, rotulo, podeCancelar, isAdmin, alu
                   Copiar link de aceite
                 </Button>
               ))}
-            {podeCancelar && cobrancas.some((c) => c.status === "pendente" || c.status === "atrasado") && (
+            {podeAbrirEdicaoDadosVenda(podeCancelar, cobrancas.map((c) => c.status)) && (
               <Button variant="outline" size="sm" onClick={() => setAlterarOpen(true)}>
                 Alterar dados da venda
               </Button>
@@ -1218,7 +1223,20 @@ function ContratoAtivoCard({ contrato, venda, rotulo, podeCancelar, isAdmin, alu
                     )}
                   </TableCell>
                   <TableCell className="text-xs">
-                    {labelFormaPagamento(c.forma_pagamento)}
+                    {podeEditarFormaCobranca(c.status, podeCancelar) ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 gap-1 px-2 text-xs"
+                        onClick={() => setAlterarOpen(true)}
+                        aria-label={`Alterar forma de pagamento da cobrança ${idx + 1}`}
+                      >
+                        {labelFormaPagamento(c.forma_pagamento)}
+                        <Pencil className="h-3 w-3" />
+                      </Button>
+                    ) : (
+                      labelFormaPagamento(c.forma_pagamento)
+                    )}
                   </TableCell>
 
                   <TableCell className="text-xs font-mono text-muted-foreground">

@@ -3,6 +3,7 @@ import {
   cobrancaFoiAlterada,
   montarPayloadEdicaoCobranca,
   opcoesFormaPagamentoCobranca,
+  podeAbrirEdicaoDadosVenda,
   podeEditarFormaCobranca,
   type LinhaEdicaoCobranca,
 } from "@/lib/edicaoCobranca";
@@ -47,6 +48,12 @@ describe("edição da forma de pagamento da cobrança", () => {
     expect(podeEditarFormaCobranca("pendente", true)).toBe(true);
     expect(podeEditarFormaCobranca("atrasado", true)).toBe(true);
     expect(podeEditarFormaCobranca("cancelado", true)).toBe(false);
+  });
+
+  it("abre a edição para contratos só com cobranças pagas quando há permissão", () => {
+    expect(podeAbrirEdicaoDadosVenda(true, ["pago"])).toBe(true);
+    expect(podeAbrirEdicaoDadosVenda(false, ["pago"])).toBe(false);
+    expect(podeAbrirEdicaoDadosVenda(true, ["cancelado"])).toBe(false);
   });
 
   it("oferece as formas de recebimento e preserva a forma contratual ou legada atual", () => {

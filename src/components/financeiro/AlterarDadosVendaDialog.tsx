@@ -24,21 +24,27 @@ import { Loader2, Save } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useUserRoles } from "@/hooks/useUserRoles";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  cobrancaFoiAlterada,
+  montarPayloadEdicaoCobranca,
+  opcoesFormaPagamentoCobranca,
+  podeEditarFormaCobranca,
+  type CobrancaEdicaoDados,
+  type LinhaEdicaoCobranca,
+} from "@/lib/edicaoCobranca";
 
 interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   contratoId: string;
-  cobrancas: any[];
-}
-
-interface LinhaEdicao {
-  id: string;
-  status: string;
-  data_vencimento: string;
-  valor: string;
-  origData: string;
-  origValor: string;
+  cobrancas: CobrancaEdicaoDados[];
 }
 
 const statusBadgeClass = (status: string) =>
@@ -66,12 +72,12 @@ const emAberto = (status: string) => status === "pendente" || status === "atrasa
 export function AlterarDadosVendaDialog({ open, onOpenChange, contratoId, cobrancas }: Props) {
   const qc = useQueryClient();
   const { toast } = useToast();
-  const [linhas, setLinhas] = useState<LinhaEdicao[]>([]);
+  const [linhas, setLinhas] = useState<LinhaEdicaoCobranca[]>([]);
   const [saving, setSaving] = useState(false);
   const [motivo, setMotivo] = useState("");
   const { data: roles } = useUserRoles();
   const editavel = (status: string) => emAberto(status) || (status === "pago" && !!roles?.isCoordAdmin);
-  const mudou = (l: LinhaEdicao) => l.data_vencimento !== l.origData || Number(l.valor) !== Number(l.origValor);
+  const mudou = cobrancaFoiAlterada;
 
   useEffect(() => {
     if (!open) return;
@@ -82,13 +88,15 @@ export function AlterarDadosVendaDialog({ open, onOpenChange, contratoId, cobran
         status: c.status,
         data_vencimento: c.data_vencimento ?? "",
         valor: c.valor != null ? Number(c.valor).toFixed(2) : "",
+        forma_pagamento: c.forma_pagamento ?? "pendente",
         origData: c.data_vencimento ?? "",
         origValor: c.valor != null ? Number(c.valor).toFixed(2) : "",
+        origForma: c.forma_pagamento ?? "pendente",
       })),
     );
   }, [open, cobrancas]);
 
-  const erroLinha = (l: LinhaEdicao): string | null => {
+  const erroLinha = (l: LinhaEdicaoCobranca): string | null => {
     if (!editavel(l.status)) return null;
     if (!l.data_vencimento) return "Informe o vencimento.";
     if (l.valor.trim() === "") return "Informe o valor.";
@@ -102,7 +110,7 @@ export function AlterarDadosVendaDialog({ open, onOpenChange, contratoId, cobran
   const faltaMotivo = pagasAlteradas.length > 0 && motivo.trim().length < 3;
   const temErro = linhas.some((l) => erroLinha(l) !== null);
 
-  const update = (id: string, patch: Partial<LinhaEdicao>) =>
+  const update = (id: string, patch: Partial<LinhaEdicaoCobranca>) =>
     setLinhas((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l)));
 
   const handleSalvar = async () => {
@@ -119,26 +127,24 @@ export function AlterarDadosVendaDialog({ open, onOpenChange, contratoId, cobran
     try {
       const hoje = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
       for (const l of alteradas) {
-        if (l.status === "pago") {
-          const { error } = await supabase
-            .from("cobrancas")
-            .update({ data_vencimento: l.data_vencimento, valor: Number(l.valor) } as any)
-            .eq("id", l.id);
-          if (error) throw error;
-          continue;
-        }
-        const novoStatus = l.data_vencimento >= hoje ? "pendente" : "atrasado";
+        const novoStatus = l.status === "pago"
+          ? undefined
+          : l.data_vencimento >= hoje ? "pendente" : "atrasado";
         const { error } = await supabase
           .from("cobrancas")
-          .update({ data_vencimento: l.data_vencimento, valor: Number(l.valor), status: novoStatus } as any)
+          .update(montarPayloadEdicaoCobranca(l, novoStatus))
           .eq("id", l.id);
         if (error) throw error;
         if (novoStatus === "pendente") {
-          await (supabase as any).from("inadimplencias").delete().eq("cobranca_id", l.id);
+          const { error: erroInadimplencia } = await supabase
+            .from("inadimplencias")
+            .delete()
+            .eq("cobranca_id", l.id);
+          if (erroInadimplencia) throw erroInadimplencia;
         }
       }
       if (pagasAlteradas.length) {
-        const { error } = await (supabase as any).rpc("fn_registrar_motivo_edicao_cobranca", {
+        const { error } = await supabase.rpc("fn_registrar_motivo_edicao_cobranca", {
           p_cobranca_ids: pagasAlteradas.map((l) => l.id),
           p_motivo: motivo.trim(),
         });
@@ -148,8 +154,12 @@ export function AlterarDadosVendaDialog({ open, onOpenChange, contratoId, cobran
       qc.invalidateQueries({ queryKey: ["inadimplentes"] });
       toast({ title: "Dados da venda atualizados" });
       onOpenChange(false);
-    } catch (e: any) {
-      toast({ title: "Erro ao salvar", description: e.message, variant: "destructive" });
+    } catch (e: unknown) {
+      toast({
+        title: "Erro ao salvar",
+        description: e instanceof Error ? e.message : "Tente novamente.",
+        variant: "destructive",
+      });
     } finally {
       setSaving(false);
     }
@@ -157,11 +167,11 @@ export function AlterarDadosVendaDialog({ open, onOpenChange, contratoId, cobran
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-4xl">
         <DialogHeader>
           <DialogTitle>Alterar dados da venda</DialogTitle>
           <DialogDescription>
-            Edite vencimento e valor das cobranças deste contrato.
+            Edite vencimento, valor e forma de pagamento das cobranças deste contrato.
           </DialogDescription>
         </DialogHeader>
 
@@ -172,6 +182,7 @@ export function AlterarDadosVendaDialog({ open, onOpenChange, contratoId, cobran
                 <TableHead className="w-8 text-center">#</TableHead>
                 <TableHead>Vencimento</TableHead>
                 <TableHead>Valor</TableHead>
+                <TableHead>Forma de pagamento</TableHead>
                 <TableHead>Status</TableHead>
               </TableRow>
             </TableHeader>
@@ -204,6 +215,27 @@ export function AlterarDadosVendaDialog({ open, onOpenChange, contratoId, cobran
                         onChange={(e) => update(l.id, { valor: e.target.value })}
                       />
                       {erro && <p className="text-xs text-destructive mt-1">{erro}</p>}
+                    </TableCell>
+                    <TableCell>
+                      <Select
+                        value={l.forma_pagamento}
+                        onValueChange={(formaPagamento) => update(l.id, { forma_pagamento: formaPagamento })}
+                        disabled={!podeEditarFormaCobranca(l.status, !!roles?.isCoordAdmin)}
+                      >
+                        <SelectTrigger
+                          className="h-8 min-w-48"
+                          aria-label={`Forma de pagamento da cobrança ${idx + 1}`}
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {opcoesFormaPagamentoCobranca(l.forma_pagamento).map((forma) => (
+                            <SelectItem key={forma.value} value={forma.value}>
+                              {forma.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </TableCell>
                     <TableCell>
                       <Badge className={statusBadgeClass(l.status)}>{statusLabel(l.status)}</Badge>
