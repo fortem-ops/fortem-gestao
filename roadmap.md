@@ -51,3 +51,4 @@
 - [x] Calendário da Equipe — Fase 1 entregue (/calendario-equipe, função fn_calendario_equipe); aguarda Publish. Fases 2–4 seguem pendentes.
 - [ ] Calendário da Equipe — Fase 2: eventos internos (tipos, eventos, recorrência, notas, combinados→tarefa, conflitos) — em execução (04/12/2026)
 - [x] Calendário da Equipe — Fase 2 entregue (eventos, tipos, recorrência, notas, combinados→tarefa, conflitos); aguarda Publish. Fases 3 (push/07:30) e 4 (ICS) pendentes.
+- [x] Calendário da Equipe — Fase 3 entregue (push de eventos e lembrete das 07:30 seg–sex); aguarda Publish. Fase 4 (ICS) pendente.

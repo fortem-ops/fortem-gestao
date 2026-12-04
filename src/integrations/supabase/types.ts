@@ -4455,6 +4455,46 @@ export type Database = {
           },
         ]
       }
+      equipe_evento_avisos: {
+        Row: {
+          acao: string
+          autor: string | null
+          created_at: string
+          destinos: NonNullable<Json>
+          enviado_em: string | null
+          erro: string | null
+          evento_id: string | null
+          id: string
+          serie_id: string | null
+          urgente: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          acao: string
+          autor?: string | null
+          created_at?: string
+          destinos?: NonNullable<Json>
+          enviado_em?: string | null
+          erro?: string | null
+          evento_id?: string | null
+          id?: string
+          serie_id?: string | null
+          urgente?: boolean
+        }
+        Update: {
+          acao?: string
+          autor?: string | null
+          created_at?: string
+          destinos?: NonNullable<Json>
+          enviado_em?: string | null
+          erro?: string | null
+          evento_id?: string | null
+          id?: string
+          serie_id?: string | null
+          urgente?: boolean
+        }
+        Relationships: []
+      }
       equipe_evento_combinados: {
         Row: {
           created_at: string
@@ -15547,7 +15587,75 @@ export type Database = {
         }
         Returns: undefined
       }
+      fn_eq_avisar: {
+        Args: {
+          p_acao: string
+          p_ate: string
+          p_avisar: boolean
+          p_cancelados: string[]
+          p_criados: string[]
+          p_evento: string
+          p_fim: string
+          p_ini: string
+          p_ini_antes: string
+          p_local: string
+          p_regra: string
+          p_remarcados: string[]
+          p_removidos: string[]
+          p_tipo_id: string
+          p_titulo: string
+        }
+        Returns: string
+      }
+      fn_eq_aviso_texto: {
+        Args: {
+          p_ate: string
+          p_fim: string
+          p_ini: string
+          p_ini_antes: string
+          p_nome_tipo: string
+          p_regra: string
+          p_tipo: string
+        }
+        Returns: string
+      }
+      fn_eq_aviso_urgente: {
+        Args: {
+          p_agora: string
+          p_fim: string
+          p_ini: string
+          p_ini_antes: string
+        }
+        Returns: boolean
+      }
+      fn_eq_evento_criar_interno: {
+        Args: {
+          p_ate: string
+          p_avisar_push: boolean
+          p_fim: string
+          p_incluir_lembrete: boolean
+          p_inicio: string
+          p_local: string
+          p_participantes: string[]
+          p_pauta: string
+          p_repetir: string
+          p_tipo_id: string
+          p_titulo: string
+        }
+        Returns: string
+      }
       fn_eq_exigir_gestor: { Args: Record<PropertyKey, never>; Returns: string }
+      fn_eq_fmt_dia: { Args: { p: string }; Returns: string }
+      fn_eq_fmt_hora: { Args: { p: string }; Returns: string }
+      fn_eq_fmt_serie: {
+        Args: {
+          p_a_partir: boolean
+          p_ate: string
+          p_ini: string
+          p_regra: string
+        }
+        Returns: string
+      }
       fn_eq_gestor: { Args: { p_uid: string }; Returns: boolean }
       fn_eq_notas_abertas: { Args: { p_evento: string }; Returns: boolean }
       fn_eq_ocorrencias: {
@@ -15655,6 +15763,10 @@ export type Database = {
       fn_equipe_garantir_cadastro: {
         Args: { p_user_id: string }
         Returns: string
+      }
+      fn_equipe_lembrete_dia: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       fn_equipe_pessoas_ativas: {
         Args: Record<PropertyKey, never>

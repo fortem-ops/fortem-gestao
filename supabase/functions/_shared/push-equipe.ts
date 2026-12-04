@@ -17,6 +17,9 @@ export const GATILHOS_EQUIPE: Readonly<Record<string, { urgente: boolean }>> = {
   notificacao_nova_urgente: { urgente: true },
   notificacao_resposta: { urgente: false },
   notificacao_resposta_urgente: { urgente: true },
+  calendario_evento: { urgente: false },
+  calendario_evento_urgente: { urgente: true },
+  calendario_lembrete: { urgente: false },
 };
 
 export function gatilhoPermitido(gatilho: string): boolean {
