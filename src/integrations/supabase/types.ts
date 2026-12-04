@@ -285,6 +285,7 @@ export type Database = {
           created_at: string
           credito_origem: string | null
           data_especifica: string | null
+          data_inicio: string | null
           dia_semana: number
           horario_fim: string
           horario_inicio: string
@@ -305,6 +306,7 @@ export type Database = {
           created_at?: string
           credito_origem?: string | null
           data_especifica?: string | null
+          data_inicio?: string | null
           dia_semana: number
           horario_fim: string
           horario_inicio: string
@@ -324,6 +326,7 @@ export type Database = {
           created_at?: string
           credito_origem?: string | null
           data_especifica?: string | null
+          data_inicio?: string | null
           dia_semana?: number
           horario_fim?: string
           horario_inicio?: string

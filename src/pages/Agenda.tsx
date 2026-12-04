@@ -11,6 +11,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { AddAgendaDialog } from "@/components/agenda/AddAgendaDialog";
+import { fixoValeNaData } from "@/lib/agendaFixo";
 import { format, startOfWeek, addDays, isSameDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
@@ -114,7 +115,7 @@ export default function Agenda() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("agenda_servicos")
-        .select("id, dia_semana, data_especifica, tipo, horario_inicio, horario_fim, atividade, local, observacoes, profissional_id, consultor_id, aluno_id, visivel_portal")
+        .select("id, dia_semana, data_especifica, data_inicio, tipo, horario_inicio, horario_fim, atividade, local, observacoes, profissional_id, consultor_id, aluno_id, visivel_portal")
         .order("horario_inicio");
       if (error) throw error;
 
@@ -248,6 +249,7 @@ export default function Agenda() {
       (a: any) =>
         a.tipo === "fixo" &&
         a.dia_semana === diaSemana &&
+        fixoValeNaData(a, ev.data_especifica) &&
         a.horario_inicio === ev.horario_inicio &&
         a.atividade === ev.atividade &&
         a.local === ev.local,
@@ -345,6 +347,7 @@ export default function Agenda() {
 
       if (a.tipo === "fixo") {
         if (a.dia_semana !== diaSemana) return false;
+        if (!fixoValeNaData(a, dateStr)) return false;
         const key = `${a.id}|${dateStr}`;
         if (excecoesSet.has(key)) return false;
         // Vaga-modelo já reservada por um aluno neste dia/hora/profissional

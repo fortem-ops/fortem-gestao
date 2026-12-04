@@ -32,7 +32,7 @@ export default defineTool({
     const supabase = supabaseForUser(ctx);
     const { data, error } = await supabase
       .from("agenda_servicos")
-      .select("id, atividade, local, horario_inicio, horario_fim, tipo, dia_semana, data_especifica, aluno_id, profissional_id")
+      .select("id, atividade, local, horario_inicio, horario_fim, tipo, dia_semana, data_especifica, data_inicio, aluno_id, profissional_id")
       .or(
         `and(tipo.eq.recorrente,dia_semana.eq.${diaSemana}),and(tipo.eq.pontual,data_especifica.eq.${target})`,
       )
@@ -40,14 +40,18 @@ export default defineTool({
 
     if (error) return { content: [{ type: "text", text: error.message }], isError: true };
 
+    const itens = (data ?? []).filter(
+      (item) => item.tipo !== "fixo" || !item.data_inicio || target >= item.data_inicio,
+    );
+
     return {
       content: [
         {
           type: "text",
-          text: `Agenda de ${target} (${data?.length ?? 0} itens):\n${JSON.stringify(data ?? [], null, 2)}`,
+          text: `Agenda de ${target} (${itens.length} itens):\n${JSON.stringify(itens, null, 2)}`,
         },
       ],
-      structuredContent: { data: target, itens: data ?? [] },
+      structuredContent: { data: target, itens },
     };
   },
 });

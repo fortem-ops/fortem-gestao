@@ -25,8 +25,9 @@ import { lerReservaPendente, limparReservaPendente, salvarReservaPendente } from
 import { useStudentPortal } from "@/contexts/StudentPortalContext";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { fixoValeNaData } from "@/lib/agendaFixo";
 
-type ServicoHorario = Pick<Tables<"agenda_servicos">, "id" | "atividade" | "horario_inicio" | "horario_fim" | "dia_semana" | "local" | "profissional_id" | "data_especifica" | "tipo">;
+type ServicoHorario = Pick<Tables<"agenda_servicos">, "id" | "atividade" | "horario_inicio" | "horario_fim" | "dia_semana" | "local" | "profissional_id" | "data_especifica" | "data_inicio" | "tipo">;
 type ChipServico = { h: ServicoHorario; estado: "meu" | "ocupado" | "livre"; meuId: string | null };
 type RetornoAgenda = { ok?: boolean; erro?: string; detalhe?: unknown; mensagem?: string; creditos_restantes?: number | null; livre?: boolean; credito_estornado?: boolean; token?: string; cancelados?: number };
 function lerRetornoAgenda(value: unknown): RetornoAgenda {
@@ -453,7 +454,7 @@ export default function PortalAgenda() {
     queryFn: async () => {
       const { data } = await supabase
         .from("agenda_servicos")
-        .select("id, atividade, horario_inicio, horario_fim, dia_semana, local, profissional_id, data_especifica, tipo")
+        .select("id, atividade, horario_inicio, horario_fim, dia_semana, local, profissional_id, data_especifica, data_inicio, tipo")
         .eq("atividade", (servicoSelecionado ?? ""))
         .eq("visivel_portal", true)
         .is("aluno_id", null)
@@ -524,7 +525,7 @@ export default function PortalAgenda() {
       const key = format(d, "yyyy-MM-dd");
       const doDia = horariosServico.filter((h) => {
         if (h.data_especifica) return h.data_especifica === key;
-        return h.dia_semana === d.getDay();
+        return h.dia_semana === d.getDay() && fixoValeNaData(h, key);
       });
       // Estado de cada horário: do próprio aluno, ocupado por outro (mesmo profissional, data e horário) ou livre.
       const chips = doDia

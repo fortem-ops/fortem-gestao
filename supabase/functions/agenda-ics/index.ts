@@ -149,7 +149,7 @@ Deno.serve(async (req) => {
     // ---- agenda_servicos ----
     const { data: servicos } = await supabase
       .from("agenda_servicos")
-      .select("id,atividade,local,dia_semana,horario_inicio,horario_fim,data_especifica")
+      .select("id,atividade,local,dia_semana,horario_inicio,horario_fim,data_especifica,data_inicio")
       .eq("aluno_id", alunoId);
 
     // Fetch exceptions for the recurring ones
@@ -191,7 +191,10 @@ Deno.serve(async (req) => {
       // Recurring weekly. Find next occurrence of dia_semana >= today (bounded).
       const dia = Number(s.dia_semana);
       if (!Number.isInteger(dia) || dia < 0 || dia > 6) continue;
-      const start = new Date(past);
+      const baseStart = s.data_inicio
+        ? new Date(`${s.data_inicio}T12:00:00`)
+        : new Date(past);
+      const start = baseStart > past ? baseStart : new Date(past);
       // advance to first matching weekday
       while (start.getDay() !== dia) start.setDate(start.getDate() + 1);
       const firstDate = dateFmt(start);

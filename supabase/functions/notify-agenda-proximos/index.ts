@@ -100,7 +100,7 @@ Deno.serve(async (req) => {
   // Busca agenda do dia
   const { data: itens, error } = await sb
     .from("agenda_servicos")
-    .select("id, atividade, local, horario_inicio, profissional_id, consultor_id, aluno_id, tipo, data_especifica, dia_semana")
+    .select("id, atividade, local, horario_inicio, profissional_id, consultor_id, aluno_id, tipo, data_especifica, data_inicio, dia_semana")
     .or(`and(tipo.eq.unico,data_especifica.eq.${todayLocal}),and(tipo.eq.fixo,dia_semana.eq.${diaSemana})`);
   if (error) {
     console.error("agenda query error", error);
@@ -116,6 +116,7 @@ Deno.serve(async (req) => {
 
   const candidatos = (itens || []).filter((i: any) => {
     if (canceladoIds.has(i.id)) return false;
+    if (i.tipo === "fixo" && i.data_inicio && todayLocal < i.data_inicio) return false;
     const a = (i.atividade || "").toLowerCase();
     if (!(a.includes("avalia") || a.includes("experimental"))) return false;
     const [h, m] = String(i.horario_inicio).split(":").map(Number);

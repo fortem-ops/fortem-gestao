@@ -3,12 +3,15 @@
 // excluindo os já reservados (profissional + data + início), os do passado
 // e os horários fixos com exceção marcada naquela data.
 
+import { fixoValeNaData } from "@/lib/agendaFixo";
+
 export type HorarioGrade = {
   id: string;
   horario_inicio: string;
   horario_fim: string;
   dia_semana: number | null;
   data_especifica: string | null;
+  data_inicio?: string | null;
   profissional_id: string | null;
   local?: string | null;
 };
@@ -36,7 +39,11 @@ export function horariosLivresNoDia(
   );
   const excluidos = new Set(excecoes.filter((e) => e.data_excecao === key).map((e) => e.agenda_id));
   return grade
-    .filter((h) => (h.data_especifica ? h.data_especifica === key : h.dia_semana === dia.getDay()))
+    .filter((h) =>
+      h.data_especifica
+        ? h.data_especifica === key
+        : h.dia_semana === dia.getDay() && fixoValeNaData({ tipo: "fixo", data_inicio: h.data_inicio }, key),
+    )
     .filter((h) => {
       const [hh, mm] = String(h.horario_inicio).split(":").map(Number);
       const dt = new Date(dia);

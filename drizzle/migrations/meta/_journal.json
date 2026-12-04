@@ -2360,6 +2360,20 @@
       "when": 1796301257529,
       "tag": "0336_portal_vinculo_automatico_auth_users",
       "breakpoints": true
+    },
+    {
+      "idx": 337,
+      "version": "7",
+      "when": 1796381470372,
+      "tag": "0337_agenda_servicos_data_inicio",
+      "breakpoints": true
+    },
+    {
+      "idx": 338,
+      "version": "7",
+      "when": 1796381500869,
+      "tag": "0338_fn_agendar_servico_data_inicio",
+      "breakpoints": true
     }
   ]
 }

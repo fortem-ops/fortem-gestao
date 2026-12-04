@@ -110,6 +110,7 @@ export function AddAgendaDialog({ open, onOpenChange, prefill, editEvent, cellDa
   const [horarios, setHorarios] = useState<string[]>([]);
   const [novoHorario, setNovoHorario] = useState("16:30");
   const [dataEspecifica, setDataEspecifica] = useState("");
+  const [dataInicio, setDataInicio] = useState(() => format(new Date(), "yyyy-MM-dd"));
   const [horarioInicio, setHorarioInicio] = useState("08:00");
   const [horarioFim, setHorarioFim] = useState("09:00");
   const [profissionalId, setProfissionalId] = useState("");
@@ -159,6 +160,7 @@ export function AddAgendaDialog({ open, onOpenChange, prefill, editEvent, cellDa
       setTipo(editEvent.tipo || "avulso");
       setDiaSemana(String(editEvent.dia_semana ?? ""));
       setDataEspecifica(editEvent.data_especifica || "");
+      setDataInicio(editEvent.data_inicio || "");
       setHorarioInicio(editEvent.horario_inicio?.slice(0, 5) || "08:00");
       setHorarioFim(editEvent.horario_fim?.slice(0, 5) || "09:00");
       setProfissionalId(editEvent.profissional_id || "");
@@ -180,6 +182,7 @@ export function AddAgendaDialog({ open, onOpenChange, prefill, editEvent, cellDa
       setHorarioFim(fmt(endMin));
       setDiaSemana(String(prefill.date.getDay()));
       setDataEspecifica(format(prefill.date, "yyyy-MM-dd"));
+      setDataInicio(format(prefill.date, "yyyy-MM-dd"));
       if (prefill.atividade) setAtividade(prefill.atividade);
       if (prefill.local) setLocal(prefill.local);
       if (prefill.alunoId) setAlunoId(prefill.alunoId);
@@ -440,6 +443,7 @@ export function AddAgendaDialog({ open, onOpenChange, prefill, editEvent, cellDa
         const payloads = novos.map((c) => ({
           ...base,
           dia_semana: c.dia,
+          data_inicio: dataInicio || null,
           horario_inicio: c.hora,
           horario_fim: somaUmaHora(c.hora),
           // Horário fixo é somente a vaga na grade — nunca leva aluno vinculado.
@@ -466,6 +470,7 @@ export function AddAgendaDialog({ open, onOpenChange, prefill, editEvent, cellDa
         horario_inicio: horarioInicio,
         horario_fim: horarioFim,
         dia_semana: tipo === "fixo" ? parseInt(diaSemana) : new Date(dataEspecifica + "T12:00:00").getDay(),
+        data_inicio: tipo === "fixo" ? (dataInicio || null) : null,
         aluno_id: semAluno ? null : (alunoId || null),
         credito_origem: (!semAluno && alunoId && ATIVIDADES_COM_CREDITO.has(atividade) && creditoOrigem) ? creditoOrigem : null,
       };
@@ -617,6 +622,7 @@ export function AddAgendaDialog({ open, onOpenChange, prefill, editEvent, cellDa
     setHorarios([]);
     setNovoHorario("16:30");
     setDataEspecifica("");
+    setDataInicio(format(new Date(), "yyyy-MM-dd"));
     setHorarioInicio("08:00");
     setHorarioFim("09:00");
     setProfissionalId("");
@@ -731,6 +737,19 @@ export function AddAgendaDialog({ open, onOpenChange, prefill, editEvent, cellDa
           {modoLote ? (
             <>
               <div className="space-y-2">
+                <Label htmlFor="agenda-data-inicio">Início em</Label>
+                <Input
+                  id="agenda-data-inicio"
+                  type="date"
+                  value={dataInicio}
+                  onChange={(e) => setDataInicio(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  O horário aparecerá na grade a partir desta data.
+                </p>
+              </div>
+
+              <div className="space-y-2">
                 <Label>Dias da Semana</Label>
                 <div className="flex flex-wrap gap-2">
                   {DIAS_SEMANA.map((d) => {
@@ -792,16 +811,27 @@ export function AddAgendaDialog({ open, onOpenChange, prefill, editEvent, cellDa
           ) : (
             <>
               {tipo === "fixo" ? (
-                <div className="space-y-2">
-                  <Label>Dia da Semana</Label>
-                  <Select value={diaSemana} onValueChange={setDiaSemana}>
-                    <SelectTrigger><SelectValue placeholder="Selecione o dia" /></SelectTrigger>
-                    <SelectContent>
-                      {DIAS_SEMANA.map((d) => (
-                        <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label>Dia da Semana</Label>
+                    <Select value={diaSemana} onValueChange={setDiaSemana}>
+                      <SelectTrigger><SelectValue placeholder="Selecione o dia" /></SelectTrigger>
+                      <SelectContent>
+                        {DIAS_SEMANA.map((d) => (
+                          <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="agenda-data-inicio">Início em</Label>
+                    <Input
+                      id="agenda-data-inicio"
+                      type="date"
+                      value={dataInicio}
+                      onChange={(e) => setDataInicio(e.target.value)}
+                    />
+                  </div>
                 </div>
               ) : (
                 <div className="space-y-2">

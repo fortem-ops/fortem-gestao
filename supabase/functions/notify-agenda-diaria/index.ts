@@ -103,23 +103,28 @@ Deno.serve(async (req) => {
     // Buscar agendamentos: fixos do dia da semana + avulsos de hoje
     const { data: agendas } = await admin
       .from("agenda_servicos")
-      .select("id, atividade, local, observacoes, profissional_id, aluno_id, dia_semana, data_especifica, horario_inicio, horario_fim, tipo")
+      .select("id, atividade, local, observacoes, profissional_id, aluno_id, dia_semana, data_especifica, data_inicio, horario_inicio, horario_fim, tipo")
       .or(`and(tipo.eq.fixo,dia_semana.eq.${diaSemana}),and(tipo.eq.avulso,data_especifica.eq.${hojeStr})`);
 
-    if (!agendas?.length) {
+    const agendasVigentes = (agendas || []).filter(
+      (a: { tipo?: string | null; data_inicio?: string | null }) =>
+        a.tipo !== "fixo" || !a.data_inicio || hojeStr >= a.data_inicio,
+    );
+
+    if (!agendasVigentes.length) {
       return new Response(JSON.stringify({ success: true, sent: 0, motivo: "sem agendamentos" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     // Agrupar por profissional
     const byProf = new Map<string, any[]>();
-    for (const a of agendas) {
+    for (const a of agendasVigentes) {
       if (!a.profissional_id) continue;
       if (!byProf.has(a.profissional_id)) byProf.set(a.profissional_id, []);
       byProf.get(a.profissional_id)!.push(a);
     }
 
     // Resolver nomes de alunos
-    const alunoIds = Array.from(new Set(agendas.filter((a: any) => a.aluno_id).map((a: any) => a.aluno_id)));
+    const alunoIds = Array.from(new Set(agendasVigentes.filter((a: any) => a.aluno_id).map((a: any) => a.aluno_id)));
     const alunoMap = new Map<string, string>();
     if (alunoIds.length) {
       const { data: alunos } = await admin.from("alunos").select("id, nome").in("id", alunoIds);

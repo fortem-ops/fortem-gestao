@@ -67,7 +67,7 @@ export function AgendarServicoDialog({ alunoId, open, onOpenChange }: { alunoId:
     enabled: open && !!servico,
     queryFn: async () => {
       const { data } = await supabase.from("agenda_servicos")
-        .select("id, horario_inicio, horario_fim, dia_semana, data_especifica, profissional_id, local")
+        .select("id, horario_inicio, horario_fim, dia_semana, data_especifica, data_inicio, profissional_id, local")
         .eq("atividade", servico).is("aluno_id", null);
       return (data || []) as HorarioGrade[];
     },

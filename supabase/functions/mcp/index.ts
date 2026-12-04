@@ -100,19 +100,22 @@ var agenda_do_dia_default = defineTool3({
     const target = dataArg ?? (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
     const diaSemana = (/* @__PURE__ */ new Date(target + "T12:00:00")).getDay();
     const supabase = supabaseForUser3(ctx);
-    const { data, error } = await supabase.from("agenda_servicos").select("id, atividade, local, horario_inicio, horario_fim, tipo, dia_semana, data_especifica, aluno_id, profissional_id").or(
+    const { data, error } = await supabase.from("agenda_servicos").select("id, atividade, local, horario_inicio, horario_fim, tipo, dia_semana, data_especifica, data_inicio, aluno_id, profissional_id").or(
       `and(tipo.eq.recorrente,dia_semana.eq.${diaSemana}),and(tipo.eq.pontual,data_especifica.eq.${target})`
     ).order("horario_inicio", { ascending: true });
     if (error) return { content: [{ type: "text", text: error.message }], isError: true };
+    const itens = (data ?? []).filter(
+      (item) => item.tipo !== "fixo" || !item.data_inicio || target >= item.data_inicio
+    );
     return {
       content: [
         {
           type: "text",
-          text: `Agenda de ${target} (${data?.length ?? 0} itens):
-${JSON.stringify(data ?? [], null, 2)}`
+          text: `Agenda de ${target} (${itens.length} itens):
+${JSON.stringify(itens, null, 2)}`
         }
       ],
-      structuredContent: { data: target, itens: data ?? [] }
+      structuredContent: { data: target, itens }
     };
   }
 });
