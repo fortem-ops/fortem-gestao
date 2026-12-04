@@ -14486,6 +14486,24 @@ export type Database = {
         Args: { p_contrato_id: string; p_data_cancelamento?: string }
         Returns: Json
       }
+      fn_calendario_equipe: {
+        Args: { p_fim: string; p_incluir_grade?: boolean; p_inicio: string }
+        Returns: {
+          aluno_nome: string
+          consultor_id: string
+          cor: string
+          fim: string
+          grade: boolean
+          id: string
+          inicio: string
+          meu: boolean
+          origem: string
+          participantes: string[]
+          profissional_id: string
+          tipo: string
+          titulo: string
+        }[]
+      }
       fn_calendario_registrar_acesso: {
         Args: { p_token: string }
         Returns: undefined

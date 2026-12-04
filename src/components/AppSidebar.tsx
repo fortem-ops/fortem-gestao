@@ -10,7 +10,7 @@ import fortemIcon from "@/assets/fortem-icon.png";
 import fortemWordmark from "@/assets/fortem-wordmark.png";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { Send, Image as ImageIcon } from "lucide-react";
+import { Send, Image as ImageIcon, CalendarRange } from "lucide-react";
 import { useUserRoles } from "@/hooks/useUserRoles";
 import {
   Sidebar,
@@ -37,6 +37,7 @@ const principalItems = [
 /* ─── Agendas ─── */
 const agendasItems = [
   { title: "Agenda de Serviços", url: "/agenda", icon: CalendarDays },
+  { title: "Calendário da Equipe", url: "/calendario-equipe", icon: CalendarRange },
   { title: "Agenda de Treinos", url: "/agenda-treinos", icon: Dumbbell },
   { title: "Presenças", url: "/presencas", icon: CheckSquare },
 ];

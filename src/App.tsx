@@ -40,6 +40,7 @@ const AdminPushEquipe = lazyWithReload(() => import("./pages/AdminPushEquipe"));
 const SugestoesMelhorias = lazyWithReload(() => import("./pages/SugestoesMelhorias"));
 
 const Agenda = lazyWithReload(() => import("./pages/Agenda"));
+const CalendarioEquipe = lazyWithReload(() => import("./pages/CalendarioEquipe"));
 const AgendaTreinos = lazyWithReload(() => import("./pages/AgendaTreinos"));
 const KnowledgeBase = lazyWithReload(() => import("./pages/KnowledgeBase"));
 const Presencas = lazyWithReload(() => import("./pages/Presencas"));
@@ -543,6 +544,14 @@ const App = () => (
                 element={
                   <Suspense fallback={<RouteFallback />}>
                     <Agenda />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/calendario-equipe"
+                element={
+                  <Suspense fallback={<RouteFallback />}>
+                    <CalendarioEquipe />
                   </Suspense>
                 }
               />

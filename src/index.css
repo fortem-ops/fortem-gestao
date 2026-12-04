@@ -793,3 +793,20 @@
 .planos-landing .animate-pulse-soft {
   animation: planos-pulse-soft 2s ease-in-out infinite;
 }
+
+/* Calendário da Equipe: blocos com fundo claro do tom e texto escuro do mesmo tom (AA) */
+@layer components {
+  .bloco-calendario {
+    @apply overflow-hidden rounded-md border-l-4 px-1.5 py-0.5 text-[11px] leading-tight transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+    background-color: var(--bloco-bg);
+    color: var(--bloco-fg);
+    border-left-color: var(--bloco-cor);
+  }
+  .dark .bloco-calendario {
+    background-color: var(--bloco-bg-escuro);
+    color: var(--bloco-fg-escuro);
+  }
+  .bloco-calendario-grade {
+    @apply border-dashed opacity-80;
+  }
+}

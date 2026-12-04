@@ -47,3 +47,5 @@
 - [x] Portal do aluno (bugs 1, 2 e 3): filtro de professores só com equipe + responsáveis atuais, contas sem papel separadas em "Contas sem vínculo" com ação link-aluno, gatilho de vínculo automático em auth.users e Daiane vinculada; aguarda Publish.
 - [x] Conciliação bancária e Pix programado: credencial gerenciada do agendador restaurada (jobs 49–51), casamento por nome+valor em `conciliar-extrato-diario`, pausa e erro claro `PIXP97` em `enviar-pagamentos-pix`; aguarda recuperação do atraso sob aprovação.
 - [x] Agenda de serviços: ao editar horário fixo, perguntar se a alteração é avulsa (só naquele dia, via linha avulsa + exceção) ou recorrente; aguarda Publish.
+- [ ] Calendário da Equipe — Fase 1 (visão somente leitura + filtros, Recovery sem dono). Fases 2 (eventos/reuniões), 3 (push) e 4 (ICS) pendentes.
+- [x] Calendário da Equipe — Fase 1 entregue (/calendario-equipe, função fn_calendario_equipe); aguarda Publish. Fases 2–4 seguem pendentes.
