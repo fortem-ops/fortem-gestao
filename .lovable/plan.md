@@ -1,133 +1,71 @@
-# Calendário da Equipe — Fase 1 (somente leitura + filtros)
+# Calendário da Equipe — Fase 2 (eventos internos: reuniões, conversas, notas, combinados)
 
-## O que foi conferido no banco e no código (hoje)
-- `agenda_servicos`: `atividade, tipo ('fixo'|'avulso'), dia_semana, horario_inicio/fim (time), data_especifica (date), data_inicio (date), profissional_id, consultor_id, aluno_id, local, observacoes`.
-- Contagem atual: avulsos com aluno — Treino Experimental 92 (58 com consultor), Avaliação Funcional 46 (31 com consultor), Nutrição 29, Reabilitação 96, Recovery 4. Fixos (grade): Nutrição 20, Reabilitação 21, Recovery 37.
-- Existem 12 avulsos **sem aluno** (1 AF, 1 Nutrição, 9 Reabilitação): são as substituições criadas pela edição "avulsa" (linha avulsa + exceção). Não entram como agendamento; entram como grade daquele dia (ver abaixo).
-- `agenda_servicos_excecoes (agenda_id, data_excecao)` cancela um fixo numa data.
-- `is_staff(uuid)` já existe (papéis de equipe + perfil ativo); `is_admin` existe. `AddAgendaDialog` recebe `editEvent` (hoje `any`) e é aberto em `src/pages/Agenda.tsx:648`.
-- Menu: `src/components/AppSidebar.tsx`; não há um grupo literalmente chamado "Equipe" — ver Decisões.
-- Última migração: `0338`; a nova será `0339`.
+Somente Fase 2. Push imediato e lembrete das 07:30 (Fase 3) e ICS (Fase 4) ficam fora; os campos `avisar_push` e `incluir_lembrete` só são gravados.
 
-## Migração 0339_fn_calendario_equipe.sql
-```sql
-CREATE INDEX IF NOT EXISTS idx_agenda_servicos_avulso_data
-  ON public.agenda_servicos (data_especifica) WHERE tipo = 'avulso';
-CREATE INDEX IF NOT EXISTS idx_agenda_excecoes_agenda_data
-  ON public.agenda_servicos_excecoes (agenda_id, data_excecao);
+## O que confirmei no projeto
+- `fn_calendario_equipe(p_inicio, p_fim, p_incluir_grade)` (0339) devolve `origem, id, tipo, titulo, inicio, fim, aluno_nome, profissional_id, consultor_id, participantes[], cor, meu, grade`; cores dos 5 serviços estão fixas num `CASE`. Acrescentar `evento` por `UNION ALL` não muda a assinatura.
+- Permissões usam `is_staff(uid)` e `has_role(uid, 'admin'|'coordenador')`. "Funcionário ativo" = `profiles.ativo = true` + papel de equipe.
+- `tarefas` tem `responsavel_id`, `criado_por_id` (obrigatórios), `data_limite date`, `descricao`, `origem` com CHECK só `('tecnico','pipeline')` e `tipo_atividade` CHECK que já aceita `'reuniao'`. **Hoje não existe origem para o calendário** — ver Decisão 1.
 
-CREATE OR REPLACE FUNCTION public.fn_calendario_equipe(
-  p_inicio timestamptz, p_fim timestamptz, p_incluir_grade boolean DEFAULT false)
-RETURNS TABLE (origem text, id uuid, tipo text, titulo text,
-  inicio timestamptz, fim timestamptz, aluno_nome text,
-  profissional_id uuid, consultor_id uuid, participantes uuid[],
-  cor text, meu boolean, grade boolean)
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public
-AS $$
-DECLARE
-  v_uid uuid := auth.uid();
-  v_ver_tudo boolean;
-  d_ini date := (p_inicio AT TIME ZONE 'America/Sao_Paulo')::date;
-  d_fim date := (p_fim    AT TIME ZONE 'America/Sao_Paulo')::date;
-BEGIN
-  IF v_uid IS NULL OR NOT public.is_staff(v_uid) THEN
-    RAISE EXCEPTION 'acesso negado' USING ERRCODE = '42501';
-  END IF;
-  IF p_fim <= p_inicio OR p_fim - p_inicio > interval '62 days' THEN
-    RAISE EXCEPTION 'intervalo inválido' USING ERRCODE = '22023';
-  END IF;
-  v_ver_tudo := public.has_role(v_uid,'admin') OR public.has_role(v_uid,'coordenador');
+## Migração 0340_equipe_eventos (uma só)
+Tabelas (todas com GRANT a `authenticated`/`service_role`, sem `anon`, RLS ligada):
+- `equipe_evento_tipos`: id, nome (único), cor (`^#[0-9A-Fa-f]{6}$`), duracao_padrao_min (5–480), permite_notas, envia_push, ativo, sistema, timestamps. Seed: Reunião #64748B 60; Reunião Técnica #4F46E5 60; Reunião Administrativa/Comercial #92400E 60; Conversa #9333EA 30 — todos permite_notas, envia_push, ativo, sistema=true.
+- `equipe_eventos`: id, tipo_id → tipos (RESTRICT), titulo, inicio, fim timestamptz (CHECK fim > inicio), local, pauta, status (`agendado|realizado|cancelado`, default agendado), criado_por, serie_id uuid null, serie_regra text null (`semanal|quinzenal|mensal`), serie_ate date null, avisar_push, incluir_lembrete (default false), timestamps. Índices: (inicio), (serie_id, inicio).
+- `equipe_evento_participantes`: (evento_id → eventos CASCADE, user_id) PK composta; índice (user_id, evento_id).
+- `equipe_evento_notas`: evento_id PK (uma por evento), texto, editado_por, editado_em.
+- `equipe_evento_combinados`: id, evento_id CASCADE, texto, responsavel_id, prazo date, feito, tarefa_id → tarefas (SET NULL), criado_por, timestamps; índice único parcial em tarefa_id.
+- `equipe_servico_cores` (Decisão 2): atividade PK, cor — seed com as 5 cores atuais.
 
-  RETURN QUERY
-  WITH ag AS (   -- agendamentos reais
-    SELECT a.*, a.data_especifica AS dia FROM agenda_servicos a
-    WHERE a.tipo='avulso' AND a.aluno_id IS NOT NULL
-      AND a.data_especifica BETWEEN d_ini AND d_fim
-  ), grade AS ( -- fixos expandidos por data, menos exceções, + avulsos sem aluno
-    SELECT a.*, g::date AS dia FROM agenda_servicos a
-    CROSS JOIN generate_series(d_ini, d_fim, interval '1 day') g
-    WHERE p_incluir_grade AND a.tipo='fixo'
-      AND extract(dow FROM g)::int = a.dia_semana
-      AND (a.data_inicio IS NULL OR g::date >= a.data_inicio)
-      AND NOT EXISTS (SELECT 1 FROM agenda_servicos_excecoes e
-                      WHERE e.agenda_id=a.id AND e.data_excecao=g::date)
-    UNION ALL
-    SELECT a.*, a.data_especifica FROM agenda_servicos a
-    WHERE p_incluir_grade AND a.tipo='avulso' AND a.aluno_id IS NULL
-      AND a.data_especifica BETWEEN d_ini AND d_fim
-  ), tudo AS (
-    SELECT ag.*, false AS eh_grade FROM ag UNION ALL SELECT grade.*, true FROM grade
-  )
-  SELECT 'servico', t.id, t.atividade, t.atividade,
-    (t.dia + t.horario_inicio) AT TIME ZONE 'America/Sao_Paulo',
-    (t.dia + t.horario_fim)    AT TIME ZONE 'America/Sao_Paulo',
-    al.nome, t.profissional_id, t.consultor_id,
-    array_remove(ARRAY[t.profissional_id, t.consultor_id], NULL),
-    CASE t.atividade WHEN 'Treino Experimental' THEN '#2563EB'
-      WHEN 'Avaliação Funcional' THEN '#EA580C' WHEN 'Nutrição' THEN '#16A34A'
-      WHEN 'Reabilitação' THEN '#0D9488'
-      WHEN 'Recovery (Bota de Compressão)' THEN '#DB2777' ELSE '#64748B' END,
-    (v_uid IN (t.profissional_id, t.consultor_id)),
-    t.eh_grade
-  FROM tudo t LEFT JOIN alunos al ON al.id = t.aluno_id
-  WHERE v_ver_tudo
-     OR t.atividade = 'Recovery (Bota de Compressão)'
-     OR (t.atividade IN ('Treino Experimental','Avaliação Funcional')
-         AND v_uid IN (t.profissional_id, t.consultor_id))
-     OR (t.atividade IN ('Nutrição','Reabilitação') AND t.profissional_id = v_uid)
-     OR (t.eh_grade AND t.profissional_id = v_uid);   -- própria grade
-END $$;
+Helpers SECURITY DEFINER (criados antes das políticas): `fn_eq_gestor(uid)` = admin ou coordenador; `fn_eq_participa(evento, uid)`.
 
-REVOKE ALL ON FUNCTION public.fn_calendario_equipe(timestamptz,timestamptz,boolean) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.fn_calendario_equipe(timestamptz,timestamptz,boolean) TO authenticated, service_role;
-```
-Notas:
-- `profissional_id`/`consultor_id` são `auth` user ids (mesmo valor usado hoje pela Agenda) — confirmo na execução antes de aplicar; se forem `profiles.id`, a comparação passa a ser via `profiles.user_id`.
-- Fuso: `date + time` é hora de parede de Brasília convertida para `timestamptz` com `AT TIME ZONE 'America/Sao_Paulo'`; a tela recebe ISO e exibe com `toZonedTime(…,'America/Sao_Paulo')`. O intervalo de entrada é convertido para datas locais antes de filtrar.
-- Exceções: só afetam a grade (fixos). Agendamentos avulsos com aluno são linhas próprias e não são cancelados por exceção.
-- Limite de 62 dias evita expansões grandes (visão Mês pede ~6 semanas).
-- Fase 2: a coluna `origem` + `participantes[]` já existe; a Fase 2 troca o corpo por `servicos UNION ALL eventos` sem mudar a assinatura nem a tela.
-- Grade também segue visibilidade: admin/coord veem toda; demais veem Recovery e a própria.
+RLS (todas `TO authenticated`):
+- tipos: SELECT `is_staff`; INSERT/UPDATE `fn_eq_gestor`; sem DELETE (desativar). Tipos `sistema` não podem ser renomeados por trigger, só cor/duração/ativo.
+- eventos e participantes: SELECT gestor ou participante; INSERT/UPDATE/DELETE só gestor. Na prática a escrita vai pelas RPCs abaixo.
+- notas: SELECT gestor/participante; INSERT/UPDATE gestor/participante, `editado_por/editado_em` forçados por trigger. Bloqueado se o tipo não `permite_notas` ou o evento estiver cancelado.
+- combinados: SELECT gestor/participante; INSERT/UPDATE gestor/participante (participante pode criar e marcar feito); DELETE gestor; `tarefa_id` só alterável pela RPC.
 
-## Arquivos novos
-- `src/lib/calendarioEquipe.ts` — tipos (`ItemCalendario` a partir de `types.ts`), cores/estilos AA (fundo `cor`+10% / texto tom 800), filtros puros (`aplicarFiltros`, `agruparPorProfissional` com marca "consultor", `diasVisiveis(semFimDeSemana)`), `carregarFiltrosSalvos/salvarFiltros` (localStorage por `user.id`, try/catch).
-- `src/hooks/useCalendarioEquipe.ts` — `useQuery` chamando `supabase.rpc('fn_calendario_equipe', …)` pelo intervalo visível.
-- `src/pages/CalendarioEquipe.tsx` — cabeçalho (navegação, Hoje, seletor Dia/Semana/Mês/Lista, "Equipe lado a lado" no Dia só admin/coord).
-- `src/components/calendario-equipe/`: `FiltrosPainel.tsx` (Visualizar, Tipos com cor, Cargo, Pessoas com busca via `fn_listar_profissionais`, grade, fim de semana), `VisaoGrade.tsx` (Dia/Semana, 06:00–21:00, seg–sex por padrão), `VisaoMes.tsx`, `VisaoLista.tsx`, `VisaoLadoALado.tsx` (coluna por profissional + coluna fixa "Recovery (bota)"), `BlocoItem.tsx`, `AGENTS.md`.
-- "Equipe toda" e "lado a lado" ficam ocultos para quem não é admin/coord; mesmo assim a função já só devolve o permitido.
+RPCs (SECURITY DEFINER, `search_path=public`, REVOKE de PUBLIC/anon, GRANT authenticated; todas recusam não-gestor com 42501 quando escrevem):
+- `fn_equipe_evento_salvar(p_id, p_tipo_id, p_titulo, p_inicio, p_fim, p_local, p_pauta, p_participantes uuid[], p_repetir, p_ate date, p_avisar_push, p_incluir_lembrete, p_escopo 'este'|'proximos')` — cria (materializa a série) ou edita; valida ≥1 participante, todos staff ativos, tipo ativo.
+- `fn_equipe_evento_status(p_id, p_status, p_escopo)` — realizado/cancelado (cancelar com escopo).
+- `fn_equipe_evento_conflitos(p_inicio, p_fim, p_participantes, p_ignorar_evento)` — só gestor; devolve user_id, nome, origem, título/aluno, horário. Conta serviços avulsos com aluno em que a pessoa é profissional ou consultor (Recovery excluído) e eventos não cancelados. Só avisa.
+- `fn_equipe_combinado_criar_tarefa(p_combinado)` — gestor ou participante; `SELECT ... FOR UPDATE`; se já há `tarefa_id`, devolve o existente; senão insere em `tarefas` (titulo = texto, responsavel_id, criado_por_id = auth.uid(), data_limite = prazo, descricao "Combinado do evento «título» de dd/mm/aaaa", tipo_atividade 'reuniao', origem conforme Decisão 1) e grava `tarefa_id`. Exige responsável.
+- `fn_equipe_conversas_anteriores(p_evento)` — eventos anteriores, não cancelados, com exatamente o mesmo conjunto de participantes (comparando arrays ordenados), visíveis ao chamador, últimos 20.
 
-## Arquivos alterados
-- `src/App.tsx`: rota `/calendario-equipe` dentro de `ProtectedRoute requireStaff` (passa pelo MfaGate como as demais telas da equipe), lazy.
-- `src/components/AppSidebar.tsx`: item "Calendário da Equipe" (ícone `CalendarDays`) no grupo da Agenda de Serviços/Agenda de Treinos, visível a todos os papéis de equipe.
-- `src/components/agenda/AddAgendaDialog.tsx`: só o tipo de `editEvent` sai de `any` para um tipo exportado (sem mudar comportamento).
-- `AGENTS.md` raiz: linha no índice apontando para `src/components/calendario-equipe/AGENTS.md`. `roadmap.md`: só acrescentar linhas (Fases 2–4).
+`fn_calendario_equipe` (CREATE OR REPLACE, mesma assinatura): acrescenta `UNION ALL` de `equipe_eventos` não cancelados no intervalo (cancelados ficam fora; Decisão 4), com `origem='evento'`, `tipo` = nome do tipo, `cor` do tipo, `participantes` = array dos user_id, `profissional_id/consultor_id` nulos, `aluno_nome` nulo, `meu` = chamador participa, `grade=false`; visível se gestor ou participante. Cor dos serviços passa a vir de `equipe_servico_cores` com o `CASE` atual como reserva.
 
-## Clique no serviço
-- Ao clicar, a tela busca a linha completa (`select * from agenda_servicos where id=…`, já liberada pelo RLS de equipe) e abre `<AddAgendaDialog open editEvent={linha} cellDate={dia} onSaved={refetch} />`, o mesmo diálogo da Agenda. Assim toda regra de créditos, escopo avulso/recorrente e push continua a do diálogo.
-- Se o RLS de `agenda_servicos` não permitir a edição àquele papel, o diálogo se comporta como hoje na Agenda (sem regra nova). Itens de grade abrem o diálogo com `prefill` igual à Agenda.
+## Recorrência
+- Ocorrências materializadas com o mesmo `serie_id`; regra e data final guardadas na linha. Data final obrigatória; máximo 26 ocorrências e 1 ano; mensal usa o mesmo dia do mês e pula meses sem esse dia (ex.: 31). Horário de Brasília preservado em cada ocorrência.
+- Editar/remarcar/cancelar uma ocorrência pergunta "Somente este" ou "Este e os próximos", no padrão da Agenda. "Somente este" altera só a linha (continua na série). "Este e os próximos" aplica a mudança a todas as ocorrências da série com início ≥ a escolhida e não realizadas; mudança de horário desloca cada uma pelo mesmo intervalo; troca de participantes substitui a lista nelas. Mudar a regra/data final em "este e os próximos" apaga as futuras não realizadas e recria a partir da escolhida, sob novo `serie_id`.
+- Ocorrências passadas e realizadas nunca são reescritas.
 
-## Testes (escritos primeiro, falhando antes)
-Banco — `src/test/calendarioEquipeFuncao.test.ts`: lê o SQL da migração e roda num Postgres local (pg-mem não suporta plpgsql; usarei o padrão já existente no projeto para testes de SQL — se não houver, executo a função contra a nuvem com `set_config('request.jwt.claims', …)` dentro de transação com ROLLBACK, e o teste vitest cobre a regra pura espelhada). Um caso por papel:
-1. professor vê só seus Experimentais/AF + Recovery;
-2. consultor recebe `meu=true` nos agendamentos em que é consultor;
-3. nutricionista só a própria Nutrição + Recovery;
-4. fisioterapeuta só a própria Reabilitação + Recovery;
-5. todos veem Recovery com nome do aluno;
-6. admin e coordenador veem tudo;
-7. aluno (e anônimo) recebe erro 42501;
-8. exceção remove o fixo da grade naquela data; fixo com `data_inicio` futura não aparece;
-9. horário 07:00 em Brasília volta como 10:00Z.
-Tela — `src/test/calendarioEquipe.test.ts(x)`: filtros (Só os meus inclui consultor; tipos; cargo; pessoas), dias seg–sex/fim de semana, lado a lado com coluna Recovery e marca "consultor", filtros salvos com localStorage quebrado não derrubam a tela, clique abre `AddAgendaDialog` com o `editEvent` certo.
-Depois: `bunx vitest run`, `tsc -p tsconfig.app.json --noEmit`, `eslint` nos alterados, build.
+## Telas (tema claro primeiro, tokens atuais)
+Novos em `src/components/calendario-equipe/`:
+- `NovoEventoDialog.tsx` — tipo (fim pela duração), título, data, início/fim, repetir + até, local, participantes com busca e atalhos "Todos os professores", "Coordenação", "Equipe toda" (só ativos), pauta, as duas caixas; aviso de conflito em amarelo ao vivo (debounce), sem bloquear; escolha de escopo ao editar série.
+- `EventoDetalhePainel.tsx` — dados, status, Marcar como realizada/Remarcar/Editar/Cancelar (só gestor), participantes, pauta, `EventoNotas.tsx` (salvamento automático com debounce de 1 s, "Editado por X às hh:mm"), `EventoCombinados.tsx` (feito, responsável, prazo, botão "Criar tarefa no módulo Tarefas" que vira "Tarefa criada"), conversas anteriores com link que abre o painel delas.
+- `TiposEventoDialog.tsx` — lista, criar/editar/desativar tipos de evento; os 5 serviços aparecem em seção "Agenda de Serviços" só com troca de cor.
+Alterados: `src/pages/CalendarioEquipe.tsx` (botão "+ Novo evento" para gestor, clique por origem: serviço → `AddAgendaDialog` como hoje, evento → painel), `FiltrosPainel.tsx` (tipos vindos do banco, "Gerenciar tipos" para gestor), `VisaoGrade.tsx` (evento na coluna de cada participante em "Equipe lado a lado"), `src/lib/calendarioEquipe.ts` (tipos, regras puras de recorrência/escopo, cores dinâmicas, "Só os meus" via `meu`), novo `src/lib/equipeEventos.ts` (chamadas das RPCs), `src/components/calendario-equipe/AGENTS.md`, linha acrescentada ao `roadmap.md`.
+Módulo Tarefas: nenhuma mudança de código além do que a Decisão 1 exigir.
+
+## Testes
+PGlite local (como 0339), sem tocar no banco da nuvem — `src/test/equipeEventosBanco.test.ts`:
+- professor/nutri/fisio não criam, editam, remarcam, cancelam nem criam tipo; admin e coordenador fazem tudo; aluno e anônimo recusados em todas as RPCs e tabelas.
+- professor vê só eventos de que participa; não-participante não vê evento, participantes, notas nem combinados.
+- participante escreve nota (autor/hora gravados) e cria/marca combinado; não-participante não; nota recusada em tipo sem notas.
+- recorrência: semanal/quinzenal/mensal geram a quantidade e as datas certas (inclui dia 31 e virada de horário), limite de 26, data final obrigatória; "somente este" e "este e os próximos" em edição, remarcação e cancelamento, sem reescrever passadas/realizadas.
+- conflito: avisa serviço como profissional e como consultor e outro evento, com nome do aluno/evento; ignora Recovery e eventos cancelados; o salvamento continua permitido.
+- combinado → tarefa: cria uma vez (chamada dupla devolve a mesma), campos certos, recusa sem responsável.
+- `fn_calendario_equipe`: evento aparece para participante (`meu=true`) e gestor (`meu=false` se não participa), não aparece para outros; cancelado fora; regras de serviço/Recovery da Fase 1 inalteradas (os 12 testes atuais continuam).
+- conversas anteriores: mesmo conjunto exato, não subconjunto.
+Vitest puro: geração de ocorrências e escopos, colunas por participante na "Equipe lado a lado", atalhos de participantes só com ativos. Componentes (jsdom): botão e ações só para gestor, aviso de conflito não desabilita Salvar, botão de tarefa some após criada.
+Ao fim: `bunx vitest run`, `bunx tsc -p tsconfig.app.json --noEmit`, `bunx eslint` nos alterados, build.
+
+## Decisões que preciso de você
+1. **Origem da tarefa criada.** `tarefas.origem` só aceita `tecnico`/`pipeline`. Recomendo acrescentar `calendario` à regra do banco (mudança aditiva) e verificar antes se a tela de Tarefas filtra por origem; se filtrar, a tarefa do calendário entra na lista técnica (ou ganho sua orientação). Alternativa sem mexer na regra: gravar `origem='tecnico'` e identificar pelo texto da descrição — menos confiável.
+2. **Cor dos serviços.** Recomendo tabela pequena `equipe_servico_cores` lida pela `fn_calendario_equipe`, com as cores atuais de reserva: permite a troca de cor pedida sem mexer na Agenda de Serviços (a Agenda continua com suas próprias cores). Sem isso, a tela de tipos só listaria os 5 serviços.
+3. **Cancelados no calendário.** Proponho não exibi-los (somem da agenda e não geram conflito); continuam acessíveis nas "conversas anteriores"? Proponho que não. Confirma, ou prefere mostrá-los riscados?
+4. **Notas de evento cancelado.** Proponho somente leitura após cancelar; realizados continuam editáveis.
 
 ## Riscos
-- Desempenho no Mês com grade ligada: ~78 fixos × 42 dias ≈ 3.300 linhas — aceitável; índices acima cobrem os avulsos.
-- Edição pelo diálogo para papéis sem permissão de escrita: comportamento igual ao da Agenda atual.
-- Nome de atividade é texto livre; atividades fora das 5 conhecidas aparecem só para admin/coord, em cinza.
-
-## Decisões / pontos de discordância
-1. **Tema:** a memória do projeto registra o software no tema escuro (`.dark`, fundo hsl(220 20% 8%)) e `src/index.css` tem os dois temas. Vou usar só os tokens (funciona nos dois); as cores de bloco "fundo claro + texto escuro" ficam com contraste AA no claro e, no escuro, uso fundo do tom a 20% e texto tom 200. Confirme se é isso.
-2. **Menu:** não existe grupo "Equipe" no menu; proponho ao lado da Agenda de Serviços. Alternativa: junto de "Equipe Ponto" (mas esse grupo é só coordenação).
-3. **Grade de disponibilidade** respeita a mesma visibilidade (não-admin vê só a própria + Recovery). Se quiser grade de todos para todos, é uma linha a mudar.
-4. **Avulsos sem aluno** (substituições) tratados como grade, não como agendamento.
-5. Parâmetro extra `p_incluir_grade` (padrão false) além dos dois pedidos, para não expandir fixos à toa.
+- Edição "este e os próximos" com mudança de regra recria ocorrências: notas/combinados de ocorrências futuras ainda não realizadas seriam perdidos — o diálogo avisará; alternativa é bloquear mudança de regra em séries com notas.
+- Eventos de dia inteiro não existem nesta fase (sempre com horário, dentro de 06:00–21:00 na grade; fora da faixa só na Lista).
+- Teste visual real continua bloqueado pelo 2FA; a tela é verificada por testes de componente.
