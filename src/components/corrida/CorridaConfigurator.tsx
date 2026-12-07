@@ -18,7 +18,8 @@ import PagamentoStep, { type PedidoCriado } from "./PagamentoStep";
 import {
   calcularResumoCorrida,
   descontoNbDisponivel,
-  bonusSemestralDisponivel,
+  montarOfertaCorrida,
+  itensVisiveis,
   vagasRestantesNb,
   dataProva,
   brl,
@@ -43,20 +44,11 @@ import {
 
 const AVAL_VALOR_CHEIO = 250;
 
-const TIER_NOME: Record<Tier, string> = {
-  start: "Corrida - Start",
-  start_plus: "Corrida - Start+",
-  power: "Corrida - Power",
-  pro: "Corrida - Pro",
-  max: "Corrida - Max",
-};
-
 const TIER_LABEL: Record<Tier, string> = {
   start: "Start",
   start_plus: "Start+",
   power: "Power",
   pro: "Pro",
-  max: "Max",
 };
 
 const DISTANCIAS: Distancia[] = ["5K", "10K", "21K", "42K"];
@@ -256,20 +248,17 @@ const CorridaConfigurator = () => {
     queryFn: async () => {
       const { data, error } = await supabase.from("corrida_campanha_itens").select("*");
       if (error) throw error;
-      return (data ?? []) as CampanhaItem[];
+      // mesma regra do servidor: só o que está ligado e dentro da validade
+      return itensVisiveis((data ?? []) as CampanhaItem[]);
     },
   });
 
   const descontoNbItem = itens.find((i) => i.tipo === "cortesia_nb") ?? null;
-  const bonusSemestralItem = itens.find((i) => i.tipo === "bonus_semestral") ?? null;
-  const bonusSemestral = bonusSemestralDisponivel(bonusSemestralItem) ? bonusSemestralItem : null;
   const descontoNbElegivel = descontoNbDisponivel(descontoNbItem);
   const vagasRestantes = vagasRestantesNb(descontoNbItem);
 
   const carregando = loadingPlanos || loadingItens;
 
-  const plano = (nomePlano: string, meses: number) =>
-    planos.find((p) => p.nome === nomePlano && p.periodo_meses === meses);
 
   /* --------------------------- Provas do pedido --------------------------- */
 
@@ -324,60 +313,10 @@ const CorridaConfigurator = () => {
 
   /* --------------------------- Dados da oferta --------------------------- */
 
-  const oferta = useMemo(() => {
-    if (!rota) return null;
-
-    const descontoNb = descontoNbElegivel ? (descontoNbItem ?? undefined) : undefined;
-    const mipoaItem = itens.find((i) => i.tipo === "mipoa" && i.rota === "ambos");
-
-    if (rota === "somente_provas") {
-      const provaValor = (prova: ProvaKey, distancia: Distancia) =>
-        itens.find(
-          (i) => i.tipo === "prova_avulsa" && i.prova_nome === prova && i.distancia === distancia,
-        );
-      const kits = itens
-        .filter((i) => i.tipo === "kit_fortem" && i.rota === "somente_provas")
-        .sort((a, b) => (a.nivel ?? "").localeCompare(b.nivel ?? ""));
-      const aval = itens.find((i) => i.tipo === "avaliacao_funcional" && i.tier === "somente_provas");
-      return { provaValor, kits, aval, cortesia: null, mipoaItem: null, planoAnual: null, planoMensal: null };
-    }
-
-    let nomePlano: string;
-    let tierAval: string;
-    let kitRota: string;
-
-    if (rota === "aluno" && tier) {
-      nomePlano = TIER_NOME[tier];
-      tierAval = tier;
-      kitRota = "aluno";
-    } else if (rota === "somente_corrida") {
-      nomePlano = "Corrida - Sem Plano";
-      tierAval = "somente_corrida";
-      kitRota = "aluno";
-    } else {
-      nomePlano = "Corrida - Prospect";
-      tierAval = "prospect";
-      kitRota = "prospect";
-    }
-
-    const kits = itens
-      .filter((i) => i.tipo === "kit_fortem" && i.rota === kitRota)
-      .sort((a, b) => (a.nivel ?? "").localeCompare(b.nivel ?? ""));
-    const aval = itens.find((i) => i.tipo === "avaliacao_funcional" && i.tier === tierAval);
-
-    return {
-      planoAnual: plano(nomePlano, 12),
-      planoSemestral: plano(nomePlano, 6),
-      planoMensal: plano(nomePlano, 1),
-      kits,
-      aval,
-      cortesia: descontoNb,
-      bonusSemestral,
-      mipoaItem,
-      provaValor: null,
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rota, tier, itens, planos]);
+  const oferta = useMemo(
+    () => montarOfertaCorrida({ rota, tier, planos, itens }),
+    [rota, tier, itens, planos],
+  );
 
   const maxParcelas = maxParcelasPeriodo(rota, periodo);
 

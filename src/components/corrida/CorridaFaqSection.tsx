@@ -1,7 +1,5 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { bonusSemestralDisponivel, type CampanhaItem } from "@/lib/corridaPreco";
+import { useBonusSemestral } from "@/hooks/useBonusSemestral";
 import { ScrollReveal } from "./ScrollReveal";
 
 const faqs = [
@@ -11,7 +9,7 @@ const faqs = [
   },
   {
     q: "Como funciona o cancelamento?",
-    a: "Você pode cancelar quando quiser. Em planos anuais, o cancelamento antes do fim do período gera multa de 15% sobre o valor do período não utilizado — o restante é devolvido. Inscrições em prova (promocionais ou com valor integral) não são estornadas em nenhuma hipótese, já que representam uma compra de inscrição já processada junto à organização da prova.",
+    a: "Você pode cancelar quando quiser. Em planos semestrais e anuais, o cancelamento antes do fim do período gera multa de 15% sobre o valor do período não utilizado — o restante é devolvido. No plano Semestral com 7º mês de cortesia, a conta considera apenas os 6 meses pagos: o mês de cortesia não gera devolução. Inscrições em prova (promocionais ou com valor integral) não são estornadas em nenhuma hipótese, já que representam uma compra de inscrição já processada junto à organização da prova.",
   },
   {
     q: "Sou iniciante, consigo acompanhar?",
@@ -20,24 +18,13 @@ const faqs = [
 ];
 
 const CorridaFaqSection = () => {
-  // Promoção do Semestral: a pergunta só aparece enquanto ela estiver disponível.
-  const { data: bonus } = useQuery({
-    queryKey: ["corrida-faq-bonus-semestral"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("corrida_campanha_itens")
-        .select("ativo, valido_ate, vagas_totais, vagas_utilizadas")
-        .eq("tipo", "bonus_semestral")
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-  });
+  // Promoção do Semestral: a pergunta só aparece enquanto ela estiver ligada.
+  const { disponivel } = useBonusSemestral();
   const itens = [...faqs];
-  if (bonusSemestralDisponivel(bonus as CampanhaItem | null)) {
+  if (disponivel) {
     itens.splice(2, 0, {
       q: "Como funciona o 7º mês de cortesia?",
-      a: `Ao fechar o plano Semestral, você paga os 6 meses e recebe mais 1 mês de assessoria sem custo, ao final do período. O valor e o parcelamento não mudam, e a data final já aparece no seu contrato. A condição vale para pedidos feitos até ${bonus!.valido_ate.split("-").reverse().join("/")}${bonus!.vagas_totais != null ? " ou enquanto durarem as vagas" : ""}. O mês de cortesia não tem valor financeiro e não gera devolução em caso de cancelamento.`,
+      a: "Ao fechar o plano Semestral da assessoria de corrida, você paga os 6 meses e recebe mais 1 mês sem custo, ao final do período, com tudo o que o plano inclui. O valor e o parcelamento não mudam, e a data final já aparece no seu contrato. A condição vale para quem não tem plano de treino na Fortem. O mês de cortesia não tem valor financeiro e não gera devolução em caso de cancelamento.",
     });
   }
   return (

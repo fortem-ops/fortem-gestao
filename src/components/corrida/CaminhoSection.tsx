@@ -3,7 +3,7 @@ import { Loader2, UserPlus, IdCard, Flag } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 type Rota = "aluno" | "somente_corrida" | "prospect" | "somente_provas";
-type Tier = "start" | "start_plus" | "power" | "pro" | "max";
+type Tier = "start" | "start_plus" | "power" | "pro";
 
 const maskCpf = (v: string) =>
   v

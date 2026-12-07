@@ -26,16 +26,16 @@ const HOJE = "2026-12-10";
 
 describe("vigência do plano da corrida", () => {
   it("Semestral com a promoção: início + 7 meses, pagando 6", () => {
-    const v = calcularVigenciaCorrida({ periodo: "semestral", dataInicio: HOJE, promo: promo(), hoje: HOJE });
+    const v = calcularVigenciaCorrida({ rota: "prospect", periodo: "semestral", dataInicio: HOJE, promo: promo(), hoje: HOJE });
     expect(v).toMatchObject({ mesesPagos: 6, mesesBonus: 1, dataFim: "2027-07-10" });
   });
   it("Semestral sem promoção: início + 6 meses", () => {
-    expect(calcularVigenciaCorrida({ periodo: "semestral", dataInicio: HOJE, promo: null }).dataFim).toBe("2027-06-10");
-    expect(calcularVigenciaCorrida({ periodo: "semestral", dataInicio: HOJE, promo: promo({ ativo: false }) }).mesesBonus).toBe(0);
+    expect(calcularVigenciaCorrida({ rota: "prospect", periodo: "semestral", dataInicio: HOJE, promo: null }).dataFim).toBe("2027-06-10");
+    expect(calcularVigenciaCorrida({ rota: "prospect", periodo: "semestral", dataInicio: HOJE, promo: promo({ ativo: false }) }).mesesBonus).toBe(0);
   });
   it("Mensal e Anual nunca ganham o mês de cortesia", () => {
-    const m = calcularVigenciaCorrida({ periodo: "mensal", dataInicio: HOJE, promo: promo(), hoje: HOJE });
-    const a = calcularVigenciaCorrida({ periodo: "anual", dataInicio: HOJE, promo: promo(), hoje: HOJE });
+    const m = calcularVigenciaCorrida({ rota: "prospect", periodo: "mensal", dataInicio: HOJE, promo: promo(), hoje: HOJE });
+    const a = calcularVigenciaCorrida({ rota: "prospect", periodo: "anual", dataInicio: HOJE, promo: promo(), hoje: HOJE });
     expect([m.mesesBonus, m.dataFim]).toEqual([0, "2027-01-10"]);
     expect([a.mesesBonus, a.dataFim]).toEqual([0, "2027-12-10"]);
   });
@@ -46,8 +46,21 @@ describe("vigência do plano da corrida", () => {
     expect(bonusSemestralDisponivel(promo({ vagas_totais: 10, vagas_utilizadas: 9 }), HOJE)).toBe(true);
     expect(bonusSemestralDisponivel(null, HOJE)).toBe(false);
   });
+  it("sem data de término (nula ou 31/12/2099) vale até ser desligada no painel", () => {
+    expect(bonusSemestralDisponivel(promo({ valido_ate: null }), "2031-05-01")).toBe(true);
+    expect(bonusSemestralDisponivel(promo({ valido_ate: "2099-12-31" }), "2031-05-01")).toBe(true);
+    expect(bonusSemestralDisponivel(promo({ valido_ate: null, ativo: false }), "2031-05-01")).toBe(false);
+  });
+  it("só Prospect e Sem Plano ganham; aluno Start/Start+/Power/Pro e rota ausente não ganham", () => {
+    const fim = (rota?: string) =>
+      calcularVigenciaCorrida({ rota, periodo: "semestral", dataInicio: HOJE, promo: promo(), hoje: HOJE });
+    expect(fim("prospect")).toMatchObject({ mesesBonus: 1, dataFim: "2027-07-10" });
+    expect(fim("somente_corrida")).toMatchObject({ mesesBonus: 1, dataFim: "2027-07-10" });
+    expect(fim("aluno")).toMatchObject({ mesesBonus: 0, dataFim: "2027-06-10" });
+    expect(fim()).toMatchObject({ mesesBonus: 0, dataFim: "2027-06-10" });
+  });
   it("virada de mês segue a conta histórica do pedido (31/08 + 7 meses)", () => {
-    const v = calcularVigenciaCorrida({ periodo: "semestral", dataInicio: "2026-08-31", promo: promo({ valido_ate: "2026-12-31" }) });
+    const v = calcularVigenciaCorrida({ rota: "prospect", periodo: "semestral", dataInicio: "2026-08-31", promo: promo({ valido_ate: "2026-12-31" }) });
     expect(v.dataFim).toBe("2027-03-31");
   });
 });
@@ -114,7 +127,7 @@ describe("resumo na tela", () => {
   it("tela e servidor usam o mesmo rótulo e a mesma regra de disponibilidade", () => {
     expect(LABEL_TELA).toBe(LINHA_BONUS_LABEL);
     const d = new Date("2026-12-10T12:00:00Z");
-    for (const over of [{}, { ativo: false }, { valido_ate: "2026-12-09" }, { vagas_totais: 2, vagas_utilizadas: 2 }, { vagas_totais: 2, vagas_utilizadas: 1 }]) {
+    for (const over of [{}, { valido_ate: null }, { ativo: false }, { valido_ate: "2026-12-09" }, { vagas_totais: 2, vagas_utilizadas: 2 }, { vagas_totais: 2, vagas_utilizadas: 1 }]) {
       const row = { ...item, valido_ate: "2027-01-31", ...over };
       expect(disponivelTela(row, d)).toBe(bonusSemestralDisponivel(row, HOJE));
     }

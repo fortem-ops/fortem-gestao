@@ -57,6 +57,8 @@
 - [x] Link de calendário do portal do aluno — etapa 1 entregue (hash, só ativo/avulso, 60/h, renovar/desconectar, revogação pelo admin); aguarda Publish.
 - [ ] Link de calendário do portal do aluno — etapa 2: remover coluna token em texto, gatilhos antigos e políticas diretas (aguarda conferência e aprovação do dono).
 - [x] Corrida — promoção do Semestral (7º mês de cortesia) construída e desligada; liga em Inscrições da Corrida após o dono definir validade e vagas. Aguarda Publish.
-- [ ] Corrida — pendências da promoção: texto do banner quando a promoção acabar; texto de cancelamento da FAQ (cita só anual); bônus na venda de balcão (2ª etapa).
-- [ ] Corrida — servidor recalcular o total do pedido em `corrida-criar-pedido` (hoje confia no valor do navegador); aguarda autorização do dono.
-- [ ] Corrida — `fn_calcular_rescisao` usa base de 12 meses também para contratos semestrais; conferir com o dono.
+- [x] Corrida — promoção do 7º mês: respostas do dono aplicadas (sem data e sem vagas, só Prospect/Sem Plano, banner neutro quando desligada, FAQ de cancelamento com semestral e anual, Max fora da /corrida). Aguarda Publish.
+- [ ] Corrida — 7º mês na venda de balcão do Semestral (Prospect/Sem Plano): etapa seguinte; mexe no fluxo de venda/contrato/ciclos comum a todos os planos e precisa de plano próprio. Não alterar a Loja.
+- [x] Corrida — servidor recalcula o total do pedido em `corrida-criar-pedido` e recusa divergência (implantado em 07/12/2026).
+- [ ] Corrida — `fn_calcular_rescisao` usa base de 12 meses também para contratos semestrais; o dono definiu multa de 15% sobre os 6 meses pagos (07/12/2026): ajustar o cálculo em tarefa própria.
+- [ ] Corrida — itens da campanha vencidos em 20/08/2026 (kits e avaliação funcional) e que vencem em 31/12/2026 (MIPOA e provas avulsas) não aparecem/deixarão de aparecer na /corrida; dono decidir se renova as datas.

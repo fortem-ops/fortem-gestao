@@ -29,10 +29,10 @@ export function hojeIso(agora: Date = new Date()): string {
   return agora.toISOString().slice(0, 10);
 }
 
-/** Promoção disponível: ligada, dentro da validade e com vaga (quando há limite). */
+/** Promoção disponível: ligada, dentro da validade (quando há data) e com vaga (quando há limite). */
 export function bonusSemestralDisponivel(promo: PromoBonusSemestral | null | undefined, hoje: string): boolean {
   if (!promo || promo.ativo !== true) return false;
-  if (!promo.valido_ate || promo.valido_ate < hoje) return false;
+  if (promo.valido_ate && promo.valido_ate < hoje) return false;
   const totais = promo.vagas_totais ?? null;
   if (totais !== null && Number(promo.vagas_utilizadas ?? 0) >= Number(totais)) return false;
   return true;
@@ -58,16 +58,27 @@ export interface VigenciaCorrida {
   dataFim: string;
 }
 
-/** Vigência do plano: só o Semestral, com a promoção disponível, ganha o mês de cortesia. */
+/** O 7º mês só vale para quem não tem plano de treino: Prospect e Sem Plano. */
+export const ROTAS_BONUS_SEMESTRAL = ["prospect", "somente_corrida"] as const;
+export const rotaGanhaBonusSemestral = (rota: unknown): boolean =>
+  (ROTAS_BONUS_SEMESTRAL as readonly unknown[]).includes(rota);
+
+/**
+ * Vigência do plano: só o Semestral de Prospect/Sem Plano, com a promoção disponível,
+ * ganha o mês de cortesia. Sem `rota` informada, ninguém ganha.
+ */
 export function calcularVigenciaCorrida(params: {
   periodo: PeriodoCorrida;
+  rota?: string | null;
   dataInicio: string;
   promo?: PromoBonusSemestral | null;
   hoje?: string;
 }): VigenciaCorrida {
   const mesesPagos = mesesPagosPeriodo(params.periodo);
   const concede =
-    params.periodo === "semestral" && bonusSemestralDisponivel(params.promo, params.hoje ?? params.dataInicio);
+    params.periodo === "semestral" &&
+    rotaGanhaBonusSemestral(params.rota) &&
+    bonusSemestralDisponivel(params.promo, params.hoje ?? params.dataInicio);
   const mesesBonus = concede ? MESES_BONUS_SEMESTRAL : 0;
   return {
     mesesPagos,

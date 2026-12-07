@@ -6,6 +6,12 @@ import {
   normalizarLinhasBonus,
   paragrafoCondicaoPromocional,
 } from "../_shared/corrida-bonus-semestral.ts";
+import {
+  recalcularPedidoCorrida,
+  type CampanhaItem,
+  type PlanoCatalogo,
+  type ResumoCorrida,
+} from "../_shared/corrida-preco.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -27,7 +33,6 @@ const TIER_CATALOGO: Record<string, string> = {
   start_plus: "Corrida - Start+",
   power: "Corrida - Power",
   pro: "Corrida - Pro",
-  max: "Corrida - Max",
 };
 
 const PLANO_BASE_LABEL: Record<string, string> = {
@@ -108,9 +113,7 @@ Deno.serve(async (req) => {
     }
 
     const dp = body?.dadosPessoais ?? {};
-    const pedidoResumo = body?.pedidoResumo ?? {};
-    let total = Number(pedidoResumo?.total ?? 0);
-    if (!Number.isFinite(total) || total < 0) return json(400, { error: "total_invalido" });
+    let total = 0; // definido pelo recálculo do servidor (passo 0.1)
 
     const cortesiaNb = body?.cortesiaNb ?? null;
     const mipoa = body?.mipoa ?? null;
@@ -207,6 +210,32 @@ Deno.serve(async (req) => {
           cartao_token: tokenCartao,
         });
       }
+    }
+
+    // ---------- 0.1 total recalculado no servidor ----------
+    // O navegador só informa o que foi escolhido; o valor sai do catálogo e dos itens
+    // da campanha. Divergência recusa o pedido antes de criar qualquer registro.
+    let resumoServidor: ResumoCorrida;
+    {
+      const [{ data: planosCat, error: planosCatErr }, { data: itensCamp, error: itensCampErr }] = await Promise.all([
+        admin.from("planos_catalogo").select("nome, periodo_meses, valor, ativo").eq("atividade", "corrida"),
+        admin.from("corrida_campanha_itens").select("*"),
+      ]);
+      if (planosCatErr || itensCampErr) {
+        throw new Error(`falha_carregar_precos: ${planosCatErr?.message ?? itensCampErr?.message}`);
+      }
+      const recalculo = recalcularPedidoCorrida({
+        body,
+        planos: ((planosCat ?? []) as (PlanoCatalogo & { ativo: boolean | null })[]).filter((p) => p.ativo !== false),
+        itens: (itensCamp ?? []) as CampanhaItem[],
+      });
+      if (!recalculo.ok) {
+        console.warn("corrida-criar-pedido recusado:", JSON.stringify(recalculo));
+        const recusaDeValor = recalculo.erro === "total_divergente" || recalculo.erro === "prova_indisponivel";
+        return json(recusaDeValor ? 200 : 400, { ok: false, error: recalculo.erro });
+      }
+      resumoServidor = recalculo.resumo;
+      total = resumoServidor.hoje;
     }
 
     // ---------- 1. aluno ----------
@@ -363,7 +392,7 @@ Deno.serve(async (req) => {
         if (promoErr) throw new Error(`falha_promocao_semestral: ${promoErr.message}`);
         promoBonus = promoRow;
       }
-      const vigencia = calcularVigenciaCorrida({ periodo, dataInicio, promo: promoBonus });
+      const vigencia = calcularVigenciaCorrida({ periodo, rota, dataInicio, promo: promoBonus });
       const dataFim = vigencia.dataFim;
       if (vigencia.mesesBonus > 0) bonusSemestral = { meses: vigencia.mesesBonus, data_fim: dataFim };
       const obsPedido = bonusSemestral
@@ -615,9 +644,12 @@ Deno.serve(async (req) => {
     }
 
     // a linha de cortesia do resumo só existe quando o servidor concedeu o bônus
-    const pedidoResumoVenda = Array.isArray(pedidoResumo?.linhas)
-      ? { ...pedidoResumo, linhas: normalizarLinhasBonus(pedidoResumo.linhas, Boolean(bonusSemestral)) }
-      : pedidoResumo;
+    // (linhas e valores gravados são os do servidor, nunca os enviados pelo navegador)
+    const pedidoResumoVenda = {
+      linhas: normalizarLinhasBonus(resumoServidor.linhas, Boolean(bonusSemestral)),
+      total: resumoServidor.hoje,
+      recorrente_mensal: resumoServidor.recorrente,
+    };
 
     // ---------- 5. venda ----------
     const { data: venda, error: vendaErr } = await admin

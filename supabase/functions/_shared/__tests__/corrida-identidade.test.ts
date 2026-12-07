@@ -40,13 +40,13 @@ describe("decidirRota - tiers", () => {
     expect(decidirRota({ tipoPlano: "Pro" }).tier).toBe("pro");
   });
 
-  it("max agora é reconhecido: rota=aluno, tier=max (correção do TIER_MAP)", () => {
+  it("Max saiu da /corrida: quem tem esse plano segue como Sem Plano, sem tier", () => {
     expect(decidirRota({ tipoPlano: "Max" })).toEqual({
-      rota: "aluno",
-      tier: "max",
+      rota: "somente_corrida",
+      tier: null,
       isAgregadora: false,
     });
-    expect(TIER_MAP["max"]).toBe("max");
+    expect(TIER_MAP["max"]).toBeUndefined();
   });
 });
 

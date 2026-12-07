@@ -1,13 +1,10 @@
-import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Gift, Loader2 } from "lucide-react";
-import { bonusSemestralDisponivel } from "@/lib/corridaPreco";
+import { BONUS_SEM_VALIDADE, bonusSemestralDisponivel } from "@/lib/corridaPreco";
 
 type BonusRow = {
   id: string;
@@ -27,12 +24,12 @@ type BonusRow = {
   vagas_utilizadas: number;
 };
 
-/** Painel interno da promoção "7º mês de cortesia" do plano Semestral da corrida. */
+/**
+ * Painel interno da promoção "7º mês de cortesia" do plano Semestral da corrida.
+ * Só liga e desliga: a promoção não tem data de término nem limite de vagas.
+ */
 export default function BonusSemestralCard({ podeEditar }: { podeEditar: boolean }) {
   const qc = useQueryClient();
-  const [ativo, setAtivo] = useState(false);
-  const [validoAte, setValidoAte] = useState("");
-  const [vagas, setVagas] = useState("");
 
   const { data, isLoading } = useQuery({
     queryKey: ["corrida-bonus-semestral"],
@@ -48,49 +45,26 @@ export default function BonusSemestralCard({ podeEditar }: { podeEditar: boolean
     },
   });
 
-  useEffect(() => {
-    if (!data) return;
-    setAtivo(data.ativo);
-    setValidoAte(data.valido_ate);
-    setVagas(data.vagas_totais == null ? "" : String(data.vagas_totais));
-  }, [data]);
-
-  const utilizadas = Number(data?.vagas_utilizadas ?? 0);
+  const concedidos = Number(data?.vagas_utilizadas ?? 0);
 
   const salvar = useMutation({
-    mutationFn: async (novo: { ativo: boolean; valido_ate: string; vagas_totais: number | null }) => {
+    mutationFn: async (ativo: boolean) => {
       if (!data?.id) throw new Error("Promoção não encontrada.");
-      const { error } = await supabase.from("corrida_campanha_itens").update(novo).eq("id", data.id);
+      const { error } = await supabase
+        .from("corrida_campanha_itens")
+        .update({ ativo, valido_ate: BONUS_SEM_VALIDADE, vagas_totais: null })
+        .eq("id", data.id);
       if (error) throw error;
+      return ativo;
     },
-    onSuccess: () => {
-      toast.success("Promoção do Semestral atualizada.");
+    onSuccess: (ativo) => {
+      toast.success(ativo ? "Promoção do Semestral ligada." : "Promoção do Semestral desligada.");
       qc.invalidateQueries({ queryKey: ["corrida-bonus-semestral"] });
       qc.invalidateQueries({ queryKey: ["corrida-campanha-itens"] });
+      qc.invalidateQueries({ queryKey: ["corrida-bonus-semestral-publico"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
-
-  const onSalvar = () => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(validoAte)) {
-      toast.error("Informe a data final da promoção.");
-      return;
-    }
-    let total: number | null = null;
-    if (vagas.trim() !== "") {
-      const n = Number(vagas);
-      if (!Number.isInteger(n) || n < 0) {
-        toast.error("Informe um número inteiro de vagas ou deixe em branco para não limitar.");
-        return;
-      }
-      if (n < utilizadas) {
-        toast.error(`O total não pode ser menor que as ${utilizadas} vagas já utilizadas.`);
-        return;
-      }
-      total = n;
-    }
-    salvar.mutate({ ativo, valido_ate: validoAte, vagas_totais: total });
-  };
 
   const disponivel = bonusSemestralDisponivel(data);
 
@@ -113,53 +87,26 @@ export default function BonusSemestralCard({ podeEditar }: { podeEditar: boolean
       ) : (
         <>
           <p className="text-sm">
-            <span className="font-bold text-lg">{utilizadas}</span>{" "}
-            {data.vagas_totais == null ? "vendas pagas com o bônus · sem limite de vagas" : `de ${data.vagas_totais} vagas utilizadas`}
-            <span className="text-muted-foreground">
-              {" "}· válido até {data.valido_ate.split("-").reverse().join("/")}
-            </span>
+            <span className="font-bold text-lg">{concedidos}</span> vendas pagas com o 7º mês
+            <span className="text-muted-foreground"> · sem data de término · sem limite de vagas</span>
           </p>
           <p className="text-xs text-muted-foreground">
-            Vale para pedidos do plano Semestral feitos no site enquanto estiver no ar. O valor cobrado não muda; o
-            contrato ganha 1 mês a mais.
+            Vale para o plano Semestral de quem não tem plano de treino (Prospect e Sem Plano), em pedidos feitos
+            enquanto estiver ligada. O valor cobrado não muda; o contrato ganha 1 mês a mais. Desligada, a página
+            volta para a chamada neutra.
           </p>
 
           {podeEditar && (
-            <div className="flex items-end gap-4 flex-wrap">
-              <label className="flex items-center gap-2 text-sm">
-                <Switch checked={ativo} onCheckedChange={setAtivo} aria-label="Promoção ligada" />
-                Promoção ligada
-              </label>
-              <div className="space-y-1">
-                <label className="text-xs text-muted-foreground" htmlFor="bonus-valido-ate">
-                  Válida até
-                </label>
-                <Input
-                  id="bonus-valido-ate"
-                  type="date"
-                  value={validoAte}
-                  onChange={(e) => setValidoAte(e.target.value)}
-                  className="w-44"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs text-muted-foreground" htmlFor="bonus-vagas">
-                  Total de vagas (vazio = sem limite)
-                </label>
-                <Input
-                  id="bonus-vagas"
-                  type="number"
-                  min={utilizadas}
-                  value={vagas}
-                  onChange={(e) => setVagas(e.target.value)}
-                  className="w-32"
-                />
-              </div>
-              <Button onClick={onSalvar} disabled={salvar.isPending}>
-                {salvar.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                Salvar
-              </Button>
-            </div>
+            <label className="flex items-center gap-2 text-sm">
+              <Switch
+                checked={data.ativo}
+                disabled={salvar.isPending}
+                onCheckedChange={(v) => salvar.mutate(v)}
+                aria-label="Promoção ligada"
+              />
+              {salvar.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
+              Promoção ligada
+            </label>
           )}
         </>
       )}

@@ -6,7 +6,7 @@ export const CPF_TESTE_HASH =
 export const VALOR_TESTE = 10;
 
 export type Rota = "aluno" | "somente_corrida" | "prospect" | "somente_provas";
-export type Tier = "start" | "start_plus" | "power" | "pro" | "max";
+export type Tier = "start" | "start_plus" | "power" | "pro";
 
 /** Mapa de tipo de plano (como gravado no banco) → tier da campanha. */
 export const TIER_MAP: Record<string, Tier> = {
@@ -14,7 +14,6 @@ export const TIER_MAP: Record<string, Tier> = {
   "start+": "start_plus",
   "power": "power",
   "pro": "pro",
-  "max": "max",
 };
 
 // Alunos de agregadoras não têm plano/contrato direto com a Fortem:

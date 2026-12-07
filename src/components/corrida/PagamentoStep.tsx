@@ -209,6 +209,11 @@ const PagamentoStep = ({
             },
           },
         });
+        if (!error && (data?.error === "total_divergente" || data?.error === "prova_indisponivel")) {
+          // o servidor refez a conta e os valores desta tela estão desatualizados
+          setErro("Os valores desta página foram atualizados. Recarregue a página e confira o pedido antes de pagar.");
+          return null;
+        }
         if (error || !data?.ok) throw new Error("falha_criar_pedido");
         const novo: PedidoCriado = {
           aluno_id: data.aluno_id,
