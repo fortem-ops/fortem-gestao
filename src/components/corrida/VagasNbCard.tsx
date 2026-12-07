@@ -57,6 +57,7 @@ export default function VagasNbCard({ podeEditar }: { podeEditar: boolean }) {
   const utilizadas = Number(data?.vagas_utilizadas ?? 0);
   const totais = data?.vagas_totais ?? 0;
   const restantes = Math.max(0, totais - utilizadas);
+  const encerrada = !!data?.valido_ate && data.valido_ate < new Date().toISOString().slice(0, 10);
 
   const onSalvar = () => {
     const n = Number(total);
@@ -76,6 +77,9 @@ export default function VagasNbCard({ podeEditar }: { podeEditar: boolean }) {
       <div className="flex items-center gap-2">
         <Ticket className="w-5 h-5 text-primary" />
         <h2 className="font-semibold">Vagas NB 42k 2027 (inscrição 50% OFF)</h2>
+        {encerrada && (
+          <span className="text-xs rounded-full bg-muted px-2 py-0.5 text-muted-foreground">Campanha encerrada</span>
+        )}
       </div>
 
       {isLoading ? (
@@ -95,7 +99,7 @@ export default function VagasNbCard({ podeEditar }: { podeEditar: boolean }) {
             )}
           </p>
 
-          {podeEditar && (
+          {podeEditar && !encerrada && (
             <div className="flex items-end gap-2">
               <div className="space-y-1">
                 <label className="text-xs text-muted-foreground" htmlFor="vagas-totais">

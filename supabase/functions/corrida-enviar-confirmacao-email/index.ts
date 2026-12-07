@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
+import { bonusDaVenda, dataBr, normalizarLinhasBonus } from "../_shared/corrida-bonus-semestral.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -193,6 +194,23 @@ Deno.serve(async (req) => {
       } catch { /* ignore */ }
     }
 
+    // 7º mês de cortesia: vale o que o servidor gravou na venda, nunca o resumo do navegador
+    const bonus = bonusDaVenda(venda.observacoes);
+    if (resumo && Array.isArray(resumo.linhas)) {
+      resumo = { ...resumo, linhas: normalizarLinhasBonus(resumo.linhas, Boolean(bonus)) };
+    }
+    let vigenciaTxt = "";
+    if (bonus && contratoId) {
+      const { data: ctr } = await supabase
+        .from("contratos")
+        .select("data_inicio, data_fim")
+        .eq("id", contratoId)
+        .maybeSingle();
+      if (ctr?.data_inicio && ctr?.data_fim) {
+        vigenciaTxt = `${dataBr(ctr.data_inicio)} a ${dataBr(ctr.data_fim)} (6 meses + 7º mês de cortesia)`;
+      }
+    }
+
     const provas = Array.isArray(inscricao?.provas) ? inscricao!.provas : [];
     const temProva = provas.length > 0;
     const faltaInscricao = inscricao?.inscricao_prova_completa === false && temProva;
@@ -247,6 +265,7 @@ Deno.serve(async (req) => {
               </td>
             </tr>
           </table>
+          ${vigenciaTxt ? `<p style="margin:12px 0 0;font-size:14px;color:#111"><strong>Vigência:</strong> ${esc(vigenciaTxt)}</p>` : ""}
 
           ${contratosHtml}
         </div>
@@ -289,6 +308,7 @@ Deno.serve(async (req) => {
               <tr><td style="padding:4px 0;color:#777">E-mail</td><td style="padding:4px 0">${esc(emailComprador)}</td></tr>
               <tr><td style="padding:4px 0;color:#777">Rota</td><td style="padding:4px 0">${esc(rotaLabel[rota] ?? rota)}${tier ? ` · tier ${esc(tier)}` : ""}</td></tr>
               <tr><td style="padding:4px 0;color:#777">Pagamento</td><td style="padding:4px 0">${brl(venda.valor_final)}${parcelas > 1 ? ` em ${parcelas}x` : " à vista"} · ${esc(venda.forma_pagamento ?? "—")}</td></tr>
+              ${vigenciaTxt ? `<tr><td style="padding:4px 0;color:#777">Vigência</td><td style="padding:4px 0">${esc(vigenciaTxt)}</td></tr>` : ""}
               <tr><td style="padding:4px 0;color:#777">Provas</td><td style="padding:4px 0">${provasTxt}</td></tr>
               <tr><td style="padding:4px 0;color:#777">Inscrição na prova</td><td style="padding:4px 0">${temProva ? (faltaInscricao ? "PENDENTE" : "Completa") : "Não se aplica"}</td></tr>
               ${inscricao?.nb_apelido_peito ? `<tr><td style="padding:4px 0;color:#777">NB · Nome no peito</td><td style="padding:4px 0">${esc(inscricao.nb_apelido_peito)}</td></tr>` : ""}

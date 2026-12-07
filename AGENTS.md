@@ -17,6 +17,7 @@
 - Financeiro (despesas, Pix, conciliação, encargos, "Cliente desde"): `src/lib/AGENTS.md`.
 - Clube, Comunidade, Indicações e pagamentos/desafios do portal: `src/components/clube/AGENTS.md`.
 - Site público, rastreamento, fotos e Festa: `src/site/AGENTS.md`.
+- Corrida (/corrida, promoção do Semestral): `src/components/corrida/AGENTS.md`.
 - Disparo de Mensagens e WhatsApp: `src/components/disparos/AGENTS.md`.
 - Avaliações: `src/components/student/assessment/AGENTS.md`.
 - Portal do aluno (calendário, push): `src/pages/portal/AGENTS.md`.

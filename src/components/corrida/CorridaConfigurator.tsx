@@ -18,6 +18,7 @@ import PagamentoStep, { type PedidoCriado } from "./PagamentoStep";
 import {
   calcularResumoCorrida,
   descontoNbDisponivel,
+  bonusSemestralDisponivel,
   vagasRestantesNb,
   dataProva,
   brl,
@@ -260,6 +261,8 @@ const CorridaConfigurator = () => {
   });
 
   const descontoNbItem = itens.find((i) => i.tipo === "cortesia_nb") ?? null;
+  const bonusSemestralItem = itens.find((i) => i.tipo === "bonus_semestral") ?? null;
+  const bonusSemestral = bonusSemestralDisponivel(bonusSemestralItem) ? bonusSemestralItem : null;
   const descontoNbElegivel = descontoNbDisponivel(descontoNbItem);
   const vagasRestantes = vagasRestantesNb(descontoNbItem);
 
@@ -369,6 +372,7 @@ const CorridaConfigurator = () => {
       kits,
       aval,
       cortesia: descontoNb,
+      bonusSemestral,
       mipoaItem,
       provaValor: null,
     };
@@ -523,7 +527,7 @@ const CorridaConfigurator = () => {
             </Pill>
           )}
           <Pill active={efetivo === "semestral"} onClick={() => setPeriodo("semestral")}>
-            Semestral
+            Semestral{oferta.bonusSemestral ? " · +1 mês de cortesia" : ""}
           </Pill>
           <Pill active={efetivo === "anual"} onClick={() => setPeriodo("anual")}>
             Anual
@@ -546,6 +550,11 @@ const CorridaConfigurator = () => {
             {efetivo !== "mensal" && (
               <p className="text-sm text-muted-foreground mt-1">
                 {brl(Number(p.valor))} no plano {periodoLabel} · em até {maxParcelas}x
+              </p>
+            )}
+            {efetivo === "semestral" && oferta.bonusSemestral && (
+              <p className="text-sm font-semibold text-primary mt-2">
+                6 meses + 7º mês de cortesia: você treina 7 meses pelo valor de 6.
               </p>
             )}
           </div>

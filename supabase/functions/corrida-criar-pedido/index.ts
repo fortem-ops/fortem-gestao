@@ -1,4 +1,11 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import {
+  calcularVigenciaCorrida,
+  hojeIso,
+  inserirCondicaoPromocional,
+  normalizarLinhasBonus,
+  paragrafoCondicaoPromocional,
+} from "../_shared/corrida-bonus-semestral.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -282,6 +289,8 @@ Deno.serve(async (req) => {
     let parcelas = 1;
     let tipoVenda: "plano" | "servico" = "plano";
     let planoNomeCatalogo = "";
+    // Promoção do Semestral: decidida aqui, no servidor; o valor cobrado não muda.
+    let bonusSemestral: { meses: number; data_fim: string } | null = null;
 
     if (rota === "somente_provas") {
       // ---------- 4. venda avulsa de serviço ----------
@@ -343,10 +352,23 @@ Deno.serve(async (req) => {
       }
 
 
-      const hoje = new Date();
-      const dataInicio = `${hoje.getUTCFullYear()}-${pad(hoje.getUTCMonth() + 1)}-${pad(hoje.getUTCDate())}`;
-      const fim = new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth() + periodoMeses, hoje.getUTCDate()));
-      const dataFim = `${fim.getUTCFullYear()}-${pad(fim.getUTCMonth() + 1)}-${pad(fim.getUTCDate())}`;
+      const dataInicio = hojeIso();
+      let promoBonus = null;
+      if (periodo === "semestral") {
+        const { data: promoRow, error: promoErr } = await admin
+          .from("corrida_campanha_itens")
+          .select("ativo, valido_ate, vagas_totais, vagas_utilizadas")
+          .eq("tipo", "bonus_semestral")
+          .maybeSingle();
+        if (promoErr) throw new Error(`falha_promocao_semestral: ${promoErr.message}`);
+        promoBonus = promoRow;
+      }
+      const vigencia = calcularVigenciaCorrida({ periodo, dataInicio, promo: promoBonus });
+      const dataFim = vigencia.dataFim;
+      if (vigencia.mesesBonus > 0) bonusSemestral = { meses: vigencia.mesesBonus, data_fim: dataFim };
+      const obsPedido = bonusSemestral
+        ? "Pedido /corrida — aguardando pagamento · Semestral com 7º mês de cortesia"
+        : "Pedido /corrida — aguardando pagamento";
 
       const { data: plano, error: planoErr } = await admin
         .from("planos")
@@ -365,7 +387,7 @@ Deno.serve(async (req) => {
           renovacao_automatica: formaPagamento === "cartao_recorrencia",
           forma_pagamento_padrao: formaPagamento,
           parcelas_padrao: parcelas,
-          observacoes: "Pedido /corrida — aguardando pagamento",
+          observacoes: obsPedido,
         })
         .select("id")
         .single();
@@ -441,7 +463,7 @@ Deno.serve(async (req) => {
             // não existe status "pendente_pagamento" no CHECK de contratos;
             // o contrato nasce suspenso e é ativado quando o pagamento entrar
             status: "suspenso",
-            observacoes: "Pedido /corrida — aguardando pagamento",
+            observacoes: obsPedido,
           })
           .select("id")
           .single();
@@ -502,7 +524,13 @@ Deno.serve(async (req) => {
         IP_ACEITE: "",
       };
 
-      const conteudoPrincipal = preencher(templatePrincipal.conteudo, baseVars);
+      let conteudoPrincipal = preencher(templatePrincipal.conteudo, baseVars);
+      if (bonusSemestral) {
+        // o período contratado segue de 6 meses; a cortesia entra como parágrafo próprio
+        const paragrafo = paragrafoCondicaoPromocional(bonusSemestral.data_fim);
+        conteudoPrincipal = inserirCondicaoPromocional(conteudoPrincipal, baseVars.VIGENCIA_TEXTO, paragrafo);
+        baseVars.CONDICAO_PROMOCIONAL = paragrafo;
+      }
       const { data: docPrincipal, error: docErr } = await admin
         .from("contratos_documentos")
         .insert({
@@ -583,8 +611,13 @@ Deno.serve(async (req) => {
       }
 
 
-      nomeSnapshot = `${catalogo.nome} (${periodo === "mensal" ? "mensal" : "anual"}) — pedido /corrida`;
+      nomeSnapshot = `${catalogo.nome} (${periodo}) — pedido /corrida`;
     }
+
+    // a linha de cortesia do resumo só existe quando o servidor concedeu o bônus
+    const pedidoResumoVenda = Array.isArray(pedidoResumo?.linhas)
+      ? { ...pedidoResumo, linhas: normalizarLinhasBonus(pedidoResumo.linhas, Boolean(bonusSemestral)) }
+      : pedidoResumo;
 
     // ---------- 5. venda ----------
     const { data: venda, error: vendaErr } = await admin
@@ -604,7 +637,7 @@ Deno.serve(async (req) => {
         status_pagamento: "pendente",
         plano_id: planoId,
         idempotency_key: idempotencyKey,
-        observacoes: JSON.stringify({ rota, tier: body?.tier ?? null, cortesia_nb: Boolean(cortesiaNb?.ativo), pedidoResumo }).slice(0, 4000),
+        observacoes: JSON.stringify({ rota, tier: body?.tier ?? null, cortesia_nb: Boolean(cortesiaNb?.ativo), bonus_semestral: bonusSemestral, pedidoResumo: pedidoResumoVenda }).slice(0, 4000),
       })
       .select("id")
       .single();
@@ -636,6 +669,7 @@ Deno.serve(async (req) => {
       venda_id: vendaId,
       contratos_documentos_ids: documentosIds,
       contratos_documentos: documentos,
+      bonus_semestral: bonusSemestral,
       cartao_token: cartaoTokenValor,
     });
   } catch (err) {

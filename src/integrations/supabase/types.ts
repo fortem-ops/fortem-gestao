@@ -3837,6 +3837,25 @@ export type Database = {
           },
         ]
       }
+      corrida_bonus_semestral_usos: {
+        Row: {
+          created_at: string
+          dentro_do_limite: boolean
+          venda_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dentro_do_limite: boolean
+          venda_id: string
+        }
+        Update: {
+          created_at?: string
+          dentro_do_limite?: boolean
+          venda_id?: string
+        }
+        Relationships: []
+      }
       corrida_campanha_itens: {
         Row: {
           ativo: boolean
@@ -15539,6 +15558,15 @@ export type Database = {
       fn_coordenador_tarefas: {
         Args: Record<PropertyKey, never>
         Returns: string
+      }
+      fn_corrida_bonus_semestral_consumir: {
+        Args: { p_venda_id: string }
+        Returns: {
+          dentro_do_limite: boolean
+          registrado: boolean
+          vagas_totais: number
+          vagas_utilizadas: number
+        }[]
       }
       fn_corrida_consumir_vaga_nb: {
         Args: Record<PropertyKey, never>

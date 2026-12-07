@@ -56,3 +56,7 @@
 - [x] Calendário da Equipe — Fase 4 entregue (link pessoal para Google/iPhone, só leitura, revogável); aguarda Publish.
 - [x] Link de calendário do portal do aluno — etapa 1 entregue (hash, só ativo/avulso, 60/h, renovar/desconectar, revogação pelo admin); aguarda Publish.
 - [ ] Link de calendário do portal do aluno — etapa 2: remover coluna token em texto, gatilhos antigos e políticas diretas (aguarda conferência e aprovação do dono).
+- [x] Corrida — promoção do Semestral (7º mês de cortesia) construída e desligada; liga em Inscrições da Corrida após o dono definir validade e vagas. Aguarda Publish.
+- [ ] Corrida — pendências da promoção: texto do banner quando a promoção acabar; texto de cancelamento da FAQ (cita só anual); bônus na venda de balcão (2ª etapa).
+- [ ] Corrida — servidor recalcular o total do pedido em `corrida-criar-pedido` (hoje confia no valor do navegador); aguarda autorização do dono.
+- [ ] Corrida — `fn_calcular_rescisao` usa base de 12 meses também para contratos semestrais; conferir com o dono.

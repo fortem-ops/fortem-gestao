@@ -1,0 +1,6 @@
+# Corrida (site /corrida e painel de inscrições)
+
+- Promoção do Semestral (7º mês de cortesia): regra pura em `supabase/functions/_shared/corrida-bonus-semestral.ts`; liga/desliga, validade e vagas na linha `bonus_semestral` de `corrida_campanha_itens` (painel em Inscrições da Corrida). Quem concede é `corrida-criar-pedido`: só `data_fim` (plano e contrato) ganha os meses de bônus; valor, parcelas, `duracao_meses` e `vigencia_tipo` ficam os do período pago, e o bônus fica em `vendas.observacoes.bonus_semestral`. Por quê: o navegador só exibe, e cobrança, relatórios e multa seguem sobre os meses pagos.
+- Contrato com bônus: o modelo não muda; o parágrafo "Condição promocional" é inserido após a linha "Vigência:" e o pedido falha se a âncora não existir. Por quê: um campo novo no modelo vazaria literal nos contratos de balcão gerados pelo app já publicado.
+- A linha "7º mês de cortesia" do resumo vem do navegador: pedido e e-mail passam por `normalizarLinhasBonus`, que só a mantém se a venda tem o bônus. Por quê: nunca prometer por e-mail o que o servidor não concedeu.
+- Vaga do bônus: `fn_corrida_bonus_semestral_consumir(venda)` (só service_role), uma vez por venda em `corrida_bonus_semestral_usos`, chamada só com pagamento aprovado; acima do limite o bônus é mantido e vira aviso em `system_logs`. Por quê: o contrato aceito já descreve o mês extra.

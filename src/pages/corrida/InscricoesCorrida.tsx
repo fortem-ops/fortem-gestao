@@ -23,6 +23,7 @@ import { Flag, Check } from "lucide-react";
 import { useUserRoles } from "@/hooks/useUserRoles";
 import { InscricaoCpfRevealField } from "@/components/corrida/InscricaoCpfRevealField";
 import VagasNbCard from "@/components/corrida/VagasNbCard";
+import BonusSemestralCard from "@/components/corrida/BonusSemestralCard";
 import { GerarLinkPagamento } from "@/components/pagamentos/GerarLinkPagamento";
 
 type InscricaoBase = Tables<"corrida_inscricoes_prova">;
@@ -295,6 +296,7 @@ export default function InscricoesCorrida() {
         </div>
       </div>
 
+      <BonusSemestralCard podeEditar={isCoordAdmin} />
       <VagasNbCard podeEditar={isCoordAdmin} />
 
       <Card className="p-4 flex flex-col sm:flex-row gap-3">

@@ -51,6 +51,23 @@ export interface CampanhaItem {
   valido_ate?: string | null;
   vagas_totais?: number | null;
   vagas_utilizadas?: number | null;
+  ativo?: boolean | null;
+}
+
+/** Linha do resumo do 7º mês de cortesia (mesmo texto usado pelo servidor). */
+export const LINHA_BONUS_LABEL = "7º mês de cortesia — Plano Semestral";
+export const LINHA_BONUS_NOTA = "6 meses + 1 mês de cortesia, sem custo";
+
+/**
+ * Promoção "feche 6 meses e o 7º é cortesia": ligada, dentro da validade e com vaga.
+ * Só orienta a tela; quem concede o bônus é o servidor, ao criar o pedido.
+ */
+export function bonusSemestralDisponivel(item?: CampanhaItem | null, hoje: Date = new Date()) {
+  if (!item || item.ativo !== true) return false;
+  if (!item.valido_ate || item.valido_ate < hoje.toISOString().slice(0, 10)) return false;
+  const totais = item.vagas_totais ?? null;
+  if (totais !== null && (item.vagas_utilizadas ?? 0) >= totais) return false;
+  return true;
 }
 
 /** Valor cheio da inscrição NB 42k, derivado do banco: a linha cortesia_nb é 50% OFF. */
@@ -106,6 +123,8 @@ export interface OfertaCorrida {
   kits: CampanhaItem[];
   aval?: CampanhaItem | null;
   cortesia?: CampanhaItem | null;
+  /** Item da promoção do Semestral, só quando disponível. */
+  bonusSemestral?: CampanhaItem | null;
   mipoaItem?: CampanhaItem | null;
   provaValor?: ((prova: ProvaKey, distancia: Distancia) => CampanhaItem | undefined) | null;
 }
@@ -192,6 +211,10 @@ export function calcularResumoCorrida(params: ResumoParams): ResumoCorrida | nul
           nota: `${brl(Number(p.valor))} em até ${parcelasMax}x`,
         });
         hoje += Number(p.valor);
+        // 7º mês de cortesia: só no Semestral; não altera o total.
+        if (efetivo === "semestral" && oferta.bonusSemestral) {
+          linhas.push({ label: LINHA_BONUS_LABEL, valor: 0, nota: LINHA_BONUS_NOTA });
+        }
       }
     }
     const descontoNbAtivo = incluirNb && oferta.cortesia && efetivo === "anual";

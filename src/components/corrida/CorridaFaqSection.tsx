@@ -1,7 +1,7 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { brl, valorCheioNb } from "@/lib/corridaPreco";
+import { bonusSemestralDisponivel, type CampanhaItem } from "@/lib/corridaPreco";
 import { ScrollReveal } from "./ScrollReveal";
 
 const faqs = [
@@ -19,27 +19,25 @@ const faqs = [
   },
 ];
 
-const fmt = (v: number) => brl(v).replace(/\u00a0/g, " ");
-
 const CorridaFaqSection = () => {
-  // Valor da condição NB vem de corrida_campanha_itens (linha cortesia_nb, 50% OFF).
-  const { data: nb } = useQuery({
-    queryKey: ["corrida-faq-cortesia-nb"],
+  // Promoção do Semestral: a pergunta só aparece enquanto ela estiver disponível.
+  const { data: bonus } = useQuery({
+    queryKey: ["corrida-faq-bonus-semestral"],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("corrida_campanha_itens")
-        .select("valor")
-        .eq("tipo", "cortesia_nb")
+        .select("ativo, valido_ate, vagas_totais, vagas_utilizadas")
+        .eq("tipo", "bonus_semestral")
         .maybeSingle();
       if (error) throw error;
       return data;
     },
   });
   const itens = [...faqs];
-  if (nb && Number(nb.valor) > 0) {
+  if (bonusSemestralDisponivel(bonus as CampanhaItem | null)) {
     itens.splice(2, 0, {
-      q: "Como funciona a inscrição da NB 42k 2027 com 50% de desconto?",
-      a: `Ao fechar seu plano, você garante a inscrição na NB 42k 2027 por ${fmt(Number(nb.valor))} — metade dos ${fmt(valorCheioNb(nb)!)}. São apenas 10 vagas nessa condição, válidas até 30/11 ou enquanto durarem as vagas, o que acontecer primeiro.`,
+      q: "Como funciona o 7º mês de cortesia?",
+      a: `Ao fechar o plano Semestral, você paga os 6 meses e recebe mais 1 mês de assessoria sem custo, ao final do período. O valor e o parcelamento não mudam, e a data final já aparece no seu contrato. A condição vale para pedidos feitos até ${bonus!.valido_ate.split("-").reverse().join("/")}${bonus!.vagas_totais != null ? " ou enquanto durarem as vagas" : ""}. O mês de cortesia não tem valor financeiro e não gera devolução em caso de cancelamento.`,
     });
   }
   return (
