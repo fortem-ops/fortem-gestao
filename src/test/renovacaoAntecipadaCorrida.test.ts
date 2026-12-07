@@ -29,7 +29,8 @@ describe("Renovação antecipada e plano futuro", () => {
       atividade: "corrida",
       ativo: true,
       data_inicio: "2025-12-05",
-      data_fim: "2026-12-05",
+      // data distante: o teste não pode depender do dia em que roda
+      data_fim: "2099-12-04",
       created_at: "2026-08-12T14:41:39Z",
     };
     const futuro: PlanoLike = {

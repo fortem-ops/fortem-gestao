@@ -92,7 +92,7 @@ describe.sequential("Calendário da Equipe — Fase 3 (push)", () => {
     expect(c).toHaveLength(1);
     expect(c[0].user_ids).toEqual([prof, outro].sort());
     expect(c[0].gatilho).toBe("calendario_evento");
-    expect(c[0].titulo).toMatch(/^Nova Reunião Técnica: \w{3} \d{2}\/\d{2}, 09:00–10:00$/);
+    expect(c[0].titulo).toMatch(/^Nova Reunião Técnica: \S{3} \d{2}\/\d{2}, 09:00–10:00$/);
     expect(c[0].url).toBe(`/calendario-equipe?visao=dia&data=${em(3, "09:00").slice(0, 10)}`);
   });
 
@@ -113,8 +113,8 @@ describe.sequential("Calendário da Equipe — Fase 3 (push)", () => {
     const c = await chamadas();
     expect(c).toHaveLength(1);
     expect(tipoMsg(c[0])).toBe("remarcado");
-    expect(c[0].titulo).toMatch(/^Reunião Técnica remarcada: \w{3} \d{2}\/\d{2}, 15:00$/);
-    expect(c[0].corpo).toMatch(/^Antes: \w{3} \d{2}\/\d{2}, 09:00/);
+    expect(c[0].titulo).toMatch(/^Reunião Técnica remarcada: \S{3} \d{2}\/\d{2}, 15:00$/);
+    expect(c[0].corpo).toMatch(/^Antes: \S{3} \d{2}\/\d{2}, 09:00/);
   });
 
   it("adicionado recebe criado e removido recebe 'cancelada para você'", async () => {
@@ -135,7 +135,7 @@ describe.sequential("Calendário da Equipe — Fase 3 (push)", () => {
     const c = await chamadas();
     expect(c).toHaveLength(1);
     expect(c[0].user_ids).toEqual([admin, prof].sort());
-    expect(c[0].titulo).toMatch(/^Reunião Técnica cancelada: \w{3} \d{2}\/\d{2}, 09:00$/);
+    expect(c[0].titulo).toMatch(/^Reunião Técnica cancelada: \S{3} \d{2}\/\d{2}, 09:00$/);
   });
 
   it("série: um aviso ao criar, ao editar 'este e os próximos', ao recriar e ao cancelar os próximos", async () => {
