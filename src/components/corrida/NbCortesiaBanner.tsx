@@ -2,14 +2,14 @@ import { motion } from "framer-motion";
 import { Check } from "lucide-react";
 
 const BENEFICIOS = [
-  "Inscrição da prova com 50% de desconto",
+  "7º mês de cortesia ao fechar o plano semestral",
   "Briefing pré-prova",
   "Retiramos seu kit da prova",
   "Acesso à estrutura da Fortem no dia da prova",
 ];
 
 /**
- * Abertura institucional da página /corrida: campanha NB 42k 2027.
+ * Abertura institucional da página /corrida: promoção do plano semestral.
  * Sem interações — a escolha de caminho acontece na seção seguinte.
  */
 interface NbCortesiaBannerProps {
@@ -51,17 +51,17 @@ const NbCortesiaBanner = ({ logoTopOffset = 0 }: NbCortesiaBannerProps) => {
           </div>
 
           <h1 className="font-display text-3xl md:text-5xl lg:text-6xl font-bold text-accent-foreground leading-tight max-w-4xl mx-auto">
-            Matricule-se agora e garanta sua inscrição na{" "}
-            <span className="text-primary">NB 42k 2027</span> por metade do preço.
+            Feche 6 meses de assessoria de corrida e{" "}
+            <span className="text-primary">ganhe o 7º mês de cortesia</span>.
           </h1>
 
           <p className="mt-6 text-lg md:text-2xl text-accent-foreground/80 font-light">
-            Vagas limitadas — válido até 30/11 ou enquanto durarem as vagas.
+            Plano semestral com 1 mês de bônus. Vagas limitadas.
           </p>
 
           <div className="mt-4 flex items-center justify-center opacity-80">
             <span className="text-[10px] uppercase tracking-[0.3em] text-accent-foreground/60">
-              Inscrição com 50% OFF
+              6 meses + 1 de cortesia
             </span>
           </div>
 
