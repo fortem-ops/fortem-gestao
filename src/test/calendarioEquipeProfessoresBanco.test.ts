@@ -2,7 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-// Fase 4 do Calendário da Equipe: link ICS pessoal. Só PGlite local; nada vai ao banco da nuvem.
+// Visibilidade da tela e isolamento do ICS. Fixtures apenas em PGlite local.
 const DIR = "drizzle/migrations";
 const acha = (re: RegExp) => {
   const f = existsSync(DIR) ? readdirSync(DIR).find((n) => re.test(n)) : undefined;
@@ -42,7 +42,6 @@ const feed = async (token: string): Promise<Feed> => {
   await db.exec("RESET ROLE");
   return (await db.query<{ r: Feed }>("SELECT fn_equipe_calendario_feed($1) AS r", [token])).rows[0].r;
 };
-const ids = (f: Feed) => (f.itens ?? []).map((i) => i.id);
 const PAPEIS = [admin, coord, prof, outro, nutri];
 
 beforeAll(async () => {
@@ -81,6 +80,8 @@ beforeAll(async () => {
     [tipoReuniao, titulo, `${D}T${h}:00-03:00`, `${D}T${h.replace(/^(\d\d)/, (x) => String(Number(x) + 1).padStart(2, "0"))}:00-03:00`, `{${part.join(",")}}`]).then((r) => r[0].id);
   evProf = await criar("Reunião Técnica", "17", [prof]);
   evOutro = await criar("Conversa reservada", "18", [outro]);
+  await como(admin, "INSERT INTO equipe_evento_notas(evento_id,texto) VALUES ($1,'Nota restrita')", [evOutro]);
+  await como(admin, "INSERT INTO equipe_evento_combinados(evento_id,texto) VALUES ($1,'Combinado restrito')", [evOutro]);
   evCancelado = await criar("Reunião cancelada", "19", [prof]);
   await db.exec(`UPDATE equipe_eventos SET status='cancelado' WHERE id='${evCancelado}'`);
   if (F4) await db.exec(readFileSync(F4, "utf8"));
@@ -130,6 +131,7 @@ describe.sequential("Calendário completo para professores, participação e pri
   it("eventos, pauta, participantes, notas e combinados alheios continuam protegidos", async () => {
     for (const tabela of ["equipe_eventos", "equipe_evento_participantes", "equipe_evento_notas", "equipe_evento_combinados"]) {
       const coluna = tabela === "equipe_eventos" ? "id" : "evento_id";
+      expect(await como<Lin>(outro, `SELECT * FROM ${tabela} WHERE ${coluna}=$1`, [evOutro])).toHaveLength(1);
       expect(await como<Lin>(prof, `SELECT * FROM ${tabela} WHERE ${coluna}=$1`, [evOutro])).toEqual([]);
     }
     expect(await como<{ ok: boolean }>(prof, "SELECT fn_eq_pode_ver($1,$2) AS ok", [evOutro,prof])).toEqual([{ok:false}]);
