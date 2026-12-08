@@ -61,12 +61,21 @@ export default function CalendarioEquipe() {
   });
 
   const equipe = useQuery({
-    queryKey: ["calendario-equipe-pessoas"],
+    queryKey: ["calendario-equipe-pessoas", user?.id, podeVerEquipe],
     queryFn: async () => {
       const { data: d, error } = await supabase.rpc("fn_listar_profissionais");
       if (error) throw error;
-      return d ?? [];
+      const profissionais = d ?? [];
+      if (!podeVerEquipe || !profissionais.length) return profissionais;
+      // A RPC escolhe um cargo por pessoa; gestores leem todos via RLS, sem mudar a lista de pessoas.
+      const { data: papeisEquipe, error: erroPapeis } = await supabase.from("user_roles")
+        .select("user_id, role").in("user_id", profissionais.map((p) => p.user_id));
+      if (erroPapeis) throw erroPapeis;
+      return profissionais.flatMap((p) => (papeisEquipe ?? [])
+        .filter((r) => r.user_id === p.user_id && r.role !== "aluno")
+        .map((r) => ({ ...p, role: r.role })));
     },
+    enabled: !!user,
     staleTime: 10 * 60_000,
   });
   const { pessoas, nomes, cargosPorPessoa } = useMemo(() => {
