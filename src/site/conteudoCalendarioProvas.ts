@@ -18,6 +18,7 @@ export type ProvaCalendario = {
 const DIST_EQUIPE = ["5 KM", "10 KM", "21 KM"];
 
 export const CALENDARIO_PROVAS_2027: ProvaCalendario[] = [
+  { id: "ttt-torres-tramandai-2027", data: "2027-01-16", nome: "TTT - Travessia Torres Tramandaí", distancias: ["Octeto"] },
   { id: "meia-usina-gasometro-2027", data: "2027-04-25", nome: "1ª MEIA MARATONA DA USINA DO GASÔMETRO", distancias: DIST_EQUIPE },
   { id: "maratona-poa-2027", data: "2027-06-05", nome: "42ª MARATONA INTERNACIONAL DE PORTO ALEGRE", distancias: DIST_EQUIPE },
   { id: "meia-mercado-publico-2027", data: "2027-10-03", nome: "3ª MEIA MARATONA DO MERCADO PÚBLICO", distancias: DIST_EQUIPE },
