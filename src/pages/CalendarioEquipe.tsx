@@ -33,25 +33,36 @@ const fmt = (d: string, o: Intl.DateTimeFormatOptions) => new Date(`${d}T12:00:0
 export default function CalendarioEquipe() {
   const { user } = useAuth();
   const { data: papeis } = useUserRoles();
-  const podeVerEquipe = !!papeis?.isCoordAdmin;
+  const podeGerir = !!papeis?.isCoordAdmin;
+  const professor = useQuery({
+    queryKey: ["calendario-equipe-professor", user?.id],
+    queryFn: async () => {
+      if (!user) return false;
+      const { data: temPapel, error } = await supabase.rpc("has_role", { _user_id: user.id, _role: "professor" });
+      if (error) throw error;
+      return temPapel === true;
+    },
+    enabled: !!user,
+  });
+  const podeVerEquipe = podeGerir || professor.data === true;
   const qc = useQueryClient();
   const [params, setParams] = useSearchParams();
   const visao = (VISOES.some((x) => x.v === params.get("visao")) ? params.get("visao") : "semana") as Visao;
   const data = /^\d{4}-\d{2}-\d{2}$/.test(params.get("data") ?? "") ? (params.get("data") as string) : hojeBrasilia();
-  const ladoALado = visao === "dia" && podeVerEquipe && params.get("lado") === "1";
+  const ladoALado = visao === "dia" && podeGerir && params.get("lado") === "1";
   const setParam = (p: Record<string, string | null>) => {
     const n = new URLSearchParams(params);
     for (const [k, v] of Object.entries(p)) { if (v === null) n.delete(k); else n.set(k, v); }
     setParams(n, { replace: true });
   };
 
-  const [filtros, setFiltros] = useState<FiltrosCalendario>(() => carregarFiltrosSalvos(user?.id, podeVerEquipe));
-  useEffect(() => { setFiltros(carregarFiltrosSalvos(user?.id, podeVerEquipe)); }, [user?.id, podeVerEquipe]);
+  const [filtros, setFiltros] = useState<FiltrosCalendario>(() => carregarFiltrosSalvos(user?.id, podeGerir));
+  useEffect(() => { setFiltros(carregarFiltrosSalvos(user?.id, podeGerir)); }, [user?.id, podeGerir]);
   const mudarFiltros = (f: FiltrosCalendario) => { setFiltros(f); salvarFiltros(user?.id, f); };
 
   const { inicio, fim } = intervaloDaVisao(visao, data);
   const consulta = useQuery({
-    queryKey: ["calendario-equipe", inicio, fim, filtros.grade],
+    queryKey: ["calendario-equipe", user?.id, podeVerEquipe, inicio, fim, filtros.grade],
     queryFn: async () => {
       const { data: d, error } = await supabase.rpc("fn_calendario_equipe", { p_inicio: inicio, p_fim: fim, p_incluir_grade: filtros.grade });
       if (error) throw error;
@@ -61,12 +72,12 @@ export default function CalendarioEquipe() {
   });
 
   const equipe = useQuery({
-    queryKey: ["calendario-equipe-pessoas", user?.id, podeVerEquipe],
+    queryKey: ["calendario-equipe-pessoas", user?.id, podeGerir],
     queryFn: async () => {
       const { data: d, error } = await supabase.rpc("fn_listar_profissionais");
       if (error) throw error;
       const profissionais = d ?? [];
-      if (!podeVerEquipe || !profissionais.length) return profissionais;
+      if (!podeGerir || !profissionais.length) return profissionais;
       // A RPC escolhe um cargo por pessoa; gestores leem todos via RLS, sem mudar a lista de pessoas.
       const { data: papeisEquipe, error: erroPapeis } = await supabase.from("user_roles")
         .select("user_id, role").in("user_id", profissionais.map((p) => p.user_id));
@@ -115,7 +126,7 @@ export default function CalendarioEquipe() {
       if (error) throw error;
       return (d ?? []).map((r): PessoaEquipe => ({ id: r.user_id, nome: r.full_name, papeis: r.papeis ?? [] }));
     },
-    enabled: !!user && podeVerEquipe,
+    enabled: !!user && podeGerir,
     staleTime: 10 * 60_000,
   });
   const tiposFiltro = useMemo(() => [
@@ -131,8 +142,8 @@ export default function CalendarioEquipe() {
   const recarregar = () => { void qc.invalidateQueries({ queryKey: ["calendario-equipe"] }); void qc.invalidateQueries({ queryKey: ["eq-evento"] }); };
 
   const itens = useMemo(
-    () => aplicarFiltros(consulta.data ?? [], filtros, { podeVerEquipe, cargosPorPessoa }),
-    [consulta.data, filtros, podeVerEquipe, cargosPorPessoa],
+    () => aplicarFiltros(consulta.data ?? [], filtros, { podeVerEquipe, cargosPorPessoa, usuarioId: user?.id }),
+    [consulta.data, filtros, podeVerEquipe, cargosPorPessoa, user?.id],
   );
 
   // Clique: abre o mesmo diálogo da Agenda de Serviços com a linha completa.
@@ -140,7 +151,10 @@ export default function CalendarioEquipe() {
   const [cellDate, setCellDate] = useState<Date | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const abrir = async (it: ItemCalendario) => {
-    if (it.origem === "evento") { setEventoAberto(it.id); return; }
+    if (it.origem === "evento") {
+      if (podeGerir || (user && it.participantes.includes(user.id))) setEventoAberto(it.id);
+      return;
+    }
     const { data: linha, error } = await supabase.from("agenda_servicos").select("*").eq("id", it.id).maybeSingle();
     if (error || !linha) { toast.error("Não foi possível abrir este agendamento."); return; }
     const dia = chaveDia(emBrasilia(it.inicio));
@@ -202,11 +216,11 @@ export default function CalendarioEquipe() {
               </button>
             ))}
           </div>
-          {podeVerEquipe && (
+          {podeGerir && (
             <Button size="sm" onClick={() => { setEdicao(null); setNovoAberto(true); }}><Plus className="mr-1.5 h-4 w-4" />Novo evento</Button>
           )}
           <Button variant="outline" size="sm" onClick={() => setSincAberto(true)}><CalendarSync className="mr-1.5 h-4 w-4" />Sincronizar com meu calendário</Button>
-          {visao === "dia" && podeVerEquipe && (
+          {visao === "dia" && podeGerir && (
             <Button variant={ladoALado ? "default" : "outline"} size="sm" onClick={() => setParam({ lado: ladoALado ? null : "1" })}>Equipe lado a lado</Button>
           )}
         </div>
@@ -221,8 +235,8 @@ export default function CalendarioEquipe() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <FiltrosPainel filtros={filtros} onChange={mudarFiltros} podeVerEquipe={podeVerEquipe} pessoas={pessoas}
-          tipos={tiposFiltro} onGerenciarTipos={podeVerEquipe ? () => setTiposAberto(true) : undefined} />
+        <FiltrosPainel filtros={filtros} onChange={mudarFiltros} podeVerEquipe={podeVerEquipe} podeGerir={podeGerir} pessoas={pessoas}
+          tipos={tiposFiltro} onGerenciarTipos={podeGerir ? () => setTiposAberto(true) : undefined} />
         <main className="min-w-0">
           {consulta.isError ? (
             <p className="rounded-lg border border-border bg-card p-8 text-center text-sm text-destructive">Não foi possível carregar o calendário.</p>
@@ -238,15 +252,15 @@ export default function CalendarioEquipe() {
 
       <AddAgendaDialog open={dialogOpen} onOpenChange={aoFechar} editEvent={editEvent} cellDate={cellDate}
         onSaved={() => qc.invalidateQueries({ queryKey: ["calendario-equipe"] })} />
-      {podeVerEquipe && (
+      {podeGerir && (
         <NovoEventoDialog open={novoAberto} onOpenChange={(o) => { setNovoAberto(o); if (!o) setEdicao(null); }}
           tipos={tiposEv.data ?? []} pessoas={ativas.data ?? []} dataInicial={data} edicao={edicao} criadorId={user?.id} onSaved={recarregar} />
       )}
       <EventoDetalhePainel eventoId={eventoAberto} onClose={() => setEventoAberto(null)} onAbrirEvento={setEventoAberto}
-        onEditar={(e) => { setEdicao(e); setNovoAberto(true); }} podeGerir={podeVerEquipe}
+        onEditar={(e) => { setEdicao(e); setNovoAberto(true); }} podeGerir={podeGerir}
         tipos={tiposEv.data ?? []} pessoas={ativas.data ?? []} nomes={nomes} />
       <SincronizarCalendarioDialog open={sincAberto} onOpenChange={setSincAberto} isAdmin={!!papeis?.isAdmin} />
-      {podeVerEquipe && <TiposEventoDialog open={tiposAberto} onOpenChange={setTiposAberto} tipos={tiposEv.data ?? []} cores={cores.data ?? []} />}
+      {podeGerir && <TiposEventoDialog open={tiposAberto} onOpenChange={setTiposAberto} tipos={tiposEv.data ?? []} cores={cores.data ?? []} />}
     </div>
   );
 }

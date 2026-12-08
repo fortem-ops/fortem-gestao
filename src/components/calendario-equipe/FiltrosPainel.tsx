@@ -12,6 +12,7 @@ interface Props {
   filtros: FiltrosCalendario;
   onChange: (f: FiltrosCalendario) => void;
   podeVerEquipe: boolean;
+  podeGerir: boolean;
   pessoas: { id: string; nome: string }[];
   /** Tipos exibidos (serviços + tipos de evento), com a cor atual. */
   tipos?: { atividade: string; rotulo: string; cor: string }[];
@@ -20,7 +21,7 @@ interface Props {
 
 function alternar<T>(lista: T[], v: T): T[] { return lista.includes(v) ? lista.filter((x) => x !== v) : [...lista, v]; }
 
-export function FiltrosPainel({ filtros: f, onChange, podeVerEquipe, pessoas, tipos = TIPOS, onGerenciarTipos }: Props) {
+export function FiltrosPainel({ filtros: f, onChange, podeVerEquipe, podeGerir, pessoas, tipos = TIPOS, onGerenciarTipos }: Props) {
   const [busca, setBusca] = useState("");
   const set = (p: Partial<FiltrosCalendario>) => onChange({ ...f, ...p });
   const visiveis = pessoas.filter((p) => p.nome.toLowerCase().includes(busca.trim().toLowerCase()));
@@ -32,10 +33,10 @@ export function FiltrosPainel({ filtros: f, onChange, podeVerEquipe, pessoas, ti
         <h2 className={titulo}>Visualizar</h2>
         <div className="grid grid-cols-2 gap-1 rounded-md bg-muted p-1">
           {(["meus", "equipe"] as const).filter((v) => v === "meus" || podeVerEquipe).map((v) => (
-            <button key={v} type="button" onClick={() => set({ escopo: v })}
+            <Button key={v} type="button" variant="ghost" onClick={() => set({ escopo: v })}
               className={cn("rounded px-2 py-1 text-xs font-medium", (f.escopo === v || !podeVerEquipe) ? "bg-background shadow-sm" : "text-muted-foreground")}>
               {v === "meus" ? "Só os meus" : "Equipe toda"}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -56,7 +57,7 @@ export function FiltrosPainel({ filtros: f, onChange, podeVerEquipe, pessoas, ti
           </label>
         ))}
       </div>
-      {podeVerEquipe && (
+      {podeGerir && (
         <>
           <div className={secao}>
             <h2 className={titulo}>Cargo</h2>

@@ -2437,6 +2437,13 @@
       "when": 1796684307432,
       "tag": "0347_corrida_bonus_semestral",
       "breakpoints": true
+    },
+    {
+      "idx": 348,
+      "version": "7",
+      "when": 1796744028134,
+      "tag": "0348_calendario_equipe_professores",
+      "breakpoints": true
     }
   ]
 }

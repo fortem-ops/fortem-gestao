@@ -15754,34 +15754,64 @@ export type Database = {
         Returns: string
       }
       fn_eq_gestor: { Args: { p_uid: string }; Returns: boolean }
-      fn_eq_itens_do_usuario: {
-        Args: {
-          p_fim: string
-          p_incluir_cancelados: boolean
-          p_incluir_grade: boolean
-          p_inicio: string
-          p_user: string
-        }
-        Returns: {
-          aluno_nome: string
-          atualizado_em: string
-          consultor_id: string
-          cor: string
-          fim: string
-          grade: boolean
-          id: string
-          inicio: string
-          local: string
-          meu: boolean
-          origem: string
-          participantes: string[]
-          profissional_id: string
-          recovery: boolean
-          status: string
-          tipo: string
-          titulo: string
-        }[]
-      }
+      fn_eq_itens_do_usuario:
+        | {
+            Args: {
+              p_fim: string
+              p_incluir_cancelados: boolean
+              p_incluir_grade: boolean
+              p_inicio: string
+              p_user: string
+            }
+            Returns: {
+              aluno_nome: string
+              atualizado_em: string
+              consultor_id: string
+              cor: string
+              fim: string
+              grade: boolean
+              id: string
+              inicio: string
+              local: string
+              meu: boolean
+              origem: string
+              participantes: string[]
+              profissional_id: string
+              recovery: boolean
+              status: string
+              tipo: string
+              titulo: string
+            }[]
+          }
+        | {
+            Args: {
+              p_equipe_toda: boolean
+              p_fim: string
+              p_incluir_cancelados: boolean
+              p_incluir_grade: boolean
+              p_inicio: string
+              p_user: string
+            }
+            Returns: {
+              aluno_nome: string
+              atualizado_em: string
+              consultor_id: string
+              cor: string
+              fim: string
+              grade: boolean
+              id: string
+              inicio: string
+              local: string
+              meu: boolean
+              origem: string
+              participantes: string[]
+              profissional_id: string
+              recovery: boolean
+              status: string
+              tipo: string
+              titulo: string
+            }[]
+          }
       fn_eq_notas_abertas: { Args: { p_evento: string }; Returns: boolean }
       fn_eq_ocorrencias: {
         Args: { p_ate: string; p_inicio: string; p_repetir: string }

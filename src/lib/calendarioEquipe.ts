@@ -131,11 +131,11 @@ export interface FiltrosCalendario {
 }
 export const FILTROS_PADRAO: FiltrosCalendario = { escopo: "meus", tiposOcultos: [], cargos: [], pessoas: [], grade: false, fimDeSemana: false };
 
-export interface ContextoFiltro { podeVerEquipe: boolean; cargosPorPessoa: Record<string, Cargo[]> }
+export interface ContextoFiltro { podeVerEquipe: boolean; cargosPorPessoa: Record<string, Cargo[]>; usuarioId?: string }
 
 /**
  * Recovery é de todos: ignora escopo, pessoas e cargos; só some se o tipo for desmarcado.
- * "Só os meus" usa `meu` do servidor (profissional ou consultor).
+ * "Só os meus": eventos exigem participação, nunca apenas autoria; serviços usam `meu` do servidor.
  */
 export function aplicarFiltros(itens: ItemCalendario[], f: FiltrosCalendario, ctx: ContextoFiltro): ItemCalendario[] {
   const soMeus = f.escopo === "meus" || !ctx.podeVerEquipe;
@@ -143,7 +143,9 @@ export function aplicarFiltros(itens: ItemCalendario[], f: FiltrosCalendario, ct
     if (it.grade && !f.grade) return false;
     if (f.tiposOcultos.includes(it.tipo)) return false;
     if (ehRecovery(it)) return true;
-    if (soMeus && !it.meu) return false;
+    const meu = it.origem === "evento" && ctx.usuarioId
+      ? (it.participantes ?? []).includes(ctx.usuarioId) : it.meu;
+    if (soMeus && !meu) return false;
     const part = it.participantes ?? [];
     if (f.pessoas.length && !part.some((p) => f.pessoas.includes(p))) return false;
     if (f.cargos.length && !part.some((p) => (ctx.cargosPorPessoa[p] ?? []).some((c) => f.cargos.includes(c)))) return false;
