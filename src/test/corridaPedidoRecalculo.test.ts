@@ -32,7 +32,7 @@ const item = (over: Partial<CampanhaItem>): CampanhaItem => ({
   descricao: null, valor: 0, isento: false, condicao: null, valido_ate: "2026-12-31", ativo: true,
   vagas_totais: null, vagas_utilizadas: 0, ...over,
 });
-const ITENS = (bonusLigado = true): CampanhaItem[] => [
+const ITENS = (bonusLigado = true, nbLigada = false): CampanhaItem[] => [
   item({ tipo: "bonus_semestral", rota: "ambos", isento: true, ativo: bonusLigado, valido_ate: "2099-12-31" }),
   item({ tipo: "kit_fortem", rota: "prospect", nivel: "kit_1", descricao: "Kit 1", valor: 79 }),
   // kit vencido em agosto: o visitante não vê, então não pode entrar na conta
@@ -40,14 +40,15 @@ const ITENS = (bonusLigado = true): CampanhaItem[] => [
   item({ tipo: "kit_fortem", rota: "aluno", nivel: "kit_1", descricao: "Kit aluno", isento: true, ativo: false }),
   item({ tipo: "avaliacao_funcional", tier: "prospect", descricao: "Avaliação Funcional", valor: 200 }),
   item({ tipo: "mipoa", rota: "ambos", prova_nome: "MIPOA", descricao: "Inscrição", valor: 289 }),
-  item({ tipo: "cortesia_nb", rota: "ambos", prova_nome: "NB", descricao: "NB 42k", valor: 144.5, valido_ate: "2026-11-30", vagas_totais: 10, vagas_utilizadas: 1 }),
-  item({ tipo: "prova_avulsa", rota: "somente_provas", prova_nome: "NB", distancia: "21K", valor: 319 }),
+  // NB retirada da /corrida em 08/12/2026: as linhas ficam no banco, desligadas
+  item({ tipo: "cortesia_nb", rota: "ambos", prova_nome: "NB", descricao: "NB 42k", valor: 144.5, valido_ate: "2026-11-30", vagas_totais: 10, vagas_utilizadas: 1, ativo: nbLigada }),
+  item({ tipo: "prova_avulsa", rota: "somente_provas", prova_nome: "NB", distancia: "21K", valor: 319, ativo: nbLigada }),
   item({ tipo: "prova_avulsa", rota: "somente_provas", prova_nome: "MIPOA", distancia: "5K", valor: 289 }),
 ];
 
 interface Escolha {
   rota: Rota; tier?: Tier | null; periodo?: Periodo; kitNivel?: string | null; avaliacao?: boolean;
-  mipoa?: boolean; nb?: boolean; provas?: { prova: "NB" | "MIPOA"; distancia: "5K" | "10K" | "21K" | "42K" }[];
+  mipoa?: boolean; provas?: { prova: "MIPOA"; distancia: "5K" | "10K" | "21K" | "42K" }[];
 }
 
 /** Corpo do pedido como a página monta (mesma conta da tela). */
@@ -55,20 +56,17 @@ function corpoDaTela(e: Escolha, itens = ITENS()) {
   const periodo = e.periodo ?? "anual";
   const oferta = montarOfertaCorrida({ rota: e.rota, tier: e.tier ?? null, planos: PLANOS, itens, hoje: HOJE });
   const provasSel = {
-    NB: { ativo: false, distancia: "5K" as const },
     MIPOA: { ativo: false, distancia: "5K" as const },
     ...Object.fromEntries((e.provas ?? []).map((p) => [p.prova, { ativo: true, distancia: p.distancia }])),
   };
   const resumo = calcularResumoCorrida({
-    oferta, rota: e.rota, periodo, distanciaCortesia: "5K", kitNivel: e.kitNivel ?? null, mipoa: !!e.mipoa,
+    oferta, rota: e.rota, periodo, kitNivel: e.kitNivel ?? null, mipoa: !!e.mipoa,
     distanciaMipoa: "5K", avaliacao: !!e.avaliacao, provasSel, maxParcelas: maxParcelasPeriodo(e.rota, periodo),
-    incluirNb: !!e.nb,
   })!;
   return {
     rota: e.rota, tier: e.tier ?? null,
     periodo: e.rota === "somente_provas" ? periodo : periodoEfetivo(e.rota, periodo),
     kitNivel: e.kitNivel ?? null, avaliacao: !!e.avaliacao,
-    cortesiaNb: { ativo: !!e.nb, distancia: "5K" },
     mipoa: { ativo: e.rota !== "somente_provas" && !!e.mipoa, distancia: "5K" },
     provasSel: (e.provas ?? []).map((p) => ({ prova: p.prova, nome: p.prova, distancia: p.distancia })),
     pedidoResumo: { linhas: resumo.linhas, total: resumo.hoje, recorrente_mensal: resumo.recorrente },
@@ -85,7 +83,7 @@ describe("pedido honesto é aceito com o valor do catálogo", () => {
     ["Sem Plano Semestral", { rota: "somente_corrida", periodo: "semestral" }, 1080],
     ["Aluno Pro Semestral", { rota: "aluno", tier: "pro", periodo: "semestral" }, 840],
     ["Aluno Start pedindo Mensal cai no Anual", { rota: "aluno", tier: "start", periodo: "mensal" }, 1920],
-    ["Somente provas", { rota: "somente_provas", provas: [{ prova: "NB", distancia: "21K" }, { prova: "MIPOA", distancia: "5K" }] }, 319 + 289],
+    ["Somente provas", { rota: "somente_provas", provas: [{ prova: "MIPOA", distancia: "5K" }] }, 289],
   ];
   it.each(casos)("%s", (_n, escolha, esperado) => {
     const r = recalc(corpoDaTela(escolha));
@@ -121,14 +119,9 @@ describe("total adulterado no navegador é recusado", () => {
     const r = recalc({ ...body, kitNivel: "kit_2", pedidoResumo: { total: 2040 + 119 } });
     expect(r).toMatchObject({ ok: false, erro: "total_divergente", esperado: 2040 });
   });
-  it("desconto da NB vencido não pode ser pedido", () => {
-    const body = corpoDaTela({ rota: "prospect", periodo: "anual" });
-    const r = recalc({ ...body, cortesiaNb: { ativo: true, distancia: "5K" }, pedidoResumo: { total: 2040 + 144.5 } });
-    expect(r).toMatchObject({ ok: false, erro: "total_divergente", esperado: 2040 });
-  });
   it("prova sem valor cadastrado não entra de graça", () => {
-    const body = corpoDaTela({ rota: "somente_provas", provas: [{ prova: "NB", distancia: "21K" }] });
-    const r = recalc({ ...body, provasSel: [...body.provasSel, { prova: "NB", distancia: "42K" }] });
+    const body = corpoDaTela({ rota: "somente_provas", provas: [{ prova: "MIPOA", distancia: "5K" }] });
+    const r = recalc({ ...body, provasSel: [{ prova: "MIPOA", distancia: "42K" }] });
     expect(r).toMatchObject({ ok: false, erro: "prova_indisponivel" });
   });
   it("rota desconhecida, plano Max e aluno sem plano informado são recusados", () => {
@@ -156,5 +149,46 @@ describe("7º mês de cortesia: quem ganha", () => {
   });
   it("promoção desligada: ninguém ganha", () => {
     expect(temBonus({ rota: "prospect", periodo: "semestral" }, ITENS(false))).toBe(false);
+  });
+});
+
+describe("NB retirada da /corrida: pedido novo é recusado", () => {
+  // Mesmo que alguém religue as linhas no banco, o servidor não aceita a NB.
+  for (const nbLigada of [false, true]) {
+    const itens = () => ITENS(true, nbLigada);
+    const rotulo = nbLigada ? "linhas religadas" : "linhas desligadas";
+    it(`inscrição avulsa da NB (${rotulo})`, () => {
+      const body = corpoDaTela({ rota: "somente_provas", provas: [{ prova: "MIPOA", distancia: "5K" }] }, itens());
+      const r = recalc({ ...body, provasSel: [{ prova: "NB", distancia: "21K" }], pedidoResumo: { total: 319 } }, itens());
+      expect(r).toEqual({ ok: false, erro: "prova_encerrada" });
+    });
+    it(`NB junto com outra prova (${rotulo})`, () => {
+      const body = corpoDaTela({ rota: "somente_provas", provas: [{ prova: "MIPOA", distancia: "5K" }] }, itens());
+      const r = recalc({ ...body, provasSel: [...body.provasSel, { prova: "NB", distancia: "21K" }], pedidoResumo: { total: 289 + 319 } }, itens());
+      expect(r).toEqual({ ok: false, erro: "prova_encerrada" });
+    });
+    it(`inscrição da NB com 50% no Anual (${rotulo})`, () => {
+      const body = corpoDaTela({ rota: "prospect", periodo: "anual" }, itens());
+      const r = recalc({ ...body, cortesiaNb: { ativo: true, distancia: "5K" }, pedidoResumo: { total: 2040 + 144.5 } }, itens());
+      expect(r).toEqual({ ok: false, erro: "prova_encerrada" });
+    });
+    it(`a oferta não traz a NB (${rotulo})`, () => {
+      const avulsa = montarOfertaCorrida({ rota: "somente_provas", planos: PLANOS, itens: itens(), hoje: HOJE })!;
+      expect(avulsa.provaValor?.("NB" as never, "21K")).toBeUndefined();
+      expect(avulsa.provaValor?.("MIPOA", "5K")?.valor).toBe(289);
+      const anual = montarOfertaCorrida({ rota: "prospect", planos: PLANOS, itens: itens(), hoje: HOJE })!;
+      expect(Object.keys(anual)).not.toContain("cortesia");
+    });
+  }
+  it("Anual segue vendido sem NB, e quem manda cortesiaNb desligada não é afetado", () => {
+    const body = corpoDaTela({ rota: "prospect", periodo: "anual", mipoa: true });
+    const r = recalc({ ...body, cortesiaNb: { ativo: false, distancia: "5K" } });
+    expect(totalDe(r)).toBe(2040 + 289);
+    expect(r.ok && r.resumo.linhas.some((l) => /NB|New Balance/i.test(l.label))).toBe(false);
+  });
+  it("o 7º mês do Semestral continua valendo", () => {
+    const r = recalc(corpoDaTela({ rota: "prospect", periodo: "semestral" }));
+    expect(r.ok && r.resumo.linhas.some((l) => l.label === LINHA_BONUS_LABEL)).toBe(true);
+    expect(totalDe(r)).toBe(1080);
   });
 });

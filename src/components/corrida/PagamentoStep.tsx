@@ -209,6 +209,10 @@ const PagamentoStep = ({
             },
           },
         });
+        if (!error && data?.error === "prova_encerrada") {
+          setErro("Uma das provas escolhidas não está mais com inscrição aberta. Recarregue a página e monte o pedido novamente.");
+          return null;
+        }
         if (!error && (data?.error === "total_divergente" || data?.error === "prova_indisponivel")) {
           // o servidor refez a conta e os valores desta tela estão desatualizados
           setErro("Os valores desta página foram atualizados. Recarregue a página e confira o pedido antes de pagar.");

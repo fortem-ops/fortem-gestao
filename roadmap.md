@@ -62,3 +62,4 @@
 - [x] Corrida — servidor recalcula o total do pedido em `corrida-criar-pedido` e recusa divergência (implantado em 07/12/2026).
 - [ ] Corrida — `fn_calcular_rescisao` usa base de 12 meses também para contratos semestrais; o dono definiu multa de 15% sobre os 6 meses pagos (07/12/2026): ajustar o cálculo em tarefa própria.
 - [ ] Corrida — itens da campanha vencidos em 20/08/2026 (kits e avaliação funcional) e que vencem em 31/12/2026 (MIPOA e provas avulsas) não aparecem/deixarão de aparecer na /corrida; dono decidir se renova as datas.
+- [x] Corrida — NB 42k retirada da /corrida (08/12/2026): linhas da NB desligadas no banco, servidor recusa NB em pedido novo, histórico preservado no painel. Aguarda Publish.

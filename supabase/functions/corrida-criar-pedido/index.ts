@@ -231,6 +231,14 @@ Deno.serve(async (req) => {
       });
       if (!recalculo.ok) {
         console.warn("corrida-criar-pedido recusado:", JSON.stringify(recalculo));
+        // Prova retirada da /corrida (NB): pedidos novos são recusados com mensagem clara.
+        if (recalculo.erro === "prova_encerrada") {
+          return json(200, {
+            ok: false,
+            error: "prova_encerrada",
+            message: "As inscrições para essa prova foram encerradas. Recarregue a página e monte o pedido novamente.",
+          });
+        }
         const recusaDeValor = recalculo.erro === "total_divergente" || recalculo.erro === "prova_indisponivel";
         return json(recusaDeValor ? 200 : 400, { ok: false, error: recalculo.erro });
       }

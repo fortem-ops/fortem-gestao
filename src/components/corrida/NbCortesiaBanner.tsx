@@ -23,13 +23,6 @@ const NbCortesiaBanner = ({ logoTopOffset = 0 }: NbCortesiaBannerProps) => {
   const beneficios = promo ? [BENEFICIO_BONUS, ...BENEFICIOS] : BENEFICIOS;
   return (
     <section className="relative w-full overflow-hidden bg-accent py-20 md:py-28">
-      {/* Watermark tipo número de peito */}
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-center select-none">
-        <span className="font-display font-bold leading-none text-accent-foreground/10 text-[9rem] sm:text-[14rem] md:text-[20rem] tracking-tighter">
-          42K
-        </span>
-      </div>
-
       <div className="relative z-10 container mx-auto px-6">
         <motion.div
           initial={{ opacity: 0, y: 24 }}

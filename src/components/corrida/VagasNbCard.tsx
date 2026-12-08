@@ -14,7 +14,10 @@ type VagasRow = {
   valido_ate: string | null;
 };
 
-/** Painel interno de controle das vagas da promoção NB 42k 2027. */
+/**
+ * Histórico da promoção NB 42k 2027 (inscrição 50% OFF). A prova saiu da /corrida em 08/12/2026:
+ * o painel é somente leitura e nunca volta a editar as vagas.
+ */
 export default function VagasNbCard({ podeEditar }: { podeEditar: boolean }) {
   const qc = useQueryClient();
   const [total, setTotal] = useState("");
@@ -57,7 +60,8 @@ export default function VagasNbCard({ podeEditar }: { podeEditar: boolean }) {
   const utilizadas = Number(data?.vagas_utilizadas ?? 0);
   const totais = data?.vagas_totais ?? 0;
   const restantes = Math.max(0, totais - utilizadas);
-  const encerrada = !!data?.valido_ate && data.valido_ate < new Date().toISOString().slice(0, 10);
+  // campanha encerrada pelo dono: sempre somente leitura, independente da data
+  const encerrada = true;
 
   const onSalvar = () => {
     const n = Number(total);
@@ -94,9 +98,13 @@ export default function VagasNbCard({ podeEditar }: { podeEditar: boolean }) {
             <span className="text-muted-foreground">{restantes} restantes</span>
             {data.valido_ate && (
               <span className="text-muted-foreground">
-                {" "}· válido até {data.valido_ate.split("-").reverse().join("/")}
+                {" "}· valeu até {data.valido_ate.split("-").reverse().join("/")}
               </span>
             )}
+          </p>
+
+          <p className="text-xs text-muted-foreground">
+            A NB 42k saiu da página /corrida. As vendas e inscrições já feitas continuam na lista abaixo.
           </p>
 
           {podeEditar && !encerrada && (

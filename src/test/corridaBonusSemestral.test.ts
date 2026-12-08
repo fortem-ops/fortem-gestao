@@ -108,8 +108,8 @@ describe("resumo na tela", () => {
       planoMensal: { nome: "Corrida - Prospect", periodo_meses: 1, valor: 200 },
       kits: [], bonusSemestral: bonus,
     },
-    rota: "prospect", periodo, distanciaCortesia: "5K", kitNivel: null, mipoa: false, distanciaMipoa: "5K",
-    avaliacao: false, provasSel: { NB: { ativo: false, distancia: "5K" }, MIPOA: { ativo: false, distancia: "5K" } },
+    rota: "prospect", periodo, kitNivel: null, mipoa: false, distanciaMipoa: "5K",
+    avaliacao: false, provasSel: { MIPOA: { ativo: false, distancia: "5K" } },
     maxParcelas: 6,
   });
   const temLinha = (r: ReturnType<typeof calcularResumoCorrida>) => r!.linhas.some((l) => l.label === LABEL_TELA);

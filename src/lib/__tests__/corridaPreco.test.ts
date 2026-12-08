@@ -3,7 +3,6 @@ import {
   periodoEfetivo,
   maxParcelasPeriodo,
   calcularResumoCorrida,
-  valorCheioNb,
   dataProva,
   nomePlanoExibicao,
   type CampanhaItem,
@@ -33,7 +32,6 @@ const ofertaBase = (over: Partial<OfertaCorrida> = {}): OfertaCorrida => ({
   planoMensal: { nome: "Corrida - Start", periodo_meses: 1, valor: 120 },
   kits: [],
   aval: null,
-  cortesia: null,
   mipoaItem: null,
   provaValor: null,
   ...over,
@@ -43,20 +41,17 @@ const params = (over: Partial<ResumoParams> = {}): ResumoParams => ({
   oferta: ofertaBase(),
   rota: "aluno",
   periodo: "anual",
-  distanciaCortesia: "5K",
   kitNivel: null,
   mipoa: false,
   distanciaMipoa: "5K",
   avaliacao: false,
-  provasSel: { NB: { ativo: false, distancia: "5K" }, MIPOA: { ativo: false, distancia: "5K" } },
+  provasSel: { MIPOA: { ativo: false, distancia: "5K" } },
   maxParcelas: 10,
   ...over,
 });
 
 describe("helpers de exibição", () => {
   it("dataProva usa data de maratona só para 42K", () => {
-    expect(dataProva("NB", "42K")).toBe("22 de agosto de 2027");
-    expect(dataProva("NB", "5K")).toBe("21 de agosto de 2027");
     expect(dataProva("MIPOA", "42K")).toBe("6 de junho de 2027");
     expect(dataProva("MIPOA", "21K")).toBe("5 de junho de 2027");
   });
@@ -116,39 +111,6 @@ describe("calcularResumoCorrida — plano", () => {
       }),
     )!;
     expect(r.hoje).toBe(1200);
-  });
-});
-
-describe("calcularResumoCorrida — cortesia", () => {
-  const cortesia = item({ tipo: "cortesia_nb", descricao: "Inscrição NB", valor: 0 });
-
-  it("cortesia entra com valor zero e não soma", () => {
-    const r = calcularResumoCorrida(params({ oferta: ofertaBase({ cortesia }) }))!;
-    const linha = r.linhas.find((l) => l.label.startsWith("Cortesia"))!;
-    expect(linha.valor).toBe(0);
-    expect(linha.label).toContain("21 de agosto de 2027");
-    expect(r.hoje).toBe(1200);
-  });
-
-  it("cortesia respeita a distância escolhida", () => {
-    const r = calcularResumoCorrida(
-      params({ oferta: ofertaBase({ cortesia }), distanciaCortesia: "42K" as Distancia }),
-    )!;
-    expect(r.linhas[1].label).toContain("42K · 22 de agosto de 2027");
-  });
-
-  it("prospect mensal não recebe cortesia", () => {
-    const r = calcularResumoCorrida(
-      params({ oferta: ofertaBase({ cortesia }), rota: "prospect", periodo: "mensal" }),
-    )!;
-    expect(r.linhas.some((l) => l.label.startsWith("Cortesia"))).toBe(false);
-  });
-
-  it("prospect anual recebe cortesia", () => {
-    const r = calcularResumoCorrida(
-      params({ oferta: ofertaBase({ cortesia }), rota: "prospect", periodo: "anual" }),
-    )!;
-    expect(r.linhas.some((l) => l.label.startsWith("Cortesia"))).toBe(true);
   });
 });
 
@@ -216,31 +178,27 @@ describe("calcularResumoCorrida — MIPOA e avaliação", () => {
 
 describe("calcularResumoCorrida — somente_provas", () => {
   const provaValor = (prova: ProvaKey, distancia: Distancia) =>
-    item({ tipo: "prova_avulsa", prova_nome: prova, distancia, valor: prova === "NB" ? 180 : 220 });
+    item({ tipo: "prova_avulsa", prova_nome: prova, distancia, valor: 220 });
 
-  it("soma apenas as provas ativas", () => {
+  it("soma a prova ativa na distância escolhida", () => {
     const r = calcularResumoCorrida(
       params({
         rota: "somente_provas",
         oferta: ofertaBase({ provaValor }),
-        provasSel: { NB: { ativo: true, distancia: "10K" }, MIPOA: { ativo: false, distancia: "5K" } },
+        provasSel: { MIPOA: { ativo: true, distancia: "42K" } },
       }),
     )!;
-    expect(r.hoje).toBe(180);
+    expect(r.hoje).toBe(220);
     expect(r.linhas).toHaveLength(1);
-    expect(r.linhas[0].label).toContain("10K");
+    expect(r.linhas[0].label).toContain("42K · 6 de junho de 2027");
   });
 
-  it("soma as duas provas quando ambas ativas", () => {
+  it("prova desmarcada não entra", () => {
     const r = calcularResumoCorrida(
-      params({
-        rota: "somente_provas",
-        oferta: ofertaBase({ provaValor }),
-        provasSel: { NB: { ativo: true, distancia: "5K" }, MIPOA: { ativo: true, distancia: "42K" } },
-      }),
+      params({ rota: "somente_provas", oferta: ofertaBase({ provaValor }) }),
     )!;
-    expect(r.hoje).toBe(400);
-    expect(r.linhas[1].label).toContain("6 de junho de 2027");
+    expect(r.hoje).toBe(0);
+    expect(r.linhas).toHaveLength(0);
   });
 
   it("ignora prova ativa sem item no catálogo", () => {
@@ -248,32 +206,31 @@ describe("calcularResumoCorrida — somente_provas", () => {
       params({
         rota: "somente_provas",
         oferta: ofertaBase({ provaValor: () => undefined }),
-        provasSel: { NB: { ativo: true, distancia: "5K" }, MIPOA: { ativo: true, distancia: "5K" } },
+        provasSel: { MIPOA: { ativo: true, distancia: "5K" } },
       }),
     )!;
     expect(r.hoje).toBe(0);
     expect(r.linhas).toHaveLength(0);
   });
 
-  it("não cobra plano nem cortesia na rota somente_provas", () => {
+  it("não cobra plano na rota somente_provas", () => {
     const r = calcularResumoCorrida(
       params({
         rota: "somente_provas",
-        oferta: ofertaBase({ provaValor, cortesia: item({ tipo: "cortesia_nb", valor: 0 }) }),
-        provasSel: { NB: { ativo: true, distancia: "5K" }, MIPOA: { ativo: false, distancia: "5K" } },
+        oferta: ofertaBase({ provaValor }),
+        provasSel: { MIPOA: { ativo: true, distancia: "5K" } },
       }),
     )!;
-    expect(r.hoje).toBe(180);
-    expect(r.linhas.some((l) => l.label.startsWith("Cortesia"))).toBe(false);
+    expect(r.hoje).toBe(220);
+    expect(r.linhas.some((l) => /Plano/.test(l.label))).toBe(false);
   });
 });
 
 describe("calcularResumoCorrida — cenário completo", () => {
-  it("soma plano + kit + MIPOA + avaliação com cortesia zerada", () => {
+  it("soma plano + kit + MIPOA + avaliação", () => {
     const r = calcularResumoCorrida(
       params({
         oferta: ofertaBase({
-          cortesia: item({ tipo: "cortesia_nb", descricao: "Inscrição NB", valor: 0 }),
           kits: [item({ nivel: "1", descricao: "Kit Básico", valor: 150 })],
           mipoaItem: item({ tipo: "mipoa", descricao: "Inscrição MIPOA", valor: 200 }),
           aval: item({ tipo: "avaliacao_funcional", descricao: "Avaliação Funcional", valor: 250 }),
@@ -284,7 +241,8 @@ describe("calcularResumoCorrida — cenário completo", () => {
         avaliacao: true,
       }),
     )!;
-    expect(r.linhas).toHaveLength(5);
+    expect(r.linhas).toHaveLength(4);
+    expect(r.linhas.some((l) => /NB|New Balance/i.test(l.label))).toBe(false);
     expect(r.hoje).toBe(1200 + 150 + 200 + 250);
     expect(r.recorrente).toBe(0);
     expect(r.hoje).toBe(r.linhas.reduce((acc, l) => acc + l.valor, 0));
@@ -308,15 +266,6 @@ describe("calcularResumoCorrida — cenário completo", () => {
     expect(r.recorrente).toBe(199);
     expect(r.hoje).toBe(199 + 150 + 250);
     expect(r.linhas[0].label).toBe("Assessoria de Corrida Fortem — Mensal");
-  });
-});
-
-describe("calcularResumoCorrida — sem provas", () => {
-  it("anual com incluirNb false não soma a NB", () => {
-    const cortesia = item({ tipo: "cortesia_nb", descricao: "Inscrição NB", valor: 150 });
-    const r = calcularResumoCorrida(params({ oferta: ofertaBase({ cortesia }), incluirNb: false }))!;
-    expect(r.hoje).toBe(1200);
-    expect(r.linhas).toHaveLength(1);
   });
 });
 
@@ -346,17 +295,5 @@ describe("só corrida — Mensal", () => {
     )!;
     expect(r.hoje).toBe(200);
     expect(r.recorrente).toBe(200);
-  });
-});
-
-describe("NB 50% OFF — valor cheio vem do banco", () => {
-  it("cortesia_nb R$ 144,50 mostra 'de R$ 289,00 por R$ 144,50'", () => {
-    const cortesia = item({ tipo: "cortesia_nb", descricao: "Inscrição NB", valor: 144.5 });
-    const r = calcularResumoCorrida(params({ oferta: ofertaBase({ cortesia }) }))!;
-    const nb = r.linhas.find((l) => l.valor === 144.5)!;
-    expect(nb.nota?.replace(/\u00a0/g, " ")).toBe("de R$ 289,00 por R$ 144,50");
-  });
-  it("se o banco mudar a cortesia para R$ 150, o valor cheio passa a R$ 300", () => {
-    expect(valorCheioNb({ valor: 150 })).toBe(300);
   });
 });

@@ -18,7 +18,14 @@ export const TIER_NOME: Record<Tier, string> = {
 export const ehTier = (v: unknown): v is Tier => typeof v === "string" && Object.prototype.hasOwnProperty.call(TIER_NOME, v);
 export type Periodo = "mensal" | "semestral" | "anual";
 export type Distancia = "5K" | "10K" | "21K" | "42K";
-export type ProvaKey = "NB" | "MIPOA";
+/** Provas com inscrição aberta na /corrida. */
+export type ProvaKey = "MIPOA";
+export const PROVAS_A_VENDA: ProvaKey[] = ["MIPOA"];
+/**
+ * Provas retiradas da /corrida: pedidos novos são recusados (`prova_encerrada`).
+ * Vendas e inscrições antigas continuam no banco e no painel da equipe.
+ */
+export const PROVAS_ENCERRADAS: readonly string[] = ["NB"];
 
 /** Máximo de parcelas no cartão para o período semestral. */
 export const MAX_PARCELAS_SEMESTRAL = 6;
@@ -96,35 +103,12 @@ export function itensVisiveis<T extends Pick<CampanhaItem, "ativo" | "valido_ate
   return itens.filter((i) => i.ativo !== false && (!i.valido_ate || i.valido_ate >= h));
 }
 
-/** Valor cheio da inscrição NB 42k, derivado do banco: a linha cortesia_nb é 50% OFF. */
-export const valorCheioNb = (item?: Pick<CampanhaItem, "valor"> | null) =>
-  item ? Number(item.valor) * 2 : null;
-
-/** O desconto de 50% na inscrição da NB está disponível? (data válida + vagas). */
-export function descontoNbDisponivel(item?: CampanhaItem | null, hoje: Date = new Date()) {
-  if (!item) return false;
-  if (item.valido_ate) {
-    const hojeStr = hoje.toISOString().slice(0, 10);
-    if (item.valido_ate < hojeStr) return false;
-  }
-  const totais = item.vagas_totais ?? null;
-  if (totais !== null && (item.vagas_utilizadas ?? 0) >= totais) return false;
-  return true;
-}
-
-export function vagasRestantesNb(item?: CampanhaItem | null) {
-  if (!item || item.vagas_totais == null) return null;
-  return Math.max(0, Number(item.vagas_totais) - Number(item.vagas_utilizadas ?? 0));
-}
-
 /* Datas oficiais das provas */
 export const PROVA_LABEL: Record<ProvaKey, string> = {
-  NB: "NB 42k 2027",
   MIPOA: "42ª Maratona Internacional de Porto Alegre 2027",
 };
 
 export const PROVA_DATAS: Record<ProvaKey, { curtas: string; maratona: string }> = {
-  NB: { curtas: "21 de agosto de 2027", maratona: "22 de agosto de 2027" },
   MIPOA: { curtas: "5 de junho de 2027", maratona: "6 de junho de 2027" },
 };
 
@@ -148,7 +132,6 @@ export interface OfertaCorrida {
   planoMensal?: PlanoCatalogo | null;
   kits: CampanhaItem[];
   aval?: CampanhaItem | null;
-  cortesia?: CampanhaItem | null;
   /** Item da promoção do Semestral, só quando disponível. */
   bonusSemestral?: CampanhaItem | null;
   mipoaItem?: CampanhaItem | null;
@@ -159,14 +142,12 @@ export interface ResumoParams {
   oferta: OfertaCorrida | null;
   rota: Rota | null;
   periodo: Periodo;
-  distanciaCortesia: Distancia;
   kitNivel: string | null;
   mipoa: boolean;
   distanciaMipoa: Distancia;
   avaliacao: boolean;
   provasSel: Record<ProvaKey, { ativo: boolean; distancia: Distancia }>;
   maxParcelas: number;
-  incluirNb?: boolean;
 }
 
 export interface ResumoLinha {
@@ -186,14 +167,12 @@ export function calcularResumoCorrida(params: ResumoParams): ResumoCorrida | nul
     oferta,
     rota,
     periodo,
-    distanciaCortesia,
     kitNivel,
     mipoa,
     distanciaMipoa,
     avaliacao,
     provasSel,
     maxParcelas,
-    incluirNb = true,
   } = params;
 
   if (!oferta || !rota) return null;
@@ -202,7 +181,7 @@ export function calcularResumoCorrida(params: ResumoParams): ResumoCorrida | nul
   let recorrente = 0;
 
   if (rota === "somente_provas") {
-    (["NB", "MIPOA"] as ProvaKey[]).forEach((pk) => {
+    PROVAS_A_VENDA.forEach((pk) => {
       const sel = provasSel[pk];
       if (!sel.ativo) return;
       const item = oferta.provaValor?.(pk, sel.distancia);
@@ -242,18 +221,6 @@ export function calcularResumoCorrida(params: ResumoParams): ResumoCorrida | nul
           linhas.push({ label: LINHA_BONUS_LABEL, valor: 0, nota: LINHA_BONUS_NOTA });
         }
       }
-    }
-    const descontoNbAtivo = incluirNb && oferta.cortesia && efetivo === "anual";
-    if (descontoNbAtivo) {
-      const c = oferta.cortesia!;
-      const valorDescontoNb = c.isento ? 0 : Number(c.valor);
-      const prefixo = valorDescontoNb === 0 ? "Cortesia" : "Inscrição NB 42k 2027 (50% OFF)";
-      linhas.push({
-        label: `${prefixo}: ${c.descricao} — ${distanciaCortesia} · ${dataProva("NB", distanciaCortesia)}`,
-        valor: valorDescontoNb,
-        nota: valorDescontoNb > 0 ? `de ${brl(valorCheioNb(c)!)} por ${brl(valorDescontoNb)}` : undefined,
-      });
-      hoje += valorDescontoNb;
     }
   }
 
@@ -298,12 +265,14 @@ export function montarOfertaCorrida(params: {
 
   if (rota === "somente_provas") {
     const provaValor = (prova: ProvaKey, distancia: Distancia) =>
-      itens.find((i) => i.tipo === "prova_avulsa" && i.prova_nome === prova && i.distancia === distancia);
+      PROVAS_A_VENDA.includes(prova)
+        ? itens.find((i) => i.tipo === "prova_avulsa" && i.prova_nome === prova && i.distancia === distancia)
+        : undefined;
     const kits = itens
       .filter((i) => i.tipo === "kit_fortem" && i.rota === "somente_provas")
       .sort((a, b) => (a.nivel ?? "").localeCompare(b.nivel ?? ""));
     const aval = itens.find((i) => i.tipo === "avaliacao_funcional" && i.tier === "somente_provas");
-    return { provaValor, kits, aval, cortesia: null, mipoaItem: null, planoAnual: null, planoMensal: null };
+    return { provaValor, kits, aval, mipoaItem: null, planoAnual: null, planoMensal: null };
   }
 
   let nomePlano: string;
@@ -324,7 +293,6 @@ export function montarOfertaCorrida(params: {
   }
 
   const plano = (meses: number) => planos.find((p) => p.nome === nomePlano && p.periodo_meses === meses);
-  const descontoNbItem = itens.find((i) => i.tipo === "cortesia_nb") ?? null;
   const bonusItem = itens.find((i) => i.tipo === "bonus_semestral") ?? null;
 
   return {
@@ -335,7 +303,6 @@ export function montarOfertaCorrida(params: {
       .filter((i) => i.tipo === "kit_fortem" && i.rota === kitRota)
       .sort((a, b) => (a.nivel ?? "").localeCompare(b.nivel ?? "")),
     aval: itens.find((i) => i.tipo === "avaliacao_funcional" && i.tier === tierAval),
-    cortesia: descontoNbDisponivel(descontoNbItem, hoje) ? (descontoNbItem ?? undefined) : undefined,
     bonusSemestral: bonusSemestralElegivelRota(rota) && bonusSemestralDisponivel(bonusItem, hoje) ? bonusItem : null,
     mipoaItem: itens.find((i) => i.tipo === "mipoa" && i.rota === "ambos"),
     provaValor: null,
@@ -353,7 +320,7 @@ const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object"
 
 export type PedidoRecalculado =
   | { ok: true; resumo: ResumoCorrida; periodo: Periodo; totalInformado: number }
-  | { ok: false; erro: "rota_invalida" | "tier_invalido" | "total_invalido" | "prova_indisponivel" | "total_divergente"; esperado?: number; informado?: number };
+  | { ok: false; erro: "rota_invalida" | "tier_invalido" | "total_invalido" | "prova_indisponivel" | "prova_encerrada" | "total_divergente"; esperado?: number; informado?: number };
 
 /**
  * Refaz no servidor a conta que a tela mostrou, a partir do que foi escolhido
@@ -387,34 +354,35 @@ export function recalcularPedidoCorrida(params: {
   });
 
   const provasSel: Record<ProvaKey, { ativo: boolean; distancia: Distancia }> = {
-    NB: { ativo: false, distancia: "5K" },
     MIPOA: { ativo: false, distancia: "5K" },
   };
+  // Prova retirada da /corrida: recusa clara, em qualquer caminho e antes de qualquer conta.
+  const provasPedidas = Array.isArray(body.provasSel) ? body.provasSel : [];
+  if (obj(body.cortesiaNb).ativo === true || provasPedidas.some((p) => PROVAS_ENCERRADAS.includes(String(obj(p).prova)))) {
+    return { ok: false, erro: "prova_encerrada" };
+  }
   if (rota === "somente_provas") {
-    for (const p of Array.isArray(body.provasSel) ? body.provasSel : []) {
+    for (const p of provasPedidas) {
       const prova = obj(p).prova;
       const distancia = obj(p).distancia;
-      if ((prova !== "NB" && prova !== "MIPOA") || !ehDistancia(distancia)) return { ok: false, erro: "prova_indisponivel" };
+      if (prova !== "MIPOA" || !ehDistancia(distancia)) return { ok: false, erro: "prova_indisponivel" };
       // prova escolhida sem valor cadastrado não pode entrar de graça no pedido
       if (!oferta?.provaValor?.(prova, distancia)) return { ok: false, erro: "prova_indisponivel" };
       provasSel[prova] = { ativo: true, distancia };
     }
   }
 
-  const cortesiaNb = obj(body.cortesiaNb);
   const mipoa = obj(body.mipoa);
   const resumo = calcularResumoCorrida({
     oferta,
     rota,
     periodo,
-    distanciaCortesia: distanciaOu5k(cortesiaNb.distancia),
     kitNivel: typeof body.kitNivel === "string" && body.kitNivel ? body.kitNivel : null,
     mipoa: rota !== "somente_provas" && mipoa.ativo === true,
     distanciaMipoa: distanciaOu5k(mipoa.distancia),
     avaliacao: body.avaliacao === true,
     provasSel,
     maxParcelas: maxParcelasPeriodo(rota, periodo),
-    incluirNb: cortesiaNb.ativo === true,
   });
   if (!resumo) return { ok: false, erro: "rota_invalida" };
 

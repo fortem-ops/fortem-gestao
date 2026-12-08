@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2, Check, ArrowLeft, ArrowRight, Gift, Shirt } from "lucide-react";
+import { Loader2, Check, ArrowLeft, ArrowRight, Shirt } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import CorridaStepper, { type StepDef } from "./CorridaStepper";
@@ -17,15 +17,13 @@ import {
 import PagamentoStep, { type PedidoCriado } from "./PagamentoStep";
 import {
   calcularResumoCorrida,
-  descontoNbDisponivel,
   montarOfertaCorrida,
   itensVisiveis,
-  vagasRestantesNb,
   dataProva,
   brl,
   nomePlanoExibicao,
-  valorCheioNb,
   PROVA_LABEL,
+  PROVAS_A_VENDA,
   maxParcelasPeriodo,
   periodoEfetivo,
   type Periodo,
@@ -155,16 +153,13 @@ const CorridaConfigurator = () => {
   // seleções
   const [periodo, setPeriodo] = useState<Periodo>("anual");
 
-  const [distanciaCortesia, setDistanciaCortesia] = useState<Distancia>("5K");
   const [kitNivel, setKitNivel] = useState<string | null>(null);
   const [mipoa, setMipoa] = useState(false);
-  const [incluirNb, setIncluirNb] = useState(true);
   const [distanciaMipoa, setDistanciaMipoa] = useState<Distancia>("5K");
   const [avaliacao, setAvaliacao] = useState(false);
   // somente_provas: seleção múltipla
   const [provasSel, setProvasSel] = useState<Record<ProvaKey, { ativo: boolean; distancia: Distancia }>>({
-    NB: { ativo: true, distancia: "5K" },
-    MIPOA: { ativo: false, distancia: "5K" },
+    MIPOA: { ativo: true, distancia: "5K" },
   });
 
   // inscrição na prova
@@ -189,13 +184,11 @@ const CorridaConfigurator = () => {
     setNome(n);
     setKitNivel(null);
     setMipoa(false);
-    setIncluirNb(true);
     setDistanciaMipoa("5K");
     setAvaliacao(false);
-    setDistanciaCortesia("5K");
     setPeriodo("anual");
     
-    setProvasSel({ NB: { ativo: true, distancia: "5K" }, MIPOA: { ativo: false, distancia: "5K" } });
+    setProvasSel({ MIPOA: { ativo: true, distancia: "5K" } });
     setProtocolo(null);
     setErroEnvio(null);
     setPedido(null);
@@ -253,10 +246,6 @@ const CorridaConfigurator = () => {
     },
   });
 
-  const descontoNbItem = itens.find((i) => i.tipo === "cortesia_nb") ?? null;
-  const descontoNbElegivel = descontoNbDisponivel(descontoNbItem);
-  const vagasRestantes = vagasRestantesNb(descontoNbItem);
-
   const carregando = loadingPlanos || loadingItens;
 
 
@@ -266,16 +255,14 @@ const CorridaConfigurator = () => {
     if (!rota) return [];
     const lista: ProvaPedido[] = [];
     if (rota === "somente_provas") {
-      (["NB", "MIPOA"] as ProvaKey[]).forEach((pk) => {
+      PROVAS_A_VENDA.forEach((pk) => {
         if (provasSel[pk].ativo) lista.push({ prova: pk, distancia: provasSel[pk].distancia });
       });
       return lista;
     }
-    const descontoNbAtivo = incluirNb && descontoNbElegivel && periodoEfetivo(rota, periodo) === "anual";
-    if (descontoNbAtivo) lista.push({ prova: "NB", distancia: distanciaCortesia });
     if (mipoa) lista.push({ prova: "MIPOA", distancia: distanciaMipoa });
     return lista;
-  }, [rota, periodo, distanciaCortesia, mipoa, distanciaMipoa, provasSel, descontoNbElegivel, incluirNb]);
+  }, [rota, mipoa, distanciaMipoa, provasSel]);
 
   /* --------------------------- Etapas --------------------------- */
 
@@ -329,16 +316,14 @@ const CorridaConfigurator = () => {
         oferta,
         rota,
         periodo,
-        distanciaCortesia,
         kitNivel,
         mipoa,
         distanciaMipoa,
         avaliacao,
         provasSel,
         maxParcelas,
-        incluirNb,
       }),
-    [incluirNb, oferta, rota, periodo, distanciaCortesia, kitNivel, mipoa, distanciaMipoa, avaliacao, provasSel, maxParcelas],
+    [oferta, rota, periodo, kitNivel, mipoa, distanciaMipoa, avaliacao, provasSel, maxParcelas],
   );
 
   const tituloRota = () => {
@@ -386,11 +371,11 @@ const CorridaConfigurator = () => {
         <Card>
           <h3 className="font-display text-xl font-bold mb-1">{tituloRota()}</h3>
           <p className="text-sm text-muted-foreground mb-4">
-            Escolha uma ou as duas provas — cada uma com a sua distância.
+            Escolha a prova e a sua distância.
           </p>
 
           <div className="space-y-4">
-            {(["NB", "MIPOA"] as ProvaKey[]).map((pk) => {
+            {PROVAS_A_VENDA.map((pk) => {
               const sel = provasSel[pk];
               const item = oferta.provaValor?.(pk, sel.distancia);
               return (
@@ -508,74 +493,8 @@ const CorridaConfigurator = () => {
       <Card>
         <h3 className="font-display text-xl font-bold mb-4">Suas provas</h3>
 
-        {periodoEfetivo(rota, periodo) !== "anual" ? (
-          <p className="text-sm text-muted-foreground rounded-xl bg-muted p-4">
-            A condição especial de inscrição + kit da NB 42k 2027 é exclusiva do plano Anual.
-          </p>
-        ) : !descontoNbElegivel ? (
-          <p className="text-sm text-muted-foreground rounded-xl bg-muted p-4">
-            Promoção de inscrição encerrada. Você segue com o seu plano normalmente — a inscrição na
-            NB 42k 2027 nessa condição não está mais disponível.
-          </p>
-        ) : (
-          oferta.cortesia && (
-            <>
-            <Toggle
-              active={incluirNb}
-              onClick={() => setIncluirNb((v) => !v)}
-              title="Incluir inscrição NB 42k 2027 (50% OFF)"
-              subtitle={`de ${brl(valorCheioNb(oferta.cortesia)!)} por ${brl(Number(oferta.cortesia.valor))}`}
-              price={brl(Number(oferta.cortesia.valor))}
-            />
-            {incluirNb && (
-            <div className="mt-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
-              <div className="flex items-start justify-between gap-3 flex-wrap">
-                <p className="flex items-center gap-2 font-semibold">
-                  <Gift className="w-4 h-4 text-primary" /> Inscrição NB 42k 2027 com 50% OFF
-                </p>
-                <span className="text-right whitespace-nowrap">
-                  <span className="block text-xs text-muted-foreground line-through">
-                    de {brl(valorCheioNb(oferta.cortesia)!)}
-                  </span>
-                  <span className="block font-display font-bold">
-                    {brl(Number(oferta.cortesia.valor))}
-                  </span>
-                </span>
-              </div>
-              {vagasRestantes !== null && (
-                <p className="text-xs text-primary font-semibold mt-1">
-                  Restam {vagasRestantes} {vagasRestantes === 1 ? "vaga" : "vagas"} nessa condição.
-                </p>
-              )}
-              <p className="text-sm text-muted-foreground mt-2 mb-2">Escolha sua distância:</p>
-              <div className="flex flex-wrap items-center gap-2">
-                {DISTANCIAS.map((d) => (
-                  <Pill key={d} active={distanciaCortesia === d} onClick={() => setDistanciaCortesia(d)}>
-                    {d}
-                  </Pill>
-                ))}
-                <span className="text-sm text-muted-foreground ml-1">
-                  NB 42k 2027 · {dataProva("NB", distanciaCortesia)}
-                </span>
-              </div>
-            </div>
-            )}
-            </>
-          )
-        )}
-
-        {(incluirNb || mipoa) && (
-          <button
-            type="button"
-            className="mt-4 text-sm underline text-muted-foreground"
-            onClick={() => { setIncluirNb(false); setMipoa(false); }}
-          >
-            Não quero incluir provas
-          </button>
-        )}
-
-        {oferta.mipoaItem && (
-          <div className="mt-4">
+        {oferta.mipoaItem ? (
+          <div>
             <Toggle
               active={mipoa}
               onClick={() => setMipoa((v) => !v)}
@@ -595,7 +514,20 @@ const CorridaConfigurator = () => {
                 </span>
               </div>
             )}
+            {mipoa && (
+              <button
+                type="button"
+                className="mt-4 text-sm underline text-muted-foreground"
+                onClick={() => setMipoa(false)}
+              >
+                Não quero incluir provas
+              </button>
+            )}
           </div>
+        ) : (
+          <p className="text-sm text-muted-foreground rounded-xl bg-muted p-4">
+            Nenhuma prova com inscrição aberta no momento. Você segue com o seu plano normalmente.
+          </p>
         )}
       </Card>
     );
@@ -748,22 +680,14 @@ const CorridaConfigurator = () => {
           inscricao_id: inscricaoId,
           ritmo_corrida: form.ritmo_corrida,
           local_nascimento: form.local_nascimento,
-          participou_nb_2026: provasPedido.some((p) => p.prova === "NB") ? form.participou_nb_2026 : null,
           participou_mipoa_2026: provasPedido.some((p) => p.prova === "MIPOA")
             ? form.participou_mipoa_2026
             : null,
           marca_tenis: form.marca_tenis,
           como_soube: form.como_soube,
-          camiseta_nb: provasPedido.some((p) => p.prova === "NB") ? form.camiseta_nb : null,
           camiseta_mipoa: provasPedido.some((p) => p.prova === "MIPOA") ? form.camiseta_mipoa : null,
           aceite_inscricao: form.aceite_inscricao,
           aceite_termo_aptidao: exigeTermo ? form.aceite_termo_aptidao : null,
-          nb_nome_emergencia: form.nb_nome_emergencia,
-          nb_telefone_emergencia: form.nb_telefone_emergencia,
-          nb_aceite_regulamento: form.nb_aceite_regulamento,
-          nb_pace: form.nb_pace,
-          nb_apelido_peito: form.nb_apelido_peito,
-          nb_camiseta: form.nb_camiseta,
         },
       });
       if (error || !data?.ok) throw error ?? new Error("falha");
@@ -783,8 +707,6 @@ const CorridaConfigurator = () => {
   };
 
   const payloadPedido = useMemo(() => {
-    const descontoNbAtivo =
-      incluirNb && descontoNbElegivel && rota !== "somente_provas" && periodoEfetivo(rota, periodo) === "anual";
     return {
       rota,
       alunoId,
@@ -792,7 +714,6 @@ const CorridaConfigurator = () => {
       periodo: rota === "somente_provas" ? periodo : periodoEfetivo(rota, periodo),
       kitNivel,
       avaliacao,
-      cortesiaNb: { ativo: descontoNbAtivo, distancia: distanciaCortesia },
       mipoa: { ativo: rota !== "somente_provas" && mipoa, distancia: distanciaMipoa },
       provasSel: provasPedido.map((p) => ({
         prova: p.prova,
@@ -805,7 +726,7 @@ const CorridaConfigurator = () => {
         recorrente_mensal: resumo?.recorrente ?? 0,
       },
     } as Record<string, unknown>;
-  }, [rota, alunoId, tier, periodo, kitNivel, avaliacao, distanciaCortesia, mipoa, distanciaMipoa, provasPedido, resumo, descontoNbElegivel, incluirNb]);
+  }, [rota, alunoId, tier, periodo, kitNivel, avaliacao, mipoa, distanciaMipoa, provasPedido, resumo]);
 
   const renderPagamento = () => {
     const temInscricao = provasPedido.length > 0;
@@ -933,7 +854,7 @@ const CorridaConfigurator = () => {
               <>
                 {renderOferta()}
                 <Nav
-                  podeContinuar={rota !== "somente_provas" || provasSel.NB.ativo || provasSel.MIPOA.ativo}
+                  podeContinuar={rota !== "somente_provas" || provasSel.MIPOA.ativo}
                 />
               </>
             )}

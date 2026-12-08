@@ -1,10 +1,7 @@
 import { Check } from "lucide-react";
 import {
-  NB_CAMISETAS,
   PROVA_NOME_2026,
   PROVA_NOME_ATUAL,
-  maskTelefone,
-  normalizarApelidoPeito,
   type InscricaoForm,
   type ProvaPedido,
 } from "./inscricaoForm";
@@ -123,108 +120,6 @@ const CheckRow = ({
   </button>
 );
 
-/* ---------- Formulário exclusivo NB 42k 2027 ---------- */
-const FormularioNb = ({
-  form,
-  set,
-}: {
-  form: InscricaoForm;
-  set: <K extends keyof InscricaoForm>(k: K, v: InscricaoForm[K]) => void;
-}) => (
-  <div className="bg-card border border-border rounded-2xl p-5 shadow-card">
-    <h3 className="font-display text-xl font-bold mb-1">Inscrição na {PROVA_NOME_ATUAL.NB}</h3>
-    <p className="text-sm text-muted-foreground mb-2">
-      Informações exigidas pela organização da prova.
-    </p>
-
-    <div className="divide-y divide-border">
-      <Secao titulo="Contato de emergência">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Nome do contato*">
-            <input
-              className={inputCls}
-              value={form.nb_nome_emergencia}
-              onChange={(e) => set("nb_nome_emergencia", e.target.value)}
-              placeholder="Ex: Maria Silva"
-            />
-          </Field>
-          <Field label="Telefone (DDD + Número)*">
-            <input
-              className={inputCls}
-              inputMode="numeric"
-              value={form.nb_telefone_emergencia}
-              onChange={(e) => set("nb_telefone_emergencia", maskTelefone(e.target.value))}
-              placeholder="(51) 99999-9999"
-            />
-          </Field>
-        </div>
-      </Secao>
-
-      <Secao titulo="Aptidão e regulamento">
-        <p className="text-sm">
-          Declaro estar apto fisicamente e ter lido o REGULAMENTO, estando de
-          acordo para participar do evento.*
-        </p>
-        <div className="flex gap-2">
-          <Pill
-            active={form.nb_aceite_regulamento === true}
-            onClick={() => set("nb_aceite_regulamento", true)}
-          >
-            Sim
-          </Pill>
-          <Pill
-            active={form.nb_aceite_regulamento === false}
-            onClick={() => set("nb_aceite_regulamento", false)}
-          >
-            Não
-          </Pill>
-        </div>
-        {form.nb_aceite_regulamento === false && (
-          <p className="text-sm rounded-xl border border-primary/40 bg-primary/5 p-3">
-            Não é possível concluir a inscrição sem concordar com a declaração de aptidão e o
-            regulamento do evento.
-          </p>
-        )}
-      </Secao>
-
-      <Secao titulo="Informações da prova">
-        <Field label="Pace médio (ritmo de corrida)*" hint="Ex: 5:30 min/km">
-          <input
-            className={inputCls}
-            value={form.nb_pace}
-            onChange={(e) => set("nb_pace", e.target.value)}
-            placeholder="5:30 min/km"
-          />
-        </Field>
-
-        <Field label="Nome ou apelido para o número de peito*" hint="Ex: MARIA, JOAOPEDRO">
-          <input
-            className={inputCls}
-            value={form.nb_apelido_peito}
-            onChange={(e) => set("nb_apelido_peito", normalizarApelidoPeito(e.target.value))}
-            placeholder="MARIA"
-          />
-        </Field>
-
-        <Field label="Camiseta*">
-          <select
-            className={inputCls}
-            value={form.nb_camiseta}
-            onChange={(e) => set("nb_camiseta", e.target.value)}
-          >
-            <option value="">Selecione</option>
-            {NB_CAMISETAS.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </Field>
-      </Secao>
-    </div>
-  </div>
-);
-
 const InscricaoProvaStep = ({
   form,
   setForm,
@@ -239,14 +134,11 @@ const InscricaoProvaStep = ({
   const set = <K extends keyof InscricaoForm>(k: K, v: InscricaoForm[K]) =>
     setForm((f) => ({ ...f, [k]: v }));
 
-  const temNb = provas.some((p) => p.prova === "NB");
   const temMipoa = provas.some((p) => p.prova === "MIPOA");
   const nomesProvas = provas.map((p) => PROVA_NOME_ATUAL[p.prova]).join(" e ");
 
   return (
     <div className="space-y-4">
-      {temNb && <FormularioNb form={form} set={set} />}
-
       {temMipoa && (
         <div className="bg-card border border-border rounded-2xl p-5 shadow-card">
           <h3 className="font-display text-xl font-bold mb-1">
