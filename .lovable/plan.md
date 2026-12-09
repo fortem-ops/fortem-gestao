@@ -4,9 +4,8 @@
 Fazer o Suporte ensinar a usar o Fortem Gestão: cada item do menu lateral ganha passo a passo, regras, erros comuns e perguntas frequentes, sempre tirados do código das telas. Nada muda no chat, no limite diário, nas permissões nem no banco.
 
 ## Situação atual (conferida)
-- `docs/suporte/` tem 5 arquivos, 16 mil caracteres (cerca de 5 mil tokens). Quase tudo é "onde fica e quem acessa".
-- O menu tem 57 itens. O teste de cobertura exige que o título de cada um apareça na base.
-- A base inteira vai em toda mensagem, em bloco separado com cache; o histórico enviado é de até 20 mensagens e a resposta tem teto de 900 tokens.
+- `docs/suporte/` tem 5 arquivos e 16 mil caracteres (cerca de 5 mil tokens), quase só "onde fica e quem acessa". O menu tem 57 itens.
+- A base inteira vai em toda mensagem, em bloco com cache. O prompt não muda.
 
 ## Formato de cada tela
 Título com o caminho do menu, depois sempre na mesma ordem: Para que serve · Quem acessa · Como fazer (tarefas numeradas, com nomes de botões, abas e campos entre aspas) · Regras e validações · Erros comuns · Perguntas frequentes (3 a 5) · A confirmar (só quando houver). Telas pouco usadas recebem versão curta (para que serve, quem acessa, 1 ou 2 tarefas).
@@ -33,7 +32,7 @@ Título com o caminho do menu, depois sempre na mesma ordem: Para que serve · Q
 | 17-analise-e-sistema | Relatórios (Análise, com Vencimentos), Administração, Notificações por Email, Push da equipe, Configurações › Portal, Base de Conhecimento | filtros e exportação, criar usuário e cargo, redefinir 2FA, contas sem vínculo |
 | 18-portal-do-aluno | portal visto pela equipe | primeiro acesso, Meu Plano, agenda, treinos, pagamentos, calendário no celular, Avaliação Funcional, avisos |
 
-Os 4 arquivos antigos (02 a 05) são substituídos por estes; o conteúdo correto deles é reaproveitado.
+Os arquivos antigos 02 a 05 são substituídos; o que estiver correto é reaproveitado.
 
 ## Exemplo completo, no formato final (conferido no código)
 ```text
@@ -73,13 +72,11 @@ Erros comuns
 - "Informe quem indicou (campo Indicado por)": a origem é Indicação e falta escolher o indicador.
 - "Aluno cadastrado, mas as observações não foram salvas" ou "... a indicação não foi registrada": o cadastro foi feito; abra a ficha e complete o que faltou.
 - "Não foi possível excluir: há registros vinculados (planos, pagamentos, agenda). Considere encerrar o cadastro.": aluno com histórico não é apagado; encerre o cadastro.
-- "Planilha vazia ou sem linhas de dados.": o arquivo só tem o cabeçalho.
 
 Perguntas frequentes
 - Não vejo o botão "Novo Aluno". Ele aparece só para coordenador e admin.
 - Preciso informar o plano no cadastro? Não. Sem plano, o cadastro vai para o Pipeline como "Novo lead".
 - Posso trocar quem indicou depois? Sim, em Clube FORTEM › Indicações.
-- Cadastrei em dobro. Peça a um coordenador ou admin para excluir o repetido, se ele não tiver histórico.
 
 A confirmar
 - O formulário ainda oferece o plano "Max", que foi descontinuado.
