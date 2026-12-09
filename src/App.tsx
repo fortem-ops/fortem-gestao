@@ -92,6 +92,7 @@ const ConciliacaoBancaria = lazyWithReload(() => import("./pages/financeiro/Conc
 const LtvAlunos = lazyWithReload(() => import("./pages/financeiro/LtvAlunos"));
 const RelatoriosPlanos = lazyWithReload(() => import("./pages/relatorios/Planos"));
 const RelatoriosCancelamentos = lazyWithReload(() => import("./pages/relatorios/Cancelamentos"));
+const RelatoriosVencimentos = lazyWithReload(() => import("./pages/relatorios/Vencimentos"));
 const RelatoriosServicos = lazyWithReload(() => import("./pages/relatorios/Servicos"));
 const RelatoriosEmBreve = lazyWithReload(() => import("./pages/relatorios/EmBreve"));
 const RelatoriosTecnicos = lazyWithReload(() => import("./pages/relatorios/Tecnicos"));
@@ -856,6 +857,7 @@ const App = () => (
                 <Route path="financeiro" element={<Suspense fallback={<RouteFallback />}><RelatoriosFinanceiro /></Suspense>} />
                 <Route path="planos" element={<Suspense fallback={<RouteFallback />}><RelatoriosPlanos /></Suspense>} />
                 <Route path="cancelamentos" element={<Suspense fallback={<RouteFallback />}><RelatoriosCancelamentos /></Suspense>} />
+                <Route path="vencimentos" element={<Suspense fallback={<RouteFallback />}><RelatoriosVencimentos /></Suspense>} />
                 <Route path="servicos" element={<Suspense fallback={<RouteFallback />}><RelatoriosServicos /></Suspense>} />
                 <Route path="crm" element={<Suspense fallback={<RouteFallback />}><RelatoriosCRM /></Suspense>} />
                 <Route path="tecnicos" element={<Suspense fallback={<RouteFallback />}><RelatoriosTecnicos /></Suspense>} />

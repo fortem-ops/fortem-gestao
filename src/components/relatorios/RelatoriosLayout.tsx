@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from "react-router-dom";
-import { BarChart3, DollarSign, ClipboardList, XCircle, CalendarRange, KanbanSquare, Activity, Users2, Home } from "lucide-react";
+import { BarChart3, DollarSign, ClipboardList, XCircle, CalendarRange, KanbanSquare, Activity, Users2, Home, CalendarClock } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const items = [
@@ -8,6 +8,7 @@ const items = [
   { to: "/relatorios/financeiro", label: "Financeiro", icon: DollarSign },
   { to: "/relatorios/planos", label: "Planos", icon: ClipboardList },
   { to: "/relatorios/cancelamentos", label: "Cancelamentos", icon: XCircle },
+  { to: "/relatorios/vencimentos", label: "Vencimentos", icon: CalendarClock },
   { to: "/relatorios/servicos", label: "Serviços", icon: CalendarRange },
   { to: "/relatorios/crm", label: "CRM", icon: KanbanSquare },
   { to: "/relatorios/tecnicos", label: "Técnicos", icon: Activity },

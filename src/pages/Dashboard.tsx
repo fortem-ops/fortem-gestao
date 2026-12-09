@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect, useRef } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -20,6 +20,7 @@ import { LembreteAvaliacoesPendentesBanner } from "@/components/dashboard/Lembre
 import { SortableWidget } from "@/components/dashboard/SortableWidget";
 import { useDashboardLayout, type DashboardLayout } from "@/hooks/useDashboardLayout";
 import { useUserRoles } from "@/hooks/useUserRoles";
+import { visaoInicialDashboard } from "@/lib/dashboardVisao";
 
 import {
   Select,
@@ -49,14 +50,9 @@ import {
 
 export default function Dashboard() {
   const { user } = useAuth();
-  // Visão inicial: a própria carteira (inclusive para coordenador/admin, que podem trocar para "Todos").
-  const [selectedProfessorId, setSelectedProfessorId] = useState<string>(user?.id ?? "todos");
-  const initRef = useRef(false);
-  useEffect(() => {
-    if (initRef.current || !user?.id) return;
-    initRef.current = true;
-    setSelectedProfessorId(user.id);
-  }, [user?.id]);
+  // Visão inicial: admin abre sempre em "Todos os professores"; coordenador abre na própria
+  // carteira. `null` = ninguém escolheu ainda nesta visita (a escolha não é guardada entre visitas).
+  const [professorEscolhido, setProfessorEscolhido] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
 
   const { data: isCoordAdmin } = useQuery({
@@ -100,6 +96,11 @@ export default function Dashboard() {
     staleTime: 5 * 60_000,
   });
 
+  const selectedProfessorId = visaoInicialDashboard({
+    escolhido: professorEscolhido,
+    isAdmin: !!isAdmin,
+    userId: user?.id ?? null,
+  });
   const effectiveProfessorId = isCoordAdmin
     ? (selectedProfessorId === "todos" ? null : selectedProfessorId)
     : user?.id || null;
@@ -208,7 +209,7 @@ export default function Dashboard() {
 
         <div className="flex items-center gap-2 flex-wrap">
           {isCoordAdmin && (
-            <Select value={selectedProfessorId} onValueChange={setSelectedProfessorId}>
+            <Select value={selectedProfessorId} onValueChange={setProfessorEscolhido}>
               <SelectTrigger className="w-[220px]">
                 <SelectValue placeholder="Todos os professores" />
               </SelectTrigger>

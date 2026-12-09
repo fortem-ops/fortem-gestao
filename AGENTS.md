@@ -24,6 +24,7 @@
 - Treinos, prescrição e tarefas técnicas: `src/components/student/workout/AGENTS.md`.
 - Agenda de serviços: `src/components/agenda/AGENTS.md`.
 - Calendário da Equipe: `src/components/calendario-equipe/AGENTS.md`.
+- Relatórios (Análise): `src/pages/relatorios/AGENTS.md`.
 
 - Facial: checked RPCs, service-only queue/import, 120s photos, portal flag. Guardian links: staff-issued, hash-only, atomic service consumption, no public tracking. Desk shares app/guardian terms; team keeps its own. Why: protect minors and consistent consent.
 - Read scoped AGENTS.md before editing (also src/lib/AGENTS.md, which holds the despesas/Pix payout rules). Consultation F2: `supabase/functions/planos-consultas-previa/AGENTS.md`; monthly card cron: `supabase/functions/planos-recorrencia-diario/AGENTS.md`.
