@@ -7,7 +7,6 @@ Fazer o Suporte ensinar a usar o Fortem Gestão: cada item do menu lateral ganha
 - `docs/suporte/` tem 5 arquivos, 16 mil caracteres (cerca de 5 mil tokens). Quase tudo é "onde fica e quem acessa".
 - O menu tem 57 itens. O teste de cobertura exige que o título de cada um apareça na base.
 - A base inteira vai em toda mensagem, em bloco separado com cache; o histórico enviado é de até 20 mensagens e a resposta tem teto de 900 tokens.
-- O prompt já manda responder só pela base e dizer quando o passo a passo não existe. Ele não muda.
 
 ## Formato de cada tela
 Título com o caminho do menu, depois sempre na mesma ordem: Para que serve · Quem acessa · Como fazer (tarefas numeradas, com nomes de botões, abas e campos entre aspas) · Regras e validações · Erros comuns · Perguntas frequentes (3 a 5) · A confirmar (só quando houver). Telas pouco usadas recebem versão curta (para que serve, quem acessa, 1 ou 2 tarefas).
@@ -98,8 +97,6 @@ A confirmar
 | Conversa de 5 mensagens seguidas, com respostas | cerca de US$ 0,09 | cerca de US$ 0,29 |
 
 - O cache vale para toda a equipe, pois a base é igual para todos. O custo que pesa é a primeira pergunta depois de uma pausa.
-- No pior caso (40 mensagens de uma pessoa, todas espaçadas), cerca de US$ 6,50 por dia; o uso normal fica bem abaixo.
-- A resposta pode demorar um pouco mais na primeira pergunta após uma pausa.
 
 ## Itens que ficam como "a confirmar" ou de fora
 A confirmar (já identificados; outros entram conforme eu ler cada tela, e eu devolvo a lista final):
@@ -117,8 +114,7 @@ De fora, por regra: dados de pessoas, valores e regras de comissão, folha de pa
 1. Ler cada tela e seus diálogos (rota, botões, campos, validações, mensagens) e as regras de cada área; escrever só o que o código confirma.
 2. Começar pelas áreas do dia a dia (arquivos 02, 04 a 12 e 18), depois as demais.
 3. Regerar a base com o script e rodar testes, tipos e lint.
-4. Conferência por amostragem: para 2 tarefas de cada arquivo, reler o texto contra o código.
-5. Fazer 5 perguntas reais ao Suporte, se o ambiente permitir chamar a função; senão, digo que não testei.
+4. Fazer 5 perguntas reais ao Suporte, se o ambiente permitir chamar a função; senão, digo que não testei.
 
 ## Detalhes técnicos
 - Alterados: `docs/suporte/*.md` (18 arquivos), `supabase/functions/suporte-equipe-chat/base.gerada.ts` (regerado) e reimplantação da função `suporte-equipe-chat`.
@@ -126,6 +122,5 @@ De fora, por regra: dados de pessoas, valores e regras de comissão, folha de pa
 - `src/components/suporte/AGENTS.md`: regra do formato por tela e do teto de tamanho. `roadmap.md`: baixa da pendência.
 - Sem mudança em `prompt.ts`, `fluxo.ts`, banco, portal do aluno ou `assistant-chat`.
 
-## Ideias opcionais (não incluídas)
-- Cache de 1 hora em vez de 5 minutos: a gravação custa mais, mas as pausas curtas deixam de pagar gravação.
+## Ideia opcional (não incluída)
 - Registrar os tokens usados em cada resposta para medir o custo real.
