@@ -10,13 +10,15 @@
 - O cartão hoje usa o número de parcelas gravado na venda; a página de pagamento não deixa escolher.
 - O professor já é avisado sozinho quando entra uma Avaliação Funcional na agenda (aviso interno e WhatsApp).
 
-## Decisões para você confirmar (sigo com a recomendada se aprovar o plano sem comentar)
+## Decisões confirmadas pelo dono (09/12/2026)
 
-1. **De onde vêm os horários livres.** Recomendo: cada professor (ou a coordenação) cadastra na Agenda de Serviços os horários livres de Avaliação Funcional, como já é feito para Nutrição e Recovery. Enquanto um professor não tiver horários cadastrados, os alunos dele verão "Sem horários com seu professor. Fale com a equipe". Não há outra fonte confiável: a jornada cadastrada no Ponto existe só para uma pessoa.
-2. **Reserva do horário durante o pagamento.** Você pediu que o horário fique reservado. Recomendo uma reserva de verdade por 2 horas (mesmo tempo do Recovery): o horário some para os outros alunos e, se o pagamento não entrar, volta sozinho. A alternativa é copiar o Recovery ao pé da letra (sem bloqueio).
-3. **Preço para VIP e Start+.** Recomendo Start+ = R$ 200 (igual ao Start). VIP, pela sua regra de "qualquer outro caso", ficaria em R$ 250; se preferir R$ 150 como o Pro, é só dizer. Corrida sozinha e Consultoria Online ficam em R$ 250.
-4. **Cartão em 2x.** Recomendo o aluno escolher "Pix", "Cartão 1x" ou "Cartão 2x" no portal, antes de abrir o pagamento, sem mexer na página de pagamento.
-5. **Link "planos" do aluno de agregador.** Recomendo abrir a página pública /planos.
+1. **Horários livres:** os professores cadastram depois, na Agenda de Serviços, os horários livres de Avaliação Funcional. Enquanto não houver horários, o aluno vê "Sem horários com seu professor. Fale com a equipe".
+2. **Reserva de verdade por 2 horas** durante o pagamento: o horário some para os outros alunos e volta sozinho se o pagamento não entrar.
+3. **Preços:** Agregador R$ 250, Start R$ 200, Start+ R$ 200, Power R$ 180, Pro R$ 150, VIP R$ 150, Max R$ 150, demais casos (só Corrida, Consultoria, sem plano) R$ 250, "a partir de" R$ 150.
+4. **Pagamento:** Pix, Cartão 1x ou Cartão 2x escolhidos no portal, antes de abrir o pagamento.
+5. **Link de planos do agregador:** página pública /planos.
+
+Fora do escopo agora: bloqueio de sobreposição parcial de horários e cancelamento da venda pendente quando a reserva vence.
 
 ## O que o aluno vai ver
 
@@ -49,7 +51,7 @@ Tela de escolha de horário (abre pelos dois botões):
 
 ## O que a equipe vai ver
 
-- Configurações › Portal: bloco "Preço da Avaliação Funcional no portal", editável só por admin (Agregador, Start, Power, Pro, Max, Demais casos e o "a partir de").
+- Configurações › Portal: bloco "Preço da Avaliação Funcional no portal", editável só por admin (Agregador, Start, Start+, Power, Pro, VIP, Max, Demais casos e o "a partir de").
 - O professor recebe o aviso de novo agendamento pelos caminhos que já existem.
 - Estorno: mesmo botão de hoje na venda. Como no Recovery, o estorno devolve o dinheiro; se a avaliação já estiver marcada, a equipe desmarca na agenda.
 
@@ -65,7 +67,7 @@ Tela de escolha de horário (abre pelos dois botões):
 
 Migração nova (0349), aditiva:
 
-- `sistema_config`, chave `avaliacao_funcional_precos`: `{"agregador":250,"start":200,"power":180,"pro":150,"max":150,"outros":250,"a_partir_de":150}`. O aluno não lê a tabela (só equipe lê, só admin grava); o preço chega por função.
+- `sistema_config`, chave `avaliacao_funcional_precos`: `{"agregador":250,"start":200,"start_plus":200,"power":180,"pro":150,"vip":150,"max":150,"outros":250,"a_partir_de":150}`. O aluno não lê a tabela (só equipe lê, só admin grava); o preço chega por função.
 - `servicos_catalogo`: item novo `codigo = 'avaliacao_funcional_portal'`, atividade "Avaliação Funcional", 1 sessão, `liberar_apos_pagamento = true`. O item "Avaliação Funcional" de R$ 250 do balcão e o Recovery não mudam. Na implementação confiro que o item novo não aparece na venda de balcão; se aparecer, fica fora por filtro de código.
 - Tabela `portal_avaliacao_reservas` (aluno, modelo de horário, data, horário, profissional, venda, status `pendente/confirmada/liberada`, `expira_em`), com GRANTs, RLS só de leitura para a equipe e índice único parcial por profissional+data+horário enquanto pendente. Reserva vencida é ignorada pela data, sem rotina agendada.
 - `fn_portal_avaliacao_resumo()`: saldo de avaliação (mesma conta de `fn_agendar_servico`: plano principal + créditos), categoria do plano por `fn_plano_principal_ativo` e `fn_is_agregadora`, preço da configuração, se há responsável, próxima avaliação marcada e reserva pendente.
@@ -86,7 +88,7 @@ Código:
 
 Testes (PGlite local e telas com dados simulados; nada escrito na nuvem):
 
-- Preço por plano: agregador 250 com a frase de desconto, Start 200, Power 180, Pro 150, Max 150, só Corrida e sem plano 250; mudar a configuração muda o preço.
+- Preço por plano: agregador 250 com a frase de desconto, Start 200, Start+ 200, Power 180, Pro 150, VIP 150, Max 150, só Corrida, Consultoria e sem plano 250; mudar a configuração muda o preço.
 - Só aparecem horários do responsável; horário ocupado ou reservado some.
 - Agendamento com crédito debita 1; Pro com 1 de 2 disponível agenda sem pagar.
 - Compra com Pix e com cartão 2x: venda paga cria e consome o crédito e confirma a avaliação.
@@ -97,11 +99,6 @@ Testes (PGlite local e telas com dados simulados; nada escrito na nuvem):
 
 ## Riscos
 
-- Sem horários cadastrados pelos professores, todos os alunos caem na mensagem de "Sem horários" (decisão 1).
+- Até os professores cadastrarem os horários, todos os alunos caem na mensagem de "Sem horários" (combinado com o dono).
 - A conferência de vaga existente compara só o horário de início; uma avaliação de 60 minutos pode encostar em outro compromisso que comece 30 minutos depois.
 - A conferência nas telas com login pode ficar limitada, como nas últimas entregas.
-
-## Ideias opcionais
-
-- Bloquear também compromissos que se sobrepõem parcialmente ao horário da avaliação.
-- Cancelar a venda pendente quando a reserva vence.
