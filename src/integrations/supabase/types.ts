@@ -12750,6 +12750,73 @@ export type Database = {
         }
         Relationships: []
       }
+      suporte_conversas: {
+        Row: {
+          atualizada_em: string
+          criada_em: string
+          encerrada_em: string | null
+          id: string
+          status: string
+          titulo: string
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          atualizada_em?: string
+          criada_em?: string
+          encerrada_em?: string | null
+          id?: string
+          status?: string
+          titulo: string
+          usuario_id: string
+        }
+        Update: {
+          atualizada_em?: string
+          criada_em?: string
+          encerrada_em?: string | null
+          id?: string
+          status?: string
+          titulo?: string
+          usuario_id?: string
+        }
+        Relationships: []
+      }
+      suporte_mensagens: {
+        Row: {
+          autor: string
+          conteudo: string
+          conversa_id: string
+          criada_em: string
+          id: string
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          autor: string
+          conteudo: string
+          conversa_id: string
+          criada_em?: string
+          id?: string
+          usuario_id: string
+        }
+        Update: {
+          autor?: string
+          conteudo?: string
+          conversa_id?: string
+          criada_em?: string
+          id?: string
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "suporte_mensagens_conversa_id_fkey"
+            columns: ["conversa_id"]
+            isOneToOne: false
+            referencedRelation: "suporte_conversas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       system_logs: {
         Row: {
           acao: string
@@ -17744,6 +17811,15 @@ export type Database = {
       }
       fn_staff_excluir_treino_agendamento: {
         Args: { p_agendamento_id: string; p_estornar?: boolean }
+        Returns: Json
+      }
+      fn_suporte_registrar_pergunta: {
+        Args: {
+          p_conteudo: string
+          p_conversa: string
+          p_limite: number
+          p_usuario: string
+        }
         Returns: Json
       }
       fn_tarefa_tecnica: { Args: { _tipo: string }; Returns: boolean }

@@ -67,3 +67,8 @@
 - [ ] Calendário da Equipe — conferir os dois filtros na tela real com professor: conta temporária bloqueada na ativação do 2FA, antes de abrir o calendário.
 - [x] Portal › Home — card "Avaliação Funcional" com agendamento por crédito, compra com reserva de 2 h (Pix ou cartão 1x/2x), preços em `sistema_config` (`avaliacao_funcional_precos`) editáveis em Configurações › Portal e e-mail sem contrato (09/12/2026); aguarda cadastro dos horários livres pelos professores e Publish.
 - [ ] Avaliação Funcional no portal — bloqueio de sobreposição parcial de horários (60 min) e cancelamento automático da venda pendente quando a reserva de 2 h vence (deixados para depois pelo dono em 09/12/2026).
+- [x] Suporte da equipe — Fase 1 (09/12/2026): balão "Suporte" nas telas da equipe, conversas salvas (encerrar/reabrir), admin lê as de todos, limite de 40 mensagens/dia, base de conhecimento em `docs/suporte`. Aguarda Publish.
+- [ ] Suporte da equipe — conferir o balão e a janela na tela real (computador e celular, tema claro e escuro, com diálogo e janela do Notificar abertos): o login da equipe exige 2FA.
+- [ ] Suporte da equipe — aprofundar a base de conhecimento com passo a passo das telas (a primeira versão cobre onde fica cada tela, quem acessa e as regras já registradas).
+- [ ] Suporte da equipe — Fase 2 (detecção de bug, chamados e painel) e Fase 3 (avisos de correção e contadores): aguardam pedido do dono.
+- [ ] Assistente do aluno (`assistant-chat`) não valida quem chama e aceita qualquer `aluno_id`: corrigir em tarefa própria (achado em 09/12/2026, fora do escopo do Suporte).

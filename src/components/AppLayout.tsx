@@ -7,6 +7,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { AtivarNotificacoes } from "@/components/equipe/AtivarNotificacoes";
 import { NotifChatProvider } from "@/contexts/NotifChatContext";
 import { NotificacaoChatDock } from "@/components/notificar/NotificacaoChatDock";
+import { SuporteBalao } from "@/components/suporte/SuporteBalao";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
@@ -50,6 +51,7 @@ export function AppLayout() {
           </div>
         </div>
         <NotificacaoChatDock />
+        <SuporteBalao />
       </SidebarProvider>
     </NotifChatProvider>
   );
