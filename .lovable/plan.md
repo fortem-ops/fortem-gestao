@@ -7,7 +7,7 @@
 Para não atrapalhar:
 - Fica uma camada abaixo de diálogos, gavetas e avisos: quando um diálogo abre, o fundo escurecido cobre o balão e ele nunca fica por cima de "Salvar".
 - A janela de conversa do Notificar já ocupa o canto inferior direito. Com ela aberta, o balão desliza para a esquerda dela no computador e some no celular até ela fechar.
-- Um "x" pequeno recolhe o balão em uma aba fina na borda direita (a escolha fica lembrada no aparelho), para telas com barra inferior própria.
+- Um "x" recolhe o balão em uma aba fina na borda direita (lembrado no aparelho), para telas com barra inferior própria.
 - Não é montado no portal do aluno, no site público, nas telas de login nem na tela de 2FA.
 
 **Janela.** No computador, painel flutuante de 380 × 560 px acima do balão; no celular, tela cheia. Três partes:
@@ -17,16 +17,14 @@ Para não atrapalhar:
 
 **Conversas.** Lista com título, data e etiqueta Aberta/Encerrada, da mais recente para a mais antiga. Tocar abre; conversa encerrada mostra o histórico e o botão "Reabrir". Para o admin, a lista ganha as abas "Minhas" e "Da equipe"; em "Da equipe" cada conversa mostra o nome de quem conversou e abre só para leitura.
 
-**Bug relatado.** O Claude responde que anotou e que o registro formal de problemas chega numa próxima versão. Nada é criado no banco.
-
 ## Limites propostos
 - 40 mensagens por pessoa por dia (dia de Brasília), sem distinção de cargo.
 - 2.000 caracteres por mensagem; resposta de até cerca de 600 palavras.
 - O Claude recebe as últimas 20 mensagens da conversa.
 
 ## Base de conhecimento
-- Fonte: arquivos de texto versionados em `docs/suporte/`, um por área (Alunos, Agenda, Calendário da Equipe, Treinos, Avaliações, Ponto, Notificar, Comercial, Loja, Financeiro, Relatórios, Administração, Portal visto pela equipe). Cada um diz onde fica no menu, quem acessa, passo a passo e regras de negócio que a equipe pode conhecer.
-- Eu escrevo a primeira versão a partir do menu lateral, das rotas, das regras já registradas por área e da memória do projeto. Fica de fora: segurança interna, chaves, estrutura do banco, valores de comissão e folha, dados de pessoas.
+- Fonte: textos versionados em `docs/suporte/`, um por área do menu, cada um com onde fica, quem acessa, passo a passo e regras que a equipe pode conhecer.
+- Primeira versão escrita a partir do menu, das rotas e das regras já registradas por área. Fica de fora: segurança interna, estrutura do banco, valores de comissão e folha, dados de pessoas.
 - Um script junta os arquivos em `supabase/functions/suporte-equipe-chat/base.gerada.ts`, que vai inteiro no prompt (com cache do provedor, para baratear).
 - Como manter atualizada: um teste falha se a base gerada estiver diferente dos textos, ou se algum item do menu lateral não aparecer na base. Regra nova no AGENTS: mudança em tela da equipe atualiza o texto da área no mesmo commit.
 - Os 20 artigos atuais da Base de Conhecimento são voltados ao aluno e não são usados aqui.
@@ -59,11 +57,10 @@ PROBLEMAS: se o relato parecer um erro do sistema, responda que anotou o relato
 e que o registro formal de problemas chega em uma próxima versão; se for
 urgente, peça para avisar a coordenação. Não prometa correção nem prazo.
 
-FORA DO ASSUNTO (treino, saúde, jurídico, assuntos gerais): diga que só ajuda
-com o uso do Fortem Gestão.
+FORA DO ASSUNTO: diga que só ajuda com o uso do Fortem Gestão.
 
-ESTILO: português do Brasil, direto e cordial. Passos numerados, com o caminho
-do menu ("Financeiro › Contratos"). Respostas curtas. Texto simples.
+ESTILO: português do Brasil, direto e cordial, passos numerados com o caminho
+do menu ("Financeiro › Contratos"), respostas curtas, texto simples.
 
 BASE DE CONHECIMENTO:
 {base}
@@ -126,38 +123,18 @@ CREATE TRIGGER trg_suporte_conversas_sem_delete
   BEFORE DELETE ON public.suporte_conversas
   FOR EACH ROW EXECUTE FUNCTION public.fn_suporte_imutavel();
 
--- Grava a pergunta com o limite diário de forma atômica (só o servidor chama).
+-- Só o servidor chama. Grava a pergunta de forma atômica.
 CREATE FUNCTION public.fn_suporte_registrar_pergunta(
   p_usuario uuid, p_conversa uuid, p_conteudo text, p_limite int
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE v_hoje int; v_conv public.suporte_conversas; v_msg uuid;
-BEGIN
-  IF NOT public.is_staff(p_usuario) THEN RETURN jsonb_build_object('erro','nao_equipe'); END IF;
-  IF char_length(btrim(coalesce(p_conteudo,''))) NOT BETWEEN 1 AND 2000 THEN
-    RETURN jsonb_build_object('erro','tamanho'); END IF;
-  PERFORM pg_advisory_xact_lock(hashtextextended('suporte:'||p_usuario::text, 0));
-  SELECT count(*) INTO v_hoje FROM public.suporte_mensagens
-   WHERE usuario_id = p_usuario AND autor = 'usuario'
-     AND (criada_em AT TIME ZONE 'America/Sao_Paulo')::date
-         = (now() AT TIME ZONE 'America/Sao_Paulo')::date;
-  IF v_hoje >= p_limite THEN
-    RETURN jsonb_build_object('erro','limite_diario','usadas',v_hoje); END IF;
-  IF p_conversa IS NULL THEN
-    INSERT INTO public.suporte_conversas (usuario_id, titulo)
-    VALUES (p_usuario, left(regexp_replace(btrim(p_conteudo), '\s+', ' ', 'g'), 60))
-    RETURNING * INTO v_conv;
-  ELSE
-    SELECT * INTO v_conv FROM public.suporte_conversas
-     WHERE id = p_conversa AND usuario_id = p_usuario FOR UPDATE;
-    IF NOT FOUND THEN RETURN jsonb_build_object('erro','conversa_invalida'); END IF;
-    IF v_conv.status <> 'aberta' THEN RETURN jsonb_build_object('erro','conversa_encerrada'); END IF;
-    UPDATE public.suporte_conversas SET atualizada_em = now() WHERE id = v_conv.id;
-  END IF;
-  INSERT INTO public.suporte_mensagens (conversa_id, usuario_id, autor, conteudo)
-  VALUES (v_conv.id, p_usuario, 'usuario', btrim(p_conteudo)) RETURNING id INTO v_msg;
-  RETURN jsonb_build_object('conversa_id', v_conv.id, 'mensagem_id', v_msg,
-                            'titulo', v_conv.titulo, 'usadas', v_hoje + 1);
-END $$;
+  -- 1. is_staff(p_usuario), senão {erro: nao_equipe}
+  -- 2. texto entre 1 e 2.000 caracteres, senão {erro: tamanho}
+  -- 3. pg_advisory_xact_lock por usuário; conta as perguntas de hoje
+  --    (America/Sao_Paulo); se >= p_limite, {erro: limite_diario}
+  -- 4. p_conversa nula: cria a conversa, título = 60 primeiros caracteres;
+  --    senão exige conversa do próprio usuário e 'aberta' (FOR UPDATE)
+  -- 5. insere a mensagem 'usuario' e devolve conversa_id, mensagem_id, usadas
+$$;
 REVOKE ALL ON FUNCTION public.fn_suporte_registrar_pergunta(uuid,uuid,text,int)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.fn_suporte_registrar_pergunta(uuid,uuid,text,int) TO service_role;
@@ -167,8 +144,7 @@ GRANT EXECUTE ON FUNCTION public.fn_suporte_registrar_pergunta(uuid,uuid,text,in
 ### Função nova `supabase/functions/suporte-equipe-chat/`
 - `index.ts`: CORS, Zod (`acao`: `enviar` com `mensagem` 1–2.000 e `conversa_id` opcional; `encerrar`/`reabrir` com `conversa_id`), valida o JWT, confere cargo de equipe e perfil ativo; sem login válido, aluno ou conta sem cargo recebe 403. Limite estourado: 429 com a hora em que libera.
 - `enviar`: grava a pergunta pela função do banco, lê as últimas 20 mensagens, chama o Claude (`claude-sonnet-4-6`, mesmo modelo do assistente do aluno, sem ferramentas) e grava a resposta. Se o Claude falhar, a pergunta fica salva e a tela oferece "Tentar de novo", que refaz só a resposta.
-- `acesso.ts` (decisão pura de quem pode chamar), `prompt.ts` (monta o prompt) e `base.gerada.ts`.
-- O único acesso ao banco é às duas tabelas do suporte, a cargos e a perfil.
+- `acesso.ts`, `prompt.ts` e `base.gerada.ts`. O único acesso ao banco é às duas tabelas do suporte, a cargos e a perfil.
 - `assistant-chat` e `assistant_conversations` não mudam.
 
 ### Telas
@@ -180,14 +156,14 @@ GRANT EXECUTE ON FUNCTION public.fn_suporte_registrar_pergunta(uuid,uuid,text,in
 ### Testes
 - Banco (PGlite): cada pessoa lê só as próprias conversas e mensagens; admin lê todas; aluno e anônimo não leem nada; gravação direta pelo navegador é negada; mensagem não pode ser alterada nem apagada; limite diário barra a 41ª e libera no dia seguinte de Brasília; conversa de outra pessoa é recusada; conversa encerrada não recebe mensagem.
 - Função: 403 para anônimo, aluno e equipe inativa; 400 para mensagem vazia ou acima de 2.000; 429 no limite; o corpo enviado ao Claude não tem ferramentas e contém as recusas do prompt.
-- Tela: balão aparece no layout da equipe e não no portal; desvia da janela do Notificar; lista, encerrar, reabrir; aba "Da equipe" só para admin e somente leitura.
-- Base: gerada em dia com os textos e cobrindo todos os itens do menu.
+- Tela: balão só no layout da equipe; desvia da janela do Notificar; lista, encerrar, reabrir; aba "Da equipe" só para admin, somente leitura.
+- Base: em dia com os textos e cobrindo todo o menu.
 - Ao final: `bunx vitest run`, `tsc`, ESLint e build.
 
 ## Riscos e verificação
 - **Resposta inventada.** O prompt restringe à base, mas a qualidade depende dela. Verificação: 15 perguntas reais (incluindo pedidos de dados e de alteração) feitas na função implantada, com as respostas mostradas a você.
 - **Dados de alunos digitados no chat** seguem para o provedor do Claude. Mitigação: aviso fixo na janela e instrução no prompt; não há como impedir por completo.
-- **Custo.** Base inteira a cada mensagem; o cache e o limite de 40/dia contêm o gasto.
+- **Custo.** A base vai inteira a cada mensagem; o cache e o limite diário contêm o gasto.
 - **Balão sobre botões.** Conferência no navegador em 1280 px e 390 px, nos dois temas, com diálogo aberto e com a janela do Notificar aberta. O login da equipe exige 2FA, então a conferência na tela real pode depender de você.
 - **Achado fora do escopo:** o assistente do aluno (`assistant-chat`) não valida quem chama e aceita qualquer `aluno_id`, devolvendo plano, créditos e agenda desse aluno. Não mexo agora, como pedido, mas recomendo corrigir em tarefa própria.
 
