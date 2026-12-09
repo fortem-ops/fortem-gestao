@@ -23,7 +23,6 @@
 - Primeira versão escrita a partir do menu, das rotas e das regras já registradas por área. Fica de fora: segurança interna, estrutura do banco, valores de comissão e folha, dados de pessoas.
 - Um script junta tudo em `base.gerada.ts`, enviado inteiro no prompt (com cache, para baratear).
 - Atualização: um teste falha se a base gerada divergir dos textos ou se um item do menu não constar nela; regra no AGENTS: mudou tela da equipe, atualiza o texto no mesmo commit.
-- Os 20 artigos da Base de Conhecimento atual são voltados ao aluno e não entram.
 
 ## System prompt proposto
 ```text
@@ -143,11 +142,11 @@ GRANT EXECUTE ON FUNCTION public.fn_suporte_registrar_pergunta(uuid,uuid,text,in
 - Banco (PGlite): cada pessoa lê só o que é seu; admin lê tudo; aluno e anônimo não leem nada; gravação direta negada; mensagem não muda nem é apagada; a 41ª do dia é barrada e libera no dia seguinte de Brasília; conversa alheia ou encerrada é recusada.
 - Função: 403 para anônimo, aluno e equipe inativa; 400 fora do tamanho; 429 no limite; o corpo enviado ao Claude não tem ferramentas.
 - Tela: balão só no layout da equipe; desvio da janela do Notificar; lista, encerrar, reabrir; aba "Da equipe" só para admin, somente leitura.
-- Base em dia com os textos e cobrindo todo o menu. Ao final: vitest, tsc, ESLint e build.
+- Base em dia com os textos e o menu. Ao final: vitest, tsc, ESLint e build.
 
 ## Riscos e verificação
 - **Resposta inventada.** Depende da base. Verificação: 15 perguntas reais (com pedidos de dados e de alteração) na função implantada, respostas mostradas a você.
-- **Dados de alunos digitados no chat** seguem para o provedor do Claude. Mitigação: aviso fixo na janela e instrução no prompt; não há como impedir por completo.
+- **Dados de alunos digitados no chat** vão ao provedor do Claude; aviso na janela e instrução no prompt reduzem, não impedem.
 - **Balão sobre botões.** Conferência em 1280 px e 390 px, nos dois temas, com diálogo e janela do Notificar abertos; o 2FA pode exigir que você confira na tela real.
 - **Achado fora do escopo:** o assistente do aluno (`assistant-chat`) não valida quem chama e aceita qualquer `aluno_id`, devolvendo plano, créditos e agenda desse aluno. Não mexo agora, como pedido, mas recomendo corrigir em tarefa própria.
 
