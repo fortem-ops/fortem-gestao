@@ -48,9 +48,9 @@ agenda, ponto nem qualquer registro, e não consegue consultar nem alterar nada.
 PERMISSÕES: se a tela for restrita a outro cargo, diga quem tem acesso em vez
 de ensinar o caminho.
 
-PROBLEMAS: se o relato parecer um erro do sistema, responda que anotou o relato
-e que o registro formal de problemas chega em uma próxima versão; se for
-urgente, peça para avisar a coordenação. Não prometa correção nem prazo.
+PROBLEMAS: se o relato parecer um erro do sistema, diga que anotou e que o
+registro formal de problemas chega em uma próxima versão; se for urgente,
+peça para avisar a coordenação. Não prometa correção nem prazo.
 
 FORA DO ASSUNTO: diga que só ajuda com o uso do Fortem Gestão.
 
@@ -87,8 +87,7 @@ CREATE TABLE public.suporte_mensagens (
 );
 CREATE INDEX suporte_mensagens_conversa_idx
   ON public.suporte_mensagens (conversa_id, criada_em);
-CREATE INDEX suporte_mensagens_usuario_dia_idx
-  ON public.suporte_mensagens (usuario_id, criada_em DESC) WHERE autor = 'usuario';
+CREATE INDEX suporte_mensagens_usuario_dia_idx ON public.suporte_mensagens (usuario_id, criada_em DESC) WHERE autor = 'usuario';
 
 ALTER TABLE public.suporte_conversas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.suporte_mensagens ENABLE ROW LEVEL SECURITY;
@@ -118,13 +117,12 @@ CREATE TRIGGER trg_suporte_conversas_sem_delete
 CREATE FUNCTION public.fn_suporte_registrar_pergunta(
   p_usuario uuid, p_conversa uuid, p_conteudo text, p_limite int
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-  -- 1. is_staff(p_usuario), senão {erro: nao_equipe}
-  -- 2. texto entre 1 e 2.000 caracteres, senão {erro: tamanho}
-  -- 3. pg_advisory_xact_lock por usuário; conta as perguntas de hoje
-  --    (America/Sao_Paulo); se >= p_limite, {erro: limite_diario}
-  -- 4. p_conversa nula: cria a conversa, título = 60 primeiros caracteres;
-  --    senão exige conversa do próprio usuário e 'aberta' (FOR UPDATE)
-  -- 5. insere a mensagem 'usuario' e devolve conversa_id, mensagem_id, usadas
+  -- exige is_staff(p_usuario) e texto de 1 a 2.000 caracteres;
+  -- trava por usuário e conta as perguntas de hoje (America/Sao_Paulo):
+  --   se >= p_limite devolve {erro: limite_diario};
+  -- sem p_conversa cria a conversa (título = 60 primeiros caracteres);
+  --   com p_conversa exige que seja do próprio usuário e esteja 'aberta';
+  -- insere a mensagem e devolve conversa_id, mensagem_id e usadas.
 $$;
 REVOKE ALL ON FUNCTION public.fn_suporte_registrar_pergunta(uuid,uuid,text,int)
   FROM PUBLIC, anon, authenticated;
@@ -150,7 +148,6 @@ GRANT EXECUTE ON FUNCTION public.fn_suporte_registrar_pergunta(uuid,uuid,text,in
 ## Riscos e verificação
 - **Resposta inventada.** Depende da base. Verificação: 15 perguntas reais (com pedidos de dados e de alteração) na função implantada, respostas mostradas a você.
 - **Dados de alunos digitados no chat** seguem para o provedor do Claude. Mitigação: aviso fixo na janela e instrução no prompt; não há como impedir por completo.
-- **Custo.** A base vai inteira a cada mensagem; o cache e o limite diário contêm o gasto.
 - **Balão sobre botões.** Conferência em 1280 px e 390 px, nos dois temas, com diálogo e janela do Notificar abertos; o 2FA pode exigir que você confira na tela real.
 - **Achado fora do escopo:** o assistente do aluno (`assistant-chat`) não valida quem chama e aceita qualquer `aluno_id`, devolvendo plano, créditos e agenda desse aluno. Não mexo agora, como pedido, mas recomendo corrigir em tarefa própria.
 
