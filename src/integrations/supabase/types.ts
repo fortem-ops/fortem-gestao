@@ -10835,6 +10835,132 @@ export type Database = {
           },
         ]
       }
+      portal_avaliacao_reservas: {
+        Row: {
+          agenda_confirmada_id: string | null
+          agenda_modelo_id: string
+          aluno_id: string
+          confirmada_em: string | null
+          created_at: string
+          data_especifica: string
+          expira_em: string
+          horario_fim: string
+          horario_inicio: string
+          id: string
+          local: string | null
+          profissional_id: string
+          status: string
+          updated_at: string
+          venda_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          agenda_confirmada_id?: string | null
+          agenda_modelo_id: string
+          aluno_id: string
+          confirmada_em?: string | null
+          created_at?: string
+          data_especifica: string
+          expira_em: string
+          horario_fim: string
+          horario_inicio: string
+          id?: string
+          local?: string | null
+          profissional_id: string
+          status?: string
+          updated_at?: string
+          venda_id: string
+        }
+        Update: {
+          agenda_confirmada_id?: string | null
+          agenda_modelo_id?: string
+          aluno_id?: string
+          confirmada_em?: string | null
+          created_at?: string
+          data_especifica?: string
+          expira_em?: string
+          horario_fim?: string
+          horario_inicio?: string
+          id?: string
+          local?: string | null
+          profissional_id?: string
+          status?: string
+          updated_at?: string
+          venda_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_avaliacao_reservas_agenda_confirmada_id_fkey"
+            columns: ["agenda_confirmada_id"]
+            isOneToOne: false
+            referencedRelation: "agenda_servicos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_avaliacao_reservas_agenda_confirmada_id_fkey"
+            columns: ["agenda_confirmada_id"]
+            isOneToOne: false
+            referencedRelation: "v_servicos_agenda"
+            referencedColumns: ["agenda_id"]
+          },
+          {
+            foreignKeyName: "portal_avaliacao_reservas_agenda_modelo_id_fkey"
+            columns: ["agenda_modelo_id"]
+            isOneToOne: false
+            referencedRelation: "agenda_servicos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_avaliacao_reservas_agenda_modelo_id_fkey"
+            columns: ["agenda_modelo_id"]
+            isOneToOne: false
+            referencedRelation: "v_servicos_agenda"
+            referencedColumns: ["agenda_id"]
+          },
+          {
+            foreignKeyName: "portal_avaliacao_reservas_aluno_id_fkey"
+            columns: ["aluno_id"]
+            isOneToOne: false
+            referencedRelation: "alunos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_avaliacao_reservas_aluno_id_fkey"
+            columns: ["aluno_id"]
+            isOneToOne: false
+            referencedRelation: "v_tecnico_alertas"
+            referencedColumns: ["aluno_id"]
+          },
+          {
+            foreignKeyName: "portal_avaliacao_reservas_venda_id_fkey"
+            columns: ["venda_id"]
+            isOneToOne: false
+            referencedRelation: "v_cancelamentos"
+            referencedColumns: ["venda_id"]
+          },
+          {
+            foreignKeyName: "portal_avaliacao_reservas_venda_id_fkey"
+            columns: ["venda_id"]
+            isOneToOne: false
+            referencedRelation: "v_vendas_resumo"
+            referencedColumns: ["venda_id"]
+          },
+          {
+            foreignKeyName: "portal_avaliacao_reservas_venda_id_fkey"
+            columns: ["venda_id"]
+            isOneToOne: false
+            referencedRelation: "vendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_avaliacao_reservas_venda_id_fkey"
+            columns: ["venda_id"]
+            isOneToOne: false
+            referencedRelation: "vw_recebiveis_previstos_servicos"
+            referencedColumns: ["venda_id"]
+          },
+        ]
+      }
       portal_fila_espera: {
         Row: {
           agenda_servico_id: string | null
@@ -16972,6 +17098,45 @@ export type Database = {
           _observacao?: string
           _tipo: Database["public"]["Enums"]["ponto_evento_tipo"]
         }
+        Returns: Json
+      }
+      fn_portal_avaliacao_agendar: {
+        Args: { p_agenda_servico_id: string; p_data: string }
+        Returns: Json
+      }
+      fn_portal_avaliacao_categoria_plano: {
+        Args: { p_atividade?: string; p_plano_codigo?: string; p_tipo: string }
+        Returns: string
+      }
+      fn_portal_avaliacao_comprar: {
+        Args: {
+          p_agenda_servico_id: string
+          p_data: string
+          p_parcelas?: number
+        }
+        Returns: Json
+      }
+      fn_portal_avaliacao_horarios: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          agenda_id: string
+          data_especifica: string
+          horario_fim: string
+          horario_inicio: string
+          local: string
+          profissional_id: string
+        }[]
+      }
+      fn_portal_avaliacao_precos: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      fn_portal_avaliacao_resumo: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      fn_portal_avaliacao_sem_horario: {
+        Args: Record<PropertyKey, never>
         Returns: Json
       }
       fn_portal_calendario: { Args: { p_acao?: string }; Returns: Json }

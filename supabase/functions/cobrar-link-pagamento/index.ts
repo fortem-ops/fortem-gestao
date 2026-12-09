@@ -171,6 +171,17 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Compra avulsa do portal (sem contrato): dispara e-mail de confirmação (melhor esforço)
+    if (venda.origem === "portal_avulso") {
+      try {
+        await admin.functions.invoke("corrida-enviar-confirmacao-email", {
+          body: { venda_id: venda.id },
+        });
+      } catch (e) {
+        console.error("[cobrar-link-pagamento] falha ao enviar e-mail portal_avulso:", String(e));
+      }
+    }
+
     return json(200, { success: true, tid: cobranca?.tid ?? null });
   } catch (err) {
     console.error("cobrar-link-pagamento error:", err);

@@ -1,4 +1,5 @@
 import { PortalSemestralCard } from "@/components/portal/PortalSemestralCard";
+import { PortalAvaliacaoFuncionalCard } from "@/components/portal/PortalAvaliacaoFuncionalCard";
 import PortalDesafioColetivo from "@/components/portal/PortalDesafioColetivo";
 import { AvisoDocumentosPendentes } from "@/components/portal/AvisoDocumentosPendentes";
 import { AvisoCreditosRecesso } from "@/components/portal/AvisoCreditosRecesso";
@@ -431,6 +432,12 @@ export default function PortalHome() {
         )}
         {avisoCreditos && <AvisoCreditosRecesso />}
       </section>
+
+      <PortalAvaliacaoFuncionalCard
+        studentId={student?.id}
+        ultimaAvaliacaoData={avaliacaoResume?.data ?? null}
+        carregandoAvaliacao={avaliacoesQ.isLoading}
+      />
 
       {/* 5. Frequência da semana */}
       <section className="space-y-2">

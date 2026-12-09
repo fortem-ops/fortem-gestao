@@ -120,6 +120,22 @@ Deno.serve(async (req) => {
     if ((venda as any).origem === "portal_avulso") {
       const destinoPortal = overrideEmail || aluno?.email || "";
       if (!destinoPortal) return json(400, { ok: false, error: "email_do_aluno_ausente" });
+      const { data: reservaAval } = await supabase
+        .from("portal_avaliacao_reservas")
+        .select("data_especifica, horario_inicio, status")
+        .eq("venda_id", venda.id)
+        .maybeSingle();
+      const linhaHorarioPortal =
+        reservaAval?.status === "confirmada" && reservaAval?.data_especifica && reservaAval?.horario_inicio
+          ? (() => {
+              const [y, m, d] = String(reservaAval.data_especifica).split("-");
+              const hhmm = String(reservaAval.horario_inicio).slice(0, 5);
+              return `<tr>
+                <td style="padding:8px 0;border-bottom:1px solid #eee;font-size:14px;color:#555">Horário confirmado</td>
+                <td style="padding:8px 0;border-bottom:1px solid #eee;font-size:14px;text-align:right;white-space:nowrap;color:#111">${esc(`${d}/${m}/${y} às ${hhmm}`)}</td>
+              </tr>`;
+            })()
+          : "";
       const htmlPortal = `<!doctype html><html><body style="margin:0;background:#f5f5f5;font-family:Arial,Helvetica,sans-serif">
         <div style="max-width:600px;margin:0 auto;background:#ffffff">
           <div style="background:#111111;padding:20px 24px;color:#ffffff;font-size:20px;font-weight:bold">FORTEM</div>
@@ -131,8 +147,13 @@ Deno.serve(async (req) => {
                 <td style="padding:8px 0;border-bottom:1px solid #eee;font-size:14px;color:#111">${esc(venda.nome_snapshot ?? "Serviço")}</td>
                 <td style="padding:8px 0;border-bottom:1px solid #eee;font-size:14px;text-align:right;white-space:nowrap;color:#111">${brl(venda.valor_final)}</td>
               </tr>
+              ${linhaHorarioPortal}
             </table>
-            <p style="margin:16px 0 0;font-size:14px;color:#111">Sua sessão já está disponível no portal. Se você escolheu um horário antes de pagar, ele é confirmado automaticamente; caso contrário, agende pela aba Serviços da sua Agenda.</p>
+            <p style="margin:16px 0 0;font-size:14px;color:#111">${
+              linhaHorarioPortal
+                ? "Sua Avaliação Funcional já está confirmada na agenda. Você pode acompanhar os detalhes pelo portal."
+                : "Sua sessão já está disponível no portal. Se você escolheu um horário antes de pagar, ele é confirmado automaticamente; caso contrário, agende pela aba Serviços da sua Agenda."
+            }</p>
           </div>
           <div style="background:#111111;padding:16px 24px;color:#999;font-size:12px">
             Fortem Gestão Técnica · contatofortem@gmail.com<br>Este é um e-mail automático de confirmação de pagamento.

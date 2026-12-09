@@ -59,11 +59,13 @@ export default function PagamentoLink() {
   const [pedido, setPedido] = useState<PedidoCriado | null>(null);
   const [pagoPortal, setPagoPortal] = useState(false);
   const [humano, setHumano] = useState(false);
+  const destinoPortal =
+    dados?.venda?.nome_snapshot === "Avaliação Funcional" ? "/portal" : "/portal/agenda";
   useEffect(() => {
     if (!pagoPortal) return;
-    const t = setTimeout(() => window.location.assign("/portal/agenda"), 2500);
+    const t = setTimeout(() => window.location.assign(destinoPortal), 2500);
     return () => clearTimeout(t);
-  }, [pagoPortal]);
+  }, [pagoPortal, destinoPortal]);
   const corrida = dados?.origem !== "generica";
   const subtitulo = dados?.semestral
     ? "1ª mensalidade do seu Plano Semestral"
@@ -234,7 +236,7 @@ export default function PagamentoLink() {
 
       {dados.servico_portal && (
         <a
-          href="/portal/agenda"
+          href={destinoPortal}
           className="block w-full border border-border py-3 text-center text-sm font-semibold uppercase tracking-wide text-foreground"
         >
           Voltar ao portal

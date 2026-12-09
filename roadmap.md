@@ -65,3 +65,5 @@
 - [x] Corrida — NB 42k retirada da /corrida (08/12/2026): linhas da NB desligadas no banco, servidor recusa NB em pedido novo, histórico preservado no painel. Aguarda Publish.
 - [x] Calendário da Equipe — “Equipe toda” para professores e “Só os meus” somente por participação implementados; detalhes privados e ICS preservados; não publicado.
 - [ ] Calendário da Equipe — conferir os dois filtros na tela real com professor: conta temporária bloqueada na ativação do 2FA, antes de abrir o calendário.
+- [x] Portal › Home — card "Avaliação Funcional" com agendamento por crédito, compra com reserva de 2 h (Pix ou cartão 1x/2x), preços em `sistema_config` (`avaliacao_funcional_precos`) editáveis em Configurações › Portal e e-mail sem contrato (09/12/2026); aguarda cadastro dos horários livres pelos professores e Publish.
+- [ ] Avaliação Funcional no portal — bloqueio de sobreposição parcial de horários (60 min) e cancelamento automático da venda pendente quando a reserva de 2 h vence (deixados para depois pelo dono em 09/12/2026).

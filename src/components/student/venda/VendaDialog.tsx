@@ -316,7 +316,12 @@ export function VendaDialog({ alunoId, alunoNome, open, onOpenChange, renovacaoA
   const { data: servicos = [], isLoading: ls } = useQuery({
     queryKey: ["servicos-catalogo-ativos"],
     queryFn: async () => {
-      const { data } = await (supabase as any).from("servicos_catalogo").select("*").eq("ativo", true).order("nome");
+      const { data } = await (supabase as any)
+        .from("servicos_catalogo")
+        .select("*")
+        .eq("ativo", true)
+        .or("codigo.is.null,codigo.neq.avaliacao_funcional_portal")
+        .order("nome");
       return filtrarLegadoVendavel<any>(data || [], format(new Date(), "yyyy-MM-dd"));
     },
     enabled: open,
