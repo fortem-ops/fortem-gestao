@@ -14,33 +14,15 @@ import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
 import {
   Shield, Lock, TrendingUp, ArrowUpCircle, AlertTriangle, CheckCircle2,
-  ChevronRight, X, Loader2, CalendarOff, Zap, Star
+  ChevronRight, X, Loader2, CalendarOff, Zap, Star, type LucideIcon
 } from "lucide-react";
+import { vantagensDoPlano, type VantagemIcone } from "@/lib/portalVantagensPlano";
 
-const PLANO_BENEFITS: Record<string, { icon: any; label: string }[]> = {
-  Start: [
-    { icon: Shield, label: "Treinos ilimitados 1x/semana" },
-    { icon: CheckCircle2, label: "Acesso à plataforma digital" },
-  ],
-  "Start+": [
-    { icon: Shield, label: "Treinos ilimitados 1x/semana" },
-    { icon: CheckCircle2, label: "1 Avaliação Funcional incluída" },
-    { icon: CheckCircle2, label: "Acesso à plataforma digital" },
-  ],
-  Power: [
-    { icon: Shield, label: "Treinos 2x/semana" },
-    { icon: CheckCircle2, label: "1 Avaliação Funcional incluída" },
-    { icon: CheckCircle2, label: "2 Consultas de Reabilitação" },
-    { icon: CheckCircle2, label: "Acesso à plataforma digital" },
-  ],
-  Pro: [
-    { icon: Zap, label: "Treinos 3x/semana" },
-    { icon: CheckCircle2, label: "2 Avaliações Funcionais por ano" },
-    { icon: CheckCircle2, label: "2 Consultas Nutrição" },
-    { icon: CheckCircle2, label: "2 Consultas de Reabilitação" },
-    { icon: Star, label: "Prioridade no agendamento" },
-    { icon: CheckCircle2, label: "Acesso à plataforma digital" },
-  ],
+const ICONE_VANTAGEM: Record<VantagemIcone, LucideIcon> = {
+  treino: Shield,
+  servico: CheckCircle2,
+  prioridade: Star,
+  plataforma: CheckCircle2,
 };
 
 export default function PortalPlano() {
@@ -113,6 +95,23 @@ export default function PortalPlano() {
     },
   });
 
+  // Só consulta os créditos quando o plano não tem serviços gravados.
+  const planoSemServicos = !!plano?.id && !((plano as { servicos?: string[] | null }).servicos ?? []).length;
+  const { data: creditosServico = [] } = useQuery({
+    queryKey: ["portal-plano-creditos-servico", student?.id, plano?.id],
+    enabled: !!student && planoSemServicos,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("creditos_aluno")
+        .select("atividade, quantidade_inicial, ilimitado, origem_tipo, competencia")
+        .eq("aluno_id", student!.id)
+        .eq("ativo", true)
+        .eq("origem_tipo", "plano")
+        .neq("atividade", "Treino");
+      return data ?? [];
+    },
+  });
+
   // E4f: Consultoria Online não tem rescisão calculada nem executada pelo
   // sistema — o pedido é comunicado ao administrador (tratamento manual).
   const consultoria = contrato?.plano_tipo === "consultoria_2027";
@@ -124,6 +123,15 @@ export default function PortalPlano() {
   if (!student) return null;
 
   const planoTipo = plano?.tipo ?? contrato?.plano_tipo ?? "—";
+  // Vantagens vêm do cadastro real: frequência do aluno e serviços do plano.
+  const vantagens = plano
+    ? vantagensDoPlano({
+        planoTipo: plano.tipo,
+        frequenciaSemanal: student.frequencia_semanal,
+        servicosPlano: (plano as { servicos?: string[] | null }).servicos,
+        creditos: creditosServico,
+      })
+    : [];
   const diasPlano = differenceInDays(
     plano?.data_fim ? parseISO(plano.data_fim) : new Date(),
     new Date()
@@ -601,12 +609,12 @@ export default function PortalPlano() {
 
 
 
-      {PLANO_BENEFITS[planoTipo] && (
+      {vantagens.length > 0 && (
         <section className="space-y-2">
           <p className="text-[13px] font-bold uppercase tracking-[0.08em] text-[hsl(180,1%,70%)]">Vantagens do seu plano</p>
           <div className="bg-card border border-border rounded-2xl p-4 space-y-3">
-            {PLANO_BENEFITS[planoTipo].map((b, i) => {
-              const Icon = b.icon;
+            {vantagens.map((b, i) => {
+              const Icon = ICONE_VANTAGEM[b.icone];
               return (
                 <div key={i} className="flex items-center gap-3">
                   <div className="w-7 h-7 rounded-lg bg-[#2C2C2C] flex items-center justify-center shrink-0">

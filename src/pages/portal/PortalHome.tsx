@@ -5,6 +5,7 @@ import { AvisoCreditosRecesso } from "@/components/portal/AvisoCreditosRecesso";
 import { portalAvisoCreditosVigente } from "@/lib/portalAvisoCreditos";
 import { buildInclusoPlano, SERVICOS_PLANO } from "@/lib/creditosServicos";
 import { exibicaoSaldoTreino } from "@/lib/portalTreinoLivre";
+import { rotuloPlanoHome } from "@/lib/portalVantagensPlano";
 
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -277,17 +278,7 @@ export default function PortalHome() {
   // Aviso temporário (recesso): só no saldo de TREINO, nunca em serviços.
   const avisoCreditos = temPlano && !treinoLivre && portalAvisoCreditosVigente();
 
-  const planoLabel = (() => {
-    if (!planoAtivo) return "";
-    const partes = planoAtivo.tipo.split(/\s*[-–·]\s*/).map((p: string) => p.trim()).filter(Boolean);
-    const corrida = partes.filter((p: string) => p.toUpperCase().includes("CORRIDA"));
-    const principais = partes.filter((p: string) => !p.toUpperCase().includes("CORRIDA"));
-    const label: string[] = [];
-    if (principais.length) label.push(principais.join(" - "));
-    if (student.frequencia_semanal) label.push(`${student.frequencia_semanal}x`);
-    if (corrida.length) label.push("Corrida");
-    return label.join(" · ");
-  })();
+  const planoLabel = rotuloPlanoHome(planoAtivo?.tipo, student.frequencia_semanal);
 
   // Próximo treino
   const hojeStr = format(new Date(), "yyyy-MM-dd");
