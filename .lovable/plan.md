@@ -2,13 +2,11 @@
 
 ## O que a equipe vai ver
 
-**Balão.** Pílula vermelha "Suporte" com ícone de balão de conversa, fixa no canto inferior direito de todas as telas da equipe (as que usam o layout com o menu lateral). No celular vira um círculo de 48 px só com o ícone, respeitando a área segura do aparelho. Usa as cores do tema, então funciona no claro e no escuro.
-
-Para não atrapalhar:
-- Fica uma camada abaixo de diálogos, gavetas e avisos: quando um diálogo abre, o fundo escurecido cobre o balão e ele nunca fica por cima de "Salvar".
-- A janela de conversa do Notificar já ocupa o canto inferior direito. Com ela aberta, o balão desliza para a esquerda dela no computador e some no celular até ela fechar.
-- Um "x" recolhe o balão em uma aba fina na borda direita (lembrado no aparelho), para telas com barra inferior própria.
-- Não é montado no portal do aluno, no site público, nas telas de login nem na tela de 2FA.
+**Balão.** Pílula vermelha "Suporte" com ícone de conversa, fixa no canto inferior direito de todas as telas com o menu lateral da equipe; no celular, um círculo de 48 px só com o ícone, respeitando a área segura. Usa as cores do tema (claro e escuro).
+- Fica uma camada abaixo de diálogos e gavetas: o fundo escurecido cobre o balão, que nunca fica sobre "Salvar".
+- A janela de conversa do Notificar já ocupa esse canto: com ela aberta, o balão desliza para a esquerda no computador e some no celular.
+- Um "x" recolhe o balão em uma aba fina na borda (lembrado no aparelho), para telas com barra inferior.
+- Não existe no portal do aluno, no site público, no login nem na tela de 2FA.
 
 **Janela.** No computador, painel flutuante de 380 × 560 px acima do balão; no celular, tela cheia. Três partes:
 - Cabeçalho: "Suporte", botões "Conversas", "Nova conversa", "Encerrar" e fechar.
@@ -23,8 +21,8 @@ Para não atrapalhar:
 ## Base de conhecimento
 - Fonte: textos versionados em `docs/suporte/`, um por área do menu, cada um com onde fica, quem acessa, passo a passo e regras que a equipe pode conhecer.
 - Primeira versão escrita a partir do menu, das rotas e das regras já registradas por área. Fica de fora: segurança interna, estrutura do banco, valores de comissão e folha, dados de pessoas.
-- Um script junta os arquivos em `supabase/functions/suporte-equipe-chat/base.gerada.ts`, que vai inteiro no prompt (com cache do provedor, para baratear).
-- Como manter atualizada: um teste falha se a base gerada estiver diferente dos textos, ou se algum item do menu lateral não aparecer na base. Regra nova no AGENTS: mudança em tela da equipe atualiza o texto da área no mesmo commit.
+- Um script junta tudo em `base.gerada.ts`, enviado inteiro no prompt (com cache, para baratear).
+- Atualização: um teste falha se a base gerada divergir dos textos ou se um item do menu não constar nela; regra no AGENTS: mudou tela da equipe, atualiza o texto no mesmo commit.
 - Os 20 artigos da Base de Conhecimento atual são voltados ao aluno e não entram.
 
 ## System prompt proposto
@@ -136,13 +134,12 @@ REVOKE ALL ON FUNCTION public.fn_suporte_registrar_pergunta(uuid,uuid,text,int)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.fn_suporte_registrar_pergunta(uuid,uuid,text,int) TO service_role;
 ```
-`usuario_id` não tem chave estrangeira para a conta de login de propósito: a exclusão de usuários confere vínculos antes de apagar, e o histórico precisa continuar visível ao admin.
+`usuario_id` fica sem chave estrangeira para a conta de login, para o histórico sobreviver à exclusão de um usuário.
 
 ### Função nova `supabase/functions/suporte-equipe-chat/`
-- `index.ts`: CORS, Zod (`acao`: `enviar` com `mensagem` 1–2.000 e `conversa_id` opcional; `encerrar`/`reabrir` com `conversa_id`), valida o JWT, confere cargo de equipe e perfil ativo; sem login válido, aluno ou conta sem cargo recebe 403. Limite estourado: 429 com a hora em que libera.
-- `enviar`: grava a pergunta pela função do banco, lê as últimas 20 mensagens, chama o Claude (`claude-sonnet-4-6`, mesmo modelo do assistente do aluno, sem ferramentas) e grava a resposta. Se o Claude falhar, a pergunta fica salva e a tela oferece "Tentar de novo", que refaz só a resposta.
-- `acesso.ts`, `prompt.ts` e `base.gerada.ts`. O único acesso ao banco é às duas tabelas do suporte, a cargos e a perfil.
-- `assistant-chat` e `assistant_conversations` não mudam.
+- `index.ts`: valida o JWT, cargo de equipe e perfil ativo (sem login, aluno ou sem cargo: 403); Zod para `enviar` (`mensagem` 1–2.000, `conversa_id` opcional), `encerrar` e `reabrir`; limite estourado: 429.
+- `enviar` grava a pergunta, lê as últimas 20 mensagens, chama o Claude (`claude-sonnet-4-6`, o mesmo do assistente do aluno, sem ferramentas) e grava a resposta. Se o Claude falhar, a pergunta fica salva e a tela oferece "Tentar de novo".
+- `acesso.ts`, `prompt.ts`, `base.gerada.ts`. Só acessa as tabelas do suporte, cargos e perfil. `assistant-chat` não muda.
 
 ### Arquivos de tela
 - Novos em `src/components/suporte/`: `SuporteBalao.tsx`, `SuporteJanela.tsx`, `SuporteConversa.tsx`, `SuporteListaConversas.tsx`, `useSuporteChat.ts`, `AGENTS.md`; `src/lib/suporteEquipe.ts`; `docs/suporte/*.md`; `scripts/gerar-base-suporte.ts`.
