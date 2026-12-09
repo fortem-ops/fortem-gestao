@@ -5,8 +5,8 @@
 **Balão.** Pílula vermelha "Suporte" com ícone de conversa, fixa no canto inferior direito de todas as telas com o menu lateral da equipe; no celular, um círculo de 48 px só com o ícone, respeitando a área segura. Usa as cores do tema (claro e escuro).
 - Fica uma camada abaixo de diálogos e gavetas: o fundo escurecido cobre o balão, que nunca fica sobre "Salvar".
 - A janela de conversa do Notificar já ocupa esse canto: com ela aberta, o balão desliza para a esquerda no computador e some no celular.
-- Um "x" recolhe o balão em uma aba fina na borda (lembrado no aparelho), para telas com barra inferior.
-- Não existe no portal do aluno, no site público, no login nem na tela de 2FA.
+- Um "x" recolhe o balão numa aba fina na borda, para telas com barra inferior.
+- Não existe no portal do aluno, no site público nem no login.
 
 **Janela.** Painel flutuante de 380 × 560 px no computador; tela cheia no celular.
 - Cabeçalho: "Suporte", "Conversas", "Nova conversa", "Encerrar" e fechar.
@@ -151,7 +151,7 @@ GRANT EXECUTE ON FUNCTION public.fn_suporte_registrar_pergunta(uuid,uuid,text,in
 - **Achado fora do escopo:** o assistente do aluno (`assistant-chat`) não valida quem chama e aceita qualquer `aluno_id`, devolvendo plano, créditos e agenda desse aluno. Não mexo agora, como pedido, mas recomendo corrigir em tarefa própria.
 
 ## Decisões para confirmar
-1. Limite: 40 mensagens por dia e 2.000 caracteres.
+1. Limite de 40 mensagens por dia.
 2. Gravação só pelo servidor (o navegador só lê). É mais restrito que "o usuário escreve as próprias", mas impede burlar o limite e forjar respostas do Claude.
 3. "Estagiária" não é um cargo no sistema: entra quem tiver cargo de equipe e perfil ativo (hoje admin, coordenador, professor, nutricionista e fisioterapeuta).
 4. Admin lê as conversas da equipe sem poder escrever nelas.
