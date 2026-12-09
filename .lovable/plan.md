@@ -66,7 +66,6 @@ Regras e validações
 - Cadastro sem plano entra no Pipeline na etapa "Novo lead".
 - Vigência no cadastro: Start, VIP, Gympass/Wellhub e Total Pass, 1 mês; Start+, Power e Pro, 12 meses.
 - Na importação, e-mail ou telefone repetido gera só aviso; o botão de importar fica desabilitado enquanto não houver linha válida.
-- "Recalcular status" revisa quem deve ser reativado, inativado, ir para renovação ou para risco.
 
 Erros comuns
 - "Informe quem indicou (campo Indicado por)": a origem é Indicação e falta escolher o indicador.
@@ -93,7 +92,7 @@ A confirmar
 | Primeira mensagem após 5 min sem uso (cache gravado) | US$ 0,019 | cerca de US$ 0,16 |
 | Conversa de 5 mensagens seguidas, com respostas | cerca de US$ 0,09 | cerca de US$ 0,29 |
 
-- O cache vale para toda a equipe, pois a base é igual para todos. O custo que pesa é a primeira pergunta depois de uma pausa.
+- O cache vale para toda a equipe; pesa a primeira pergunta depois de uma pausa.
 
 ## Itens que ficam como "a confirmar" ou de fora
 A confirmar (já identificados; outros entram conforme eu ler cada tela, e eu devolvo a lista final):
@@ -101,7 +100,6 @@ A confirmar (já identificados; outros entram conforme eu ler cada tela, e eu de
 - consultas de Power e Pro no cadastro de aluno diante das regras dos planos 2027;
 - prazos e horários de rotinas automáticas (renovação, encerramento de plano vencido, avisos), quando a tela não os mostra;
 - tempo de confirmação do Pix, recusas do cartão, conexão do WhatsApp e leitor facial da porta, que dependem de serviços externos;
-- entrega de avisos no celular, que depende do aparelho;
 - "estagiária": não existe cargo próprio no sistema;
 - 7º mês na venda de balcão do Semestral (ainda não implementado) e base da multa de rescisão do Semestral (cálculo ainda usa 12 meses).
 
@@ -109,8 +107,7 @@ De fora, por regra: dados de pessoas, valores e regras de comissão, folha de pa
 
 ## Como vou trabalhar e verificar
 1. Ler cada tela e seus diálogos (rota, botões, campos, validações, mensagens) e as regras de cada área; escrever só o que o código confirma.
-2. Começar pelas áreas do dia a dia (arquivos 02, 04 a 12 e 18), depois as demais.
-3. Regerar a base com o script e rodar testes, tipos e lint.
+2. Começar pelas áreas do dia a dia. 3. Regerar a base com o script e rodar testes, tipos e lint.
 4. Fazer 5 perguntas reais ao Suporte, se o ambiente permitir chamar a função; senão, digo que não testei.
 
 ## Detalhes técnicos
