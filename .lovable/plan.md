@@ -8,12 +8,12 @@
 - Um "x" recolhe o balão em uma aba fina na borda (lembrado no aparelho), para telas com barra inferior.
 - Não existe no portal do aluno, no site público, no login nem na tela de 2FA.
 
-**Janela.** No computador, painel flutuante de 380 × 560 px acima do balão; no celular, tela cheia. Três partes:
-- Cabeçalho: "Suporte", botões "Conversas", "Nova conversa", "Encerrar" e fechar.
-- Conversa: balões do profissional à direita e do Claude à esquerda, "digitando…" enquanto responde, aviso fixo "Não informe dados de alunos aqui".
-- Campo de texto com contador (2.000 caracteres) e "Mensagens hoje: 12 de 40". Enter envia, Shift+Enter quebra linha.
+**Janela.** Painel flutuante de 380 × 560 px no computador; tela cheia no celular.
+- Cabeçalho: "Suporte", "Conversas", "Nova conversa", "Encerrar" e fechar.
+- Conversa: mensagens do profissional à direita e do Claude à esquerda, "digitando…", aviso fixo "Não informe dados de alunos aqui".
+- Campo de texto com contador e "Mensagens hoje: 12 de 40".
 
-**Conversas.** Lista com título, data e etiqueta Aberta/Encerrada, da mais recente para a mais antiga. Tocar abre; conversa encerrada mostra o histórico e o botão "Reabrir". Para o admin, a lista ganha as abas "Minhas" e "Da equipe"; em "Da equipe" cada conversa mostra o nome de quem conversou e abre só para leitura.
+**Conversas.** Lista com título, data e Aberta/Encerrada; encerrada mostra o histórico e "Reabrir". O admin tem as abas "Minhas" e "Da equipe"; nesta, cada conversa traz o nome de quem conversou e abre só para leitura.
 
 ## Limites propostos
 40 mensagens por pessoa por dia (dia de Brasília) e 2.000 caracteres por mensagem; o Claude recebe as últimas 20 mensagens da conversa.
@@ -101,11 +101,7 @@ CREATE POLICY suporte_conversas_select ON public.suporte_conversas
     (usuario_id = (SELECT auth.uid()) AND (SELECT public.is_staff()))
     OR (SELECT public.is_admin((SELECT auth.uid())))
   );
-CREATE POLICY suporte_mensagens_select ON public.suporte_mensagens
-  FOR SELECT TO authenticated USING (
-    (usuario_id = (SELECT auth.uid()) AND (SELECT public.is_staff()))
-    OR (SELECT public.is_admin((SELECT auth.uid())))
-  );
+-- Política idêntica em suporte_mensagens (suporte_mensagens_select).
 -- Sem políticas de INSERT/UPDATE/DELETE: o navegador não grava direto.
 
 CREATE FUNCTION public.fn_suporte_imutavel() RETURNS trigger
