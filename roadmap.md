@@ -72,3 +72,4 @@
 - [ ] Suporte da equipe — aprofundar a base de conhecimento com passo a passo das telas (a primeira versão cobre onde fica cada tela, quem acessa e as regras já registradas).
 - [ ] Suporte da equipe — Fase 2 (detecção de bug, chamados e painel) e Fase 3 (avisos de correção e contadores): aguardam pedido do dono.
 - [ ] Assistente do aluno (`assistant-chat`) não valida quem chama e aceita qualquer `aluno_id`: corrigir em tarefa própria (achado em 09/12/2026, fora do escopo do Suporte).
+- [x] Suporte da equipe — base aprofundada em 18 áreas, com passos, validações, erros e perguntas frequentes de todos os itens do menu; substitui a pendência de aprofundamento acima. Sem alterar telas ou banco; aguarda conferências finais e implantação da base.

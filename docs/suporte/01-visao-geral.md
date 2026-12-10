@@ -11,11 +11,17 @@ O Fortem Gestão é o software da equipe da FORTEM. O menu lateral tem Principal
 - Para instalar o aplicativo da equipe, abra a página de instalação FORTEM Equipe. No iPhone use "Compartilhar" e "Adicionar à Tela de Início"; no Android use "Instalar app" no menu do Chrome. O atalho do aluno é separado e não substitui o da equipe.
 - A busca no topo, "Buscar aluno…", também pode ser focada com Ctrl/Cmd + K; comece com pelo menos dois caracteres. Ela encontra cadastros, não concede acesso a ações restritas.
 - Para receber avisos, clique no sino "Notificações no aparelho" e em "Ativar notificações". "Desativar neste aparelho" desliga só naquele dispositivo. No iPhone, abra pelo atalho FORTEM Equipe; se o navegador bloqueou os avisos, libere-os nas configurações do aparelho. A entrega depende do dispositivo.
+- Menu visível não concede todas as ações: respeite os controles e recusas de cada tela. Pedido enviado não comprova entrega; venda registrada não comprova pagamento. Este manual não consulta dados individuais.
+
+### A confirmar
+- Max ainda aparece em formulários antigos; não concluir que está à venda. Consultas de Power/Pro no cadastro antigo não certificam benefícios 2027.
+- Horário exato de rotinas automáticas, validade de cada Pix, recusas do cartão, entrega de WhatsApp e execução na porta dependem do fluxo/serviço: não inventar prazo ou resultado.
+- 7º mês no balcão da Corrida e ajuste da rescisão semestral estão pendentes, como explicado em contratos. Não alterar esses fluxos por esta documentação.
 
 ## Tarefas (Principal › Tarefas)
 
 ### Para que serve
-Centraliza tarefas programadas e atrasadas, manuais e automáticas. O número vermelho no menu indica atrasadas, e o verde indica programadas.
+Centraliza tarefas programadas e atrasadas, manuais e automáticas.
 
 ### Quem acessa
 Equipe. Coordenador/admin podem trocar entre "Minhas tarefas", "Todos os profissionais" e uma pessoa. Demais profissionais trabalham na própria carteira.
@@ -42,12 +48,11 @@ Equipe. Coordenador/admin podem trocar entre "Minhas tarefas", "Todos os profiss
 - Onde vejo atrasadas? Na aba "Atrasadas"; o menu mostra o total em vermelho.
 - Posso só trocar o prazo? Sim, em "Reagendar", com motivo obrigatório.
 - Por que não aparece "Realizar"? Só aparece quando a tarefa possui uma ação com destino definido.
-- Posso ver tarefas dos colegas? O seletor de pessoas aparece para coordenador/admin.
 
 ## Suporte (Balão › Suporte)
 
 ### Para que serve
-Explica como usar o sistema, com base neste manual. Não consulta alunos, contratos ou financeiro, não altera registros e ainda não abre chamados.
+Explica como usar o sistema, com base neste manual.
 
 ### Quem acessa
 Equipe com perfil ativo. Cada pessoa vê suas conversas. Admin pode ler as da equipe, sem responder ou encerrar conversas alheias. O balão não aparece no portal do aluno nem no site.
@@ -69,11 +74,8 @@ Equipe com perfil ativo. Cada pessoa vê suas conversas. Admin pode ler as da eq
 - "Você chegou ao limite de 40 mensagens de hoje. Amanhã o Suporte volta a responder.": aguarde o próximo dia.
 - "O Suporte não conseguiu responder agora. Sua pergunta ficou salva.": use "Tentar de novo".
 - "Esta conversa está encerrada. Reabra para continuar.": use "Reabrir" na própria conversa.
-- "Não foi possível carregar as conversas.": tente abrir a lista novamente quando a conexão estiver disponível.
 
 ### Perguntas frequentes
 - Fechar apaga o histórico? Não. Abra "Conversas" para voltar.
 - Quem lê minhas conversas? Você e o admin; demais colegas não.
 - O Suporte resolve erros sozinho? Não. Ele orienta e sugere avisar a coordenação; chamados são de outra fase.
-- Posso perguntar sobre um aluno pelo nome? Não envie seus dados; descreva só a tarefa que quer fazer.
-- Por que respondeu que não tem informação? O comportamento não está confirmado neste manual. Procure a coordenação; não tente deduzir uma ação financeira ou de permissão.

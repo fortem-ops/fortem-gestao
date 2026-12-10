@@ -34,12 +34,23 @@ describe("base de conhecimento do Suporte", () => {
     const secoes = BASE_SUPORTE.split(/^## /m).slice(1);
     const semDocumentacao = titulos.filter((titulo) => !secoes.some((secao) =>
       secao.split("\n")[0].startsWith(`${titulo} (`)
-      && /^### Para que serve$/m.test(secao)
-      && /^### Quem acessa$/m.test(secao),
+      && ["Para que serve", "Quem acessa", "Como fazer", "Regras e validações", "Erros comuns", "Perguntas frequentes"].every((subtitulo) =>
+        new RegExp(`^### ${subtitulo}$`, "m").test(secao),
+      ),
     ));
     expect(semDocumentacao).toEqual([]);
     const relatorios = secoes.filter((s) => s.split("\n")[0].startsWith("Relatórios ("));
     expect(relatorios.some((s) => s.split("\n")[0].includes("Técnico"))).toBe(true);
     expect(relatorios.some((s) => s.split("\n")[0].includes("Análise"))).toBe(true);
+  });
+
+  it("mantém entre três e cinco perguntas frequentes em cada tela documentada", () => {
+    const secoes = BASE_SUPORTE.split(/^## /m).slice(1);
+    const foraDaFaixa = secoes.filter((secao) => {
+      const faq = secao.split("### Perguntas frequentes\n")[1]?.split(/^### /m)[0] ?? "";
+      const quantidade = faq.split("\n").filter((linha) => /^(?:- |\d+\. ).*\?/.test(linha)).length;
+      return quantidade < 3 || quantidade > 5;
+    }).map((secao) => secao.split("\n")[0]);
+    expect(foraDaFaixa).toEqual([]);
   });
 });
