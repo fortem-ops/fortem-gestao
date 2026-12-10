@@ -20,4 +20,26 @@ describe("base de conhecimento do Suporte", () => {
   it("não traz estrutura do banco nem segredos", () => {
     expect(BASE_SUPORTE).not.toMatch(/service_role|SECURITY DEFINER|_API_KEY|fn_[a-z_]+\(|\bRLS\b/);
   });
+
+  it("mantém a base inteira dentro do orçamento de 180 mil caracteres", () => {
+    expect(BASE_SUPORTE.length).toBeLessThanOrEqual(180_000);
+  });
+
+  it("documenta finalidade e acesso de cada tela, incluindo os itens especiais", () => {
+    const menu = readFileSync("src/components/AppSidebar.tsx", "utf8");
+    const titulos = [...new Set([
+      ...[...menu.matchAll(/title: "([^"]+)"/g)].map((m) => m[1]),
+      "Tarefas", "Auditoria",
+    ])];
+    const secoes = BASE_SUPORTE.split(/^## /m).slice(1);
+    const semDocumentacao = titulos.filter((titulo) => !secoes.some((secao) =>
+      secao.split("\n")[0].startsWith(`${titulo} (`)
+      && /^### Para que serve$/m.test(secao)
+      && /^### Quem acessa$/m.test(secao),
+    ));
+    expect(semDocumentacao).toEqual([]);
+    const relatorios = secoes.filter((s) => s.split("\n")[0].startsWith("Relatórios ("));
+    expect(relatorios.some((s) => s.split("\n")[0].includes("Técnico"))).toBe(true);
+    expect(relatorios.some((s) => s.split("\n")[0].includes("Análise"))).toBe(true);
+  });
 });
