@@ -393,8 +393,8 @@ export type Database = {
           revogado_por: string | null
           rl_contagem: number
           rl_janela: string | null
-          token: string
-          token_hash: string | null
+          token: string | null
+          token_hash: string
           ultimo_acesso_em: string | null
         }
         ComputedFields: never
@@ -409,8 +409,8 @@ export type Database = {
           revogado_por?: string | null
           rl_contagem?: number
           rl_janela?: string | null
-          token: string
-          token_hash?: string | null
+          token?: string | null
+          token_hash: string
           ultimo_acesso_em?: string | null
         }
         Update: {
@@ -424,8 +424,8 @@ export type Database = {
           revogado_por?: string | null
           rl_contagem?: number
           rl_janela?: string | null
-          token?: string
-          token_hash?: string | null
+          token?: string | null
+          token_hash?: string
           ultimo_acesso_em?: string | null
         }
         Relationships: [
@@ -15076,10 +15076,6 @@ export type Database = {
           tipo: string
           titulo: string
         }[]
-      }
-      fn_calendario_registrar_acesso: {
-        Args: { p_token: string }
-        Returns: undefined
       }
       fn_call_edge_function: {
         Args: { p_body: Json; p_name: string }

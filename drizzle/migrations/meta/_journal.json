@@ -2465,6 +2465,13 @@
       "when": 1796900219210,
       "tag": "0351_agenda_treinos_atividades_exclusao",
       "breakpoints": true
+    },
+    {
+      "idx": 352,
+      "version": "7",
+      "when": 1796904995976,
+      "tag": "0352_aluno_calendario_link_etapa2",
+      "breakpoints": true
     }
   ]
 }

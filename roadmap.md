@@ -55,7 +55,7 @@
 - [ ] Calendário da Equipe Fase 4: link ICS pessoal só leitura (hash, revogação, 404/429, admin revoga) — em execução
 - [x] Calendário da Equipe — Fase 4 entregue (link pessoal para Google/iPhone, só leitura, revogável); aguarda Publish.
 - [x] Link de calendário do portal do aluno — etapa 1 entregue (hash, só ativo/avulso, 60/h, renovar/desconectar, revogação pelo admin); aguarda Publish.
-- [ ] Link de calendário do portal do aluno — etapa 2: remover coluna token em texto, gatilhos antigos e políticas diretas (aguarda conferência e aprovação do dono).
+- [x] Link de calendário do portal do aluno — etapa 2: remover coluna token em texto, gatilhos antigos e políticas diretas (aguarda conferência e aprovação do dono).
 - [x] Corrida — promoção do Semestral (7º mês de cortesia) construída e desligada; liga em Inscrições da Corrida após o dono definir validade e vagas. Aguarda Publish.
 - [x] Corrida — promoção do 7º mês: respostas do dono aplicadas (sem data e sem vagas, só Prospect/Sem Plano, banner neutro quando desligada, FAQ de cancelamento com semestral e anual, Max fora da /corrida). Aguarda Publish.
 - [ ] Corrida — 7º mês na venda de balcão do Semestral (Prospect/Sem Plano): etapa seguinte; mexe no fluxo de venda/contrato/ciclos comum a todos os planos e precisa de plano próprio. Não alterar a Loja.
@@ -77,3 +77,5 @@
 - [x] Agenda de Treinos — Etapa A (10/12/2026): nome da atividade, forma de participação (créditos, livre, venda avulsa), atividade recorrente ou avulsa e exclusão de horário ("Cancelar", "Somente neste dia", "Este e os próximos") com devolução de crédito e aviso aos alunos. Migração 0351. Aguarda Publish.
 - [ ] Agenda de Treinos — Etapa B: compra da atividade com venda avulsa pelo portal (Pix ou cartão até 2x, reserva de 2 h) e cobrança pela equipe com link de pagamento; até lá o horário de venda avulsa aparece só na grade da equipe e não aceita marcações. Excluir horário com aluno que pagou: estorno manual pela equipe.
 - [ ] Agenda de Treinos — conferir na tela real (equipe com 2FA e portal do aluno) a criação de atividade livre/avulsa e a exclusão de horário.
+- [x] Link de calendário do portal do aluno — etapa 2 aplicada (10/12/2026, migração 0352): texto dos links apagado, só hash (obrigatório), gatilhos/funções antigas e políticas removidos, tabela sem acesso direto para aluno e visitante.
+- [ ] Link de calendário do portal do aluno — remoção física da coluna `token` (já vazia e aposentada): bloqueada pela permissão "Execute backward incompatible database migrations" = Never allow; quando o dono liberar, aplicar migração de uma linha (`DROP COLUMN token`) e ajustar o teste.
