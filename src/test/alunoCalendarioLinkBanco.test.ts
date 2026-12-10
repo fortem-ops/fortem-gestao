@@ -3,10 +3,13 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-// Segurança do link de calendário do Portal do Aluno (etapa 1). Só PGlite local; nada vai à nuvem.
+// Segurança do link de calendário do Portal do Aluno (etapas 1 e 2). Só PGlite local; nada vai à nuvem.
 const DIR = "drizzle/migrations";
 const MIG = process.env.ALUNO_ICS_SQL
   ?? (existsSync(DIR) ? `${DIR}/${readdirSync(DIR).find((n) => /^\d{4}_aluno_calendario_link_seguro\.sql$/.test(n)) ?? ""}` : "");
+
+const MIG2 = process.env.ALUNO_ICS_SQL2
+  ?? (existsSync(DIR) ? `${DIR}/${readdirSync(DIR).find((n) => /^\d{4}_aluno_calendario_link_etapa2\.sql$/.test(n)) ?? ""}` : "");
 
 const U = (n: number) => `00000000-0000-0000-0000-${String(n).padStart(12, "0")}`;
 const admin = U(1), prof = U(2), uAna = U(10), uBia = U(11), uCai = U(12);
@@ -70,6 +73,42 @@ describe("link de calendário do aluno — etapa 1", () => {
     expect(h.token_hash).toBe(sha(LEGADO));
     expect(await feed(LEGADO)).toMatchObject({ status: "ok", aluno_id: ana, nome: "Ana" });
   });
+  it("antes da etapa 2 o dono ainda lia a própria linha direto na tabela", async () => {
+    expect(await como(uAna, "SELECT id FROM aluno_calendar_tokens")).toHaveLength(1);
+  });
+});
+
+describe("link de calendário do aluno — etapa 2 (estado final)", () => {
+  beforeAll(async () => { await db.exec(readFileSync(MIG2, "utf8")); }, 60_000);
+
+  it("nenhum link fica guardado em texto e o hash é obrigatório", async () => {
+    const cols = (await db.query<{ column_name: string; is_nullable: string }>(
+      "SELECT column_name, is_nullable FROM information_schema.columns WHERE table_name='aluno_calendar_tokens'")).rows;
+    expect(cols.find((c) => c.column_name === "token_hash")?.is_nullable).toBe("NO");
+    const linhas = (await db.query<Record<string, unknown>>("SELECT * FROM aluno_calendar_tokens")).rows;
+    expect(linhas.length).toBeGreaterThan(0);
+    expect(JSON.stringify(linhas)).not.toContain(LEGADO);
+    // A coluna antiga, enquanto existir, fica sempre vazia (a remoção física é uma migração à parte).
+    for (const l of linhas) expect(l.token ?? null).toBeNull();
+    await expect(db.query(`INSERT INTO aluno_calendar_tokens(aluno_id) VALUES ('${bia}')`)).rejects.toThrow(/null value/);
+  });
+  it("gatilhos, funções antigas e políticas foram removidos", async () => {
+    const n = async (sql: string) => Number((await db.query<{ n: string }>(sql)).rows[0].n);
+    expect(await n("SELECT count(*) n FROM pg_trigger WHERE tgrelid='aluno_calendar_tokens'::regclass AND NOT tgisinternal")).toBe(0);
+    expect(await n("SELECT count(*) n FROM pg_policies WHERE tablename='aluno_calendar_tokens'")).toBe(0);
+    expect(await n("SELECT count(*) n FROM pg_proc WHERE proname IN ('fn_calendario_token_seguro','fn_calendario_token_hash_sync','fn_calendario_registrar_acesso')")).toBe(0);
+  });
+  it("aluno e visitante não leem nem gravam a tabela direto", async () => {
+    for (const uid of [uAna, null]) {
+      await expect(como(uid, "SELECT * FROM aluno_calendar_tokens")).rejects.toThrow(/permission denied/);
+      await expect(como(uid, `INSERT INTO aluno_calendar_tokens(aluno_id, token_hash) VALUES ('${bia}','x')`)).rejects.toThrow(/permission denied/);
+      await expect(como(uid, "UPDATE aluno_calendar_tokens SET revogado_em = NULL")).rejects.toThrow(/permission denied/);
+      await expect(como(uid, "DELETE FROM aluno_calendar_tokens")).rejects.toThrow(/permission denied/);
+    }
+  });
+  it("link assinado antes das duas etapas continua valendo", async () => {
+    expect(await feed(LEGADO)).toMatchObject({ status: "ok", aluno_id: ana, nome: "Ana" });
+  });
   it("consultar nunca devolve o token salvo", async () => {
     const e = await portal(uAna, "consultar");
     expect(e.conectado).toBe(true);
@@ -79,25 +118,20 @@ describe("link de calendário do aluno — etapa 1", () => {
   it("renovar: novo token de 64 hex só na resposta, gravado só como hash; antigo falha", async () => {
     const e = await portal(uAna, "renovar");
     expect(e.token).toMatch(/^[0-9a-f]{64}$/);
-    const row = (await db.query<{ token: string; token_hash: string }>(`SELECT token, token_hash FROM aluno_calendar_tokens WHERE aluno_id='${ana}'`)).rows[0];
-    expect(row.token_hash).toBe(sha(e.token!));
-    expect(row.token).toBe(`h:${row.token_hash}`);
-    expect(row.token).not.toContain(e.token!);
+    const linha = (await db.query<Record<string, unknown>>(`SELECT * FROM aluno_calendar_tokens WHERE aluno_id='${ana}'`)).rows[0];
+    expect(linha.token_hash).toBe(sha(e.token!));
+    expect(JSON.stringify(linha)).not.toContain(e.token!);
+    expect(linha.token ?? null).toBeNull();
     expect((await feed(LEGADO)).status).toBe("invalido");
     expect((await feed(e.token!)).status).toBe("ok");
     expect((await portal(uAna, "consultar")).token).toBeNull();
   });
-  it("primeiro link do aluno: cria só com hash, mesmo com o gatilho antigo", async () => {
+  it("primeiro link do aluno: cria só com hash", async () => {
     const e = await portal(uCai, "renovar");
-    const row = (await db.query<{ token: string; token_hash: string }>(`SELECT token, token_hash FROM aluno_calendar_tokens WHERE aluno_id='${cai}'`)).rows[0];
-    expect(row.token_hash).toBe(sha(e.token!));
-    expect(row.token).toBe(`h:${row.token_hash}`);
+    const linha = (await db.query<Record<string, unknown>>(`SELECT * FROM aluno_calendar_tokens WHERE aluno_id='${cai}'`)).rows[0];
+    expect(linha.token_hash).toBe(sha(e.token!));
+    expect(JSON.stringify(linha)).not.toContain(e.token!);
     expect((await feed(e.token!)).status).toBe("ok");
-  });
-  it("caminho antigo gravando token em texto ainda mantém o hash em dia (gatilho temporário)", async () => {
-    const t = "fedcba9876543210".repeat(4);
-    await db.query(`UPDATE aluno_calendar_tokens SET token=$1 WHERE aluno_id='${cai}'`, [t]);
-    expect((await feed(t)).status).toBe("ok");
   });
   it("aluno não ativo perde o feed e recupera ao voltar a ativo; avulso vale", async () => {
     const t = (await portal(uAna, "renovar")).token!;
@@ -161,5 +195,24 @@ describe("link de calendário do aluno — etapa 1", () => {
   it("formato inválido é recusado sem consulta", async () => {
     expect((await feed("abc")).status).toBe("invalido");
     expect((await feed(LEGADO.toUpperCase())).status).toBe("invalido");
+  });
+});
+
+describe("link de calendário do aluno — remoção física da coluna token (migração futura)", () => {
+  beforeAll(async () => { await db.exec("ALTER TABLE aluno_calendar_tokens DROP COLUMN token"); });
+
+  it("feed, renovar, desativar e revogar seguem funcionando sem a coluna", async () => {
+    const cols = (await db.query<{ column_name: string }>(
+      "SELECT column_name FROM information_schema.columns WHERE table_name='aluno_calendar_tokens'")).rows;
+    expect(cols.map((c) => c.column_name)).not.toContain("token");
+    const t = (await portal(uBia, "renovar")).token!;
+    expect(t).toMatch(/^[0-9a-f]{64}$/);
+    expect(await feed(t)).toMatchObject({ status: "ok", aluno_id: bia });
+    expect((await portal(uBia, "desativar")).conectado).toBe(false);
+    expect((await feed(t)).status).toBe("invalido");
+    const t2 = (await portal(uBia, "renovar")).token!;
+    await adminFn(admin, "revogar", bia);
+    expect((await feed(t2)).status).toBe("invalido");
+    expect((await portal(uBia, "consultar")).revogado_pela_equipe).toBe(true);
   });
 });
