@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.23.8";
-import { ehEquipe, validarResetMfa } from "./mfa-regras.ts";
+import { ehEquipe, ultimoTotpDoToken, validarRemocaoPropria, validarResetMfa } from "./mfa-regras.ts";
 import { COLUNAS_VINCULO, excluirUsuarioSeguro } from "./excluir-regras.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -67,6 +67,7 @@ async function ultimoAdminAtivo(admin: ReturnType<typeof createClient>, targetId
 
 const ListMfaSchema = z.object({ action: z.literal("list-mfa") });
 const ResetMfaSchema = z.object({ action: z.literal("reset-mfa"), user_id: z.string().uuid() });
+const RemoveOwnMfaSchema = z.object({ action: z.literal("remove-own-mfa"), factor_id: z.string().uuid() });
 const LinkAlunoSchema = z.object({
   action: z.literal("link-aluno"),
   user_id: z.string().uuid(),
@@ -76,6 +77,7 @@ const LinkAlunoSchema = z.object({
 const BodySchema = z.discriminatedUnion("action", [
   ListMfaSchema,
   ResetMfaSchema,
+  RemoveOwnMfaSchema,
   LinkAlunoSchema,
   CreateSchema,
   UpdateSchema,
@@ -139,6 +141,40 @@ Deno.serve(async (req) => {
         status.push({ user_id: id, verificados: (data?.factors ?? []).filter((f) => f.status === "verified").length });
       }
       return json({ status });
+    }
+
+    // remove-own-mfa: qualquer pessoa da equipe exclui um dos PRÓPRIOS aparelhos (nunca o último).
+    if (body.action === "remove-own-mfa") {
+      const claims = claimsData.claims as Record<string, unknown>;
+      const { data: cRoles, error: cErr } = await admin.from("user_roles").select("role").eq("user_id", callerId);
+      if (cErr) return json({ error: cErr.message }, 500);
+      const { data: lf, error: lErr } = await admin.auth.admin.mfa.listFactors({ userId: callerId });
+      if (lErr) return json({ error: lErr.message }, 500);
+      const fatores = (lf?.factors ?? []).map((f) => ({
+        id: f.id, status: f.status, last_challenged_at: (f as { last_challenged_at?: string | null }).last_challenged_at ?? null,
+      }));
+      const motivo = validarRemocaoPropria({
+        aal: typeof claims.aal === "string" ? claims.aal : null,
+        callerRoles: ((cRoles ?? []) as { role: string }[]).map((r) => r.role),
+        fatores,
+        factorId: body.factor_id,
+        ultimoTotpMs: ultimoTotpDoToken(claims.amr),
+        agoraMs: Date.now(),
+      });
+      if (motivo) return json({ error: motivo }, 403);
+      const { error: dErr } = await admin.auth.admin.mfa.deleteFactor({ id: body.factor_id, userId: callerId });
+      if (dErr) return json({ error: dErr.message }, 500);
+      const restantes = fatores.filter((f) => f.status === "verified").length - 1;
+      const { error: aErr } = await admin.from("audit_log").insert({
+        tabela: "auth.mfa_factors",
+        registro_id: callerId,
+        operacao: "MFA_APARELHO_REMOVIDO",
+        user_id: callerId,
+        dados_antes: { fator: body.factor_id, verificados: restantes + 1 },
+        dados_depois: { removido_por: callerId, verificados: restantes, em: new Date().toISOString() },
+      });
+      if (aErr) return json({ error: `Aparelho excluído, mas falhou o registro: ${aErr.message}` }, 500);
+      return json({ ok: true, restantes });
     }
 
     if (!isAdminData) return json({ error: "Forbidden: admin only" }, 403);

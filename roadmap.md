@@ -79,3 +79,4 @@
 - [ ] Agenda de Treinos — conferir na tela real (equipe com 2FA e portal do aluno) a criação de atividade livre/avulsa e a exclusão de horário.
 - [x] Link de calendário do portal do aluno — etapa 2 aplicada (10/12/2026, migração 0352): texto dos links apagado, só hash (obrigatório), gatilhos/funções antigas e políticas removidos, tabela sem acesso direto para aluno e visitante.
 - [ ] Link de calendário do portal do aluno — remoção física da coluna `token` (já vazia e aposentada): bloqueada pela permissão "Execute backward incompatible database migrations" = Never allow; quando o dono liberar, aplicar migração de uma linha (`DROP COLUMN token`) e ajustar o teste.
+- [ ] 2FA — "Meus aparelhos 2FA": exclusão de um dos dois aparelhos entregue (10/12/2026); falta o teste real por alguém com dois aparelhos (ex.: Jonas) e conferir se outras sessões abertas da pessoa continuam logadas. Aguarda Publish.
