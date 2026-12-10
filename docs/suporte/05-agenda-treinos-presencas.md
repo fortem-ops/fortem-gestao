@@ -3,98 +3,90 @@
 ## Agenda de Treinos (Agendas › Agenda de Treinos)
 
 ### Para que serve
-Organizar a grade de Treino e Corrida, suas capacidades, instrutores e agendamentos.
+Organizar a grade de Treino, Corrida e atividades com nome próprio: capacidades, instrutores e agendamentos.
 
 ### Quem acessa
 
-A rota exige autenticação de equipe e verificação de segurança.
+A rota exige autenticação de equipe e verificação de segurança. O menu fica oculto para quem é só de Nutrição/Fisioterapia sem ser coordenador ou administrador.
 
-O menu fica oculto para usuários exclusivamente de Nutrição/Fisioterapia que não sejam coordenadores ou administradores. Essa condição de navegação não equivale, isoladamente, a um bloqueio de rota.
-
-A inclusão e o gerenciamento de alunos no horário possuem condição explícita de administrador ou coordenador.
+Incluir ou remover alunos e excluir horário são ações de administrador ou coordenador.
 
 ### Como fazer
 
 Consultar a grade
 
-1. Abra Agendas › Agenda de Treinos.
-2. Entre em Horários.
-3. Escolha Grade semanal ou Lista por dia.
-4. Navegue até o período desejado.
-5. Abra um horário para conferir instrutor, capacidade e alunos.
+1. Abra Agendas › Agenda de Treinos e entre em Horários.
+2. Escolha Grade semanal ou Lista por dia e navegue até o período.
+3. Abra um horário para conferir atividade, instrutor, capacidade e alunos.
 
-Cadastrar horários
+Cadastrar horários ou uma atividade
 
-1. Abra o diálogo Novos horários.
-2. Selecione Dias da semana.
-3. Escolha Modalidade: Treino ou Corrida.
-4. Adicione os horários ou utilize os campos de geração em série.
-5. Confira Duração de cada horário (min), De, Até e A cada (min), quando utilizados.
-6. Preencha Capacidade máxima, Instrutor e Observações.
-7. Clique em Salvar.
+1. Clique em Novo Horário (diálogo Novos horários).
+2. Preencha Nome da atividade, se houver (opcional; vazio aparece como Treino ou Corrida).
+3. Em Esta atividade é…, escolha Recorrente (toda semana) e marque os Dias da semana, ou Avulsa (um único dia) e informe a Data.
+4. Escolha Modalidade: Treino ou Corrida.
+5. Em Como o aluno participa?, escolha Usa créditos de treino, Livre (gratuito) ou Venda avulsa; nesta última, informe Valor por aluno (R$).
+6. Adicione os horários, um a um ou em série (Duração de cada horário (min), De, Até, A cada (min)).
+7. Preencha Capacidade máxima, Instrutor e Observações e clique em Salvar.
 
 Editar somente uma data
 
-1. Abra a edição do horário.
-2. Ajuste os campos e clique em Salvar.
-3. No diálogo Aplicar alteração em qual período?, confira a data.
-4. Se necessário, preencha Data da alteração pontual.
-5. Escolha Somente neste dia.
-6. Para modificar o modelo, escolha Este e os próximos em vez da alteração pontual.
+1. Abra a edição do horário, ajuste os campos e clique em Salvar.
+2. Em Aplicar alteração em qual período?, confira a data (ou preencha Data da alteração pontual).
+3. Escolha Somente neste dia, ou Este e os próximos para mudar o modelo.
+
+Excluir um horário (administrador ou coordenador)
+
+1. Abra a edição do horário e clique em Excluir horário.
+2. Leia o impacto de cada opção: alunos marcados, créditos devolvidos, horários fixos e fila de espera.
+3. Escolha Cancelar, Somente neste dia ou Este e os próximos. Em atividade avulsa há só Cancelar e Excluir.
 
 Incluir um aluno, quando autorizado
 
-1. Abra o detalhe do horário.
-2. Clique em Incluir aluno.
-3. Selecione o aluno.
-4. Confira o resumo de créditos e eventuais alertas.
-5. Conclua a inclusão pela ação apresentada.
-6. Se for prospect, siga o fluxo de Treino Experimental, que abre o formulário da Agenda de Serviços.
+1. Abra o detalhe do horário e clique em Incluir aluno.
+2. Selecione o aluno e confira o resumo de créditos e alertas.
+3. Conclua pela ação apresentada. Prospect segue o fluxo de Treino Experimental, que abre o formulário da Agenda de Serviços.
 
 Remover um aluno
 
-1. No detalhe do horário, abra a remoção do aluno.
-2. Leia Remover aluno deste horário?.
-3. Confira a decisão sobre reposição antes de confirmar.
-4. Verifique a confirmação para saber se houve crédito a repor.
+1. No detalhe do horário, abra a remoção do aluno e leia Remover aluno deste horário?.
+2. Escolha se devolve ou não o crédito e confira a confirmação.
 
 ### Regras e validações
 
-- O horário final precisa ser posterior ao inicial.
-- A criação exige ao menos um dia da semana e um horário.
-- A geração em série exige duração e intervalo positivos.
-- Combinações já existentes de modalidade, dia e início são ignoradas; se todas já existirem, a operação informa o conflito.
-- A edição exige capacidade de pelo menos uma vaga.
-- A alteração pontual precisa cair no mesmo dia da semana do horário original.
-- A capacidade da exceção pontual é conferida em relação aos agendamentos ativos da data.
-- A inclusão de alunos é restrita a administradores e coordenadores.
-- A interface administrativa pode solicitar inclusão além da capacidade normal; portanto, “lotado” não deve ser descrito como bloqueio absoluto para a gestão.
-- Saldo de créditos é apresentado como informação e alerta no fluxo administrativo; não se deve confundir esse fluxo com o autoagendamento do aluno.
-- Prospect precisa passar pelo agendamento de Treino Experimental.
-- A remoção pode produzir reposição ou ocorrer sem crédito a repor; confira a opção e a confirmação.
-- Alterar status e excluir o agendamento são ações diferentes.
+- O fim precisa ser posterior ao início; a criação exige um dia (ou a data) e um horário.
+- Horário igual da mesma atividade, dia e início é ignorado; se todos já existirem, a operação informa o conflito.
+- Livre (gratuito) não desconta crédito de ninguém e não conta no limite de um treino por dia do aluno.
+- Venda avulsa exige valor maior que zero. Por enquanto esse horário aparece só na grade da equipe e não aceita marcações: a compra pelo portal e a cobrança pela equipe ainda não estão disponíveis.
+- Corrida não usa crédito e exige plano de Corrida ativo; não aceita Livre nem Venda avulsa.
+- Atividade avulsa aparece só na semana da sua data. O tipo (recorrente ou avulsa) não muda depois de criado.
+- Nome e forma de participação valem para todos os dias, mesmo quando a edição é Somente neste dia.
+- A alteração pontual precisa cair no mesmo dia da semana e respeitar os agendamentos ativos da data.
+- Excluir cancela as marcações futuras do período, devolve o crédito de quem tinha crédito debitado, avisa cada aluno no app, encerra a fila de espera e, em Este e os próximos, remove os horários fixos daquele horário. Treinos já realizados ficam no histórico. A exclusão não pode ser desfeita.
+- A chave da Lista por dia só desliga o horário; não cancela marcações nem avisa alunos.
+- Para a gestão, “lotado” não é bloqueio absoluto na inclusão de alunos.
 
 ### Erros comuns
 - “Horário final deve ser maior que o inicial” — corrija início e fim.
-- “Selecione ao menos um dia da semana” — selecione um dia.
-- “Adicione ao menos um horário” — inclua um horário antes de salvar.
+- “Informe o valor por aluno da venda avulsa.” — preencha Valor por aluno (R$).
+- “Escolha uma data de hoje em diante.” — a exclusão não vale para datas passadas.
 
 ### Perguntas frequentes
 
-1. Posso alterar somente a próxima ocorrência?
+1. Posso alterar ou excluir somente uma data?
 Sim. Use Somente neste dia e confira a data.
 
-2. Posso criar vários horários de uma vez?
-Sim. O formulário permite selecionar dias e adicionar horários, inclusive por série.
+2. O que acontece com os alunos marcados quando excluo um horário?
+A marcação é cancelada, o crédito é devolvido e o aluno é avisado no app. O diálogo mostra o impacto antes de confirmar.
 
-3. Por que um prospect abre outro formulário?
-Porque a inclusão exige o registro de Treino Experimental na Agenda de Serviços.
+3. Como crio uma aula especial de um dia só?
+Em Novos horários, dê o Nome da atividade, escolha Avulsa (um único dia) e informe a Data.
 
 4. Remover aluno sempre devolve crédito?
 Não. A operação diferencia remoção com reposição e remoção sem crédito a repor.
 
-5. Um professor pode incluir alunos apenas por visualizar a grade?
-Não. A condição explícita de gerenciamento de alunos é de administrador ou coordenador.
+5. Um professor pode incluir alunos ou excluir horários?
+Não. Essas ações são de administrador ou coordenador.
 
 ## Presenças (Agendas › Presenças)
 
