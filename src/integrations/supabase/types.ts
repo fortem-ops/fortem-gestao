@@ -13271,6 +13271,7 @@ export type Database = {
       }
       treino_slot_excecoes: {
         Row: {
+          cancelado: boolean
           capacidade_maxima: number
           created_at: string
           created_by: string | null
@@ -13286,6 +13287,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          cancelado?: boolean
           capacidade_maxima: number
           created_at?: string
           created_by?: string | null
@@ -13300,6 +13302,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          cancelado?: boolean
           capacidade_maxima?: number
           created_at?: string
           created_by?: string | null
@@ -13327,45 +13330,60 @@ export type Database = {
         Row: {
           ativo: boolean
           capacidade_maxima: number
+          cobranca: string
           created_at: string
           created_by: string | null
+          data_fim: string | null
+          data_unica: string | null
           dia_semana: number
           horario_fim: string
           horario_inicio: string
           id: string
           instrutor_id: string | null
           modalidade: string
+          nome_atividade: string | null
           observacoes: string | null
           updated_at: string
+          valor_avulso: number | null
         }
         ComputedFields: never
         Insert: {
           ativo?: boolean
           capacidade_maxima?: number
+          cobranca?: string
           created_at?: string
           created_by?: string | null
+          data_fim?: string | null
+          data_unica?: string | null
           dia_semana: number
           horario_fim: string
           horario_inicio: string
           id?: string
           instrutor_id?: string | null
           modalidade?: string
+          nome_atividade?: string | null
           observacoes?: string | null
           updated_at?: string
+          valor_avulso?: number | null
         }
         Update: {
           ativo?: boolean
           capacidade_maxima?: number
+          cobranca?: string
           created_at?: string
           created_by?: string | null
+          data_fim?: string | null
+          data_unica?: string | null
           dia_semana?: number
           horario_fim?: string
           horario_inicio?: string
           id?: string
           instrutor_id?: string | null
           modalidade?: string
+          nome_atividade?: string | null
           observacoes?: string | null
           updated_at?: string
+          valor_avulso?: number | null
         }
         Relationships: []
       }
@@ -17809,6 +17827,15 @@ export type Database = {
           mob_zoom: number
         }[]
       }
+      fn_staff_excluir_horario_treino: {
+        Args: {
+          p_data: string
+          p_escopo: string
+          p_previa?: boolean
+          p_slot_id: string
+        }
+        Returns: Json
+      }
       fn_staff_excluir_treino_agendamento: {
         Args: { p_agendamento_id: string; p_estornar?: boolean }
         Returns: Json
@@ -17846,6 +17873,10 @@ export type Database = {
           p_variacao_original?: string
         }
         Returns: Json
+      }
+      fn_treino_slot_vale_em: {
+        Args: { p_data: string; p_slot_id: string }
+        Returns: boolean
       }
       fn_treino_variacao_atual: {
         Args: { p_aluno_id: string; p_treino_id: string }

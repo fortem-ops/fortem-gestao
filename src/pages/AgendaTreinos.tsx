@@ -9,11 +9,21 @@ import { useSupabaseMutation } from "@/hooks/useSupabaseMutation";
 import { useUserRoles } from "@/hooks/useUserRoles";
 import {
   aplicarExcecaoNoSlot,
+  cobrancaDoSlot,
+  etiquetaCobranca,
   proximaOcorrenciaDiaSemana,
+  resumoImpactoExclusao,
+  rotuloAtividade,
+  slotAindaVigente,
+  slotValeEm,
+  validarAtividade,
   validarCapacidadeExcecao,
+  type CobrancaAtividade,
+  type PreviaExclusaoHorario,
   type SlotComExcecao,
   type TreinoSlotExcecao,
 } from "@/lib/treinoSlotExcecoes";
+import type { TablesInsert } from "@/integrations/supabase/types";
 import { contarFilaPorChave, type FilaEsperaItem } from "@/lib/filaEspera";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -50,7 +60,27 @@ type Slot = {
   ativo: boolean;
   observacoes: string | null;
   modalidade: string | null;
+  nome_atividade: string | null;
+  cobranca: string;
+  valor_avulso: number | null;
+  data_unica: string | null;
+  data_fim: string | null;
 };
+
+type RetornoExclusao = { ok: boolean; erro?: string } & Partial<PreviaExclusaoHorario>;
+
+const ERROS_EXCLUSAO: Record<string, string> = {
+  sem_permissao: "Apenas Admin e Coordenador podem excluir horários.",
+  data_passada: "Escolha uma data de hoje em diante.",
+  dia_invalido: "A data escolhida não cai no dia da semana deste horário.",
+  data_obrigatoria: "Escolha a data da exclusão.",
+  slot_invalido: "Horário não encontrado.",
+};
+
+const EXCECAO_COLS =
+  "id, slot_id, data, horario_inicio, horario_fim, capacidade_maxima, instrutor_id, modalidade, observacoes, cancelado";
+
+const hojeStr = () => format(new Date(), "yyyy-MM-dd");
 
 type Profile = { user_id: string; full_name: string };
 
@@ -66,12 +96,13 @@ function fromMinutes(min: number): string {
 
 type Horario = { inicio: string; fim: string };
 
-function SlotDialog({
+export function SlotDialog({
   open,
   onOpenChange,
   slot,
   dataOrigem,
   profiles,
+  podeExcluir,
   onSaved,
 }: {
   open: boolean;
@@ -79,10 +110,13 @@ function SlotDialog({
   slot: Slot | null;
   dataOrigem?: string | null;
   profiles: Profile[];
+  podeExcluir: boolean;
   onSaved: () => void;
 }) {
   const isEdit = !!slot;
+  const ehAvulsa = !!slot?.data_unica;
   const [confirmScopeOpen, setConfirmScopeOpen] = useState(false);
+  const [excluirOpen, setExcluirOpen] = useState(false);
   const [dataExcecao, setDataExcecao] = useState(
     () => dataOrigem || (slot ? proximaOcorrenciaDiaSemana(slot.dia_semana) : ""),
   );
@@ -94,7 +128,14 @@ function SlotDialog({
     instrutor_id: slot?.instrutor_id ?? "",
     observacoes: slot?.observacoes ?? "",
     modalidade: slot?.modalidade ?? "treino",
+    nome_atividade: slot?.nome_atividade ?? "",
+    cobranca: (slot ? cobrancaDoSlot(slot) : "creditos") as CobrancaAtividade,
+    valor_avulso: slot?.valor_avulso != null ? String(slot.valor_avulso) : "",
+    recorrencia: (slot?.data_unica ? "avulsa" : "semanal") as "semanal" | "avulsa",
+    data_unica: slot?.data_unica ?? "",
   });
+  const isCorridaForm = form.modalidade === "corrida";
+  const valorAvulsoNum = form.valor_avulso.trim() === "" ? null : Number(form.valor_avulso.replace(",", "."));
 
   // Criação em lote: lista de horários
   const [horarios, setHorarios] = useState<Horario[]>(
@@ -151,6 +192,27 @@ function SlotDialog({
         observacoes: form.observacoes || null,
         modalidade: form.modalidade,
       };
+      const cobranca: CobrancaAtividade = isCorridaForm ? "creditos" : form.cobranca;
+      // Nome e forma de participação valem para o horário inteiro (não entram na alteração de um só dia)
+      const atividade = {
+        nome_atividade: form.nome_atividade.trim() || null,
+        cobranca,
+        valor_avulso: cobranca === "venda_avulsa" ? valorAvulsoNum : null,
+      };
+      const erroAtividade = validarAtividade(
+        {
+          nome_atividade: form.nome_atividade,
+          modalidade: form.modalidade,
+          cobranca,
+          valor_avulso: valorAvulsoNum,
+          recorrencia: form.recorrencia,
+          dias: form.dias,
+          data_unica: form.data_unica,
+        },
+        hojeStr(),
+        isEdit,
+      );
+      if (erroAtividade) throw new Error(erroAtividade);
 
       if (isEdit) {
         if (toMinutes(form.horario_fim) <= toMinutes(form.horario_inicio)) {
@@ -190,6 +252,7 @@ function SlotDialog({
           .from("treino_slots")
           .update({
             ...base,
+            ...atividade,
             horario_inicio: form.horario_inicio,
             horario_fim: form.horario_fim,
             dia_semana: form.dias[0],
@@ -199,7 +262,8 @@ function SlotDialog({
         return { criados: 1, ignorados: [] as string[], escopo: "proximos" as const };
       }
 
-      if (form.dias.length === 0) throw new Error("Selecione ao menos um dia da semana");
+      const avulsa = form.recorrencia === "avulsa";
+      const dias = avulsa ? [parseISO(form.data_unica).getDay()] : form.dias;
       if (horarios.length === 0) throw new Error("Adicione ao menos um horário");
       for (const h of horarios) {
         if (toMinutes(h.fim) <= toMinutes(h.inicio)) {
@@ -207,30 +271,46 @@ function SlotDialog({
         }
       }
 
-      // Pares (dia + horário) já existentes na mesma modalidade são ignorados
+      // Pares (dia + horário) já existentes da mesma atividade são ignorados.
+      // Horários encerrados não contam; avulsa só conflita com outra avulsa da mesma data.
       const { data: existentes, error: errSel } = await supabase
         .from("treino_slots")
-        .select("dia_semana, horario_inicio")
+        .select("dia_semana, horario_inicio, nome_atividade, data_unica, data_fim")
         .eq("modalidade", form.modalidade)
         .in("horario_inicio", horarios.map((h) => h.inicio))
-        .in("dia_semana", form.dias);
+        .in("dia_semana", dias);
       if (errSel) throw errSel;
       const ocupados = new Set(
-        (existentes ?? []).map((e: any) => `${e.dia_semana}|${String(e.horario_inicio).slice(0, 5)}`),
+        (existentes ?? [])
+          .filter(
+            (e) =>
+              !e.data_fim &&
+              (e.nome_atividade ?? "") === (atividade.nome_atividade ?? "") &&
+              (avulsa ? e.data_unica === form.data_unica : !e.data_unica),
+          )
+          .map((e) => `${e.dia_semana}|${String(e.horario_inicio).slice(0, 5)}`),
       );
 
-      const payloads: any[] = [];
+      const payloads: TablesInsert<"treino_slots">[] = [];
       const ignorados: string[] = [];
-      for (const d of form.dias) {
+      for (const d of dias) {
         for (const h of horarios) {
           if (ocupados.has(`${d}|${h.inicio}`)) ignorados.push(`${DIAS_CURTOS[d]} ${h.inicio}`);
-          else payloads.push({ ...base, dia_semana: d, horario_inicio: h.inicio, horario_fim: h.fim });
+          else
+            payloads.push({
+              ...base,
+              ...atividade,
+              data_unica: avulsa ? form.data_unica : null,
+              dia_semana: d,
+              horario_inicio: h.inicio,
+              horario_fim: h.fim,
+            });
         }
       }
 
       if (payloads.length === 0) {
         throw new Error(
-          `Já existem horários de ${form.modalidade === "corrida" ? "Corrida" : "Treino"} em: ${ignorados.join(", ")}.`,
+          `Já existem horários de ${atividade.nome_atividade ?? (isCorridaForm ? "Corrida" : "Treino")} em: ${ignorados.join(", ")}.`,
         );
       }
 
@@ -265,7 +345,76 @@ function SlotDialog({
       toastError("Capacidade máxima deve ser de pelo menos 1 vaga.");
       return;
     }
+    // Atividade avulsa só tem uma data: não há o que perguntar
+    if (ehAvulsa) {
+      save.mutate("proximos");
+      return;
+    }
     setConfirmScopeOpen(true);
+  };
+
+  const dataExclusao = ehAvulsa ? (slot?.data_unica ?? "") : dataExcecao;
+  const { data: previaExclusao, isFetching: carregandoPrevia } = useQuery({
+    queryKey: ["treino-slot-previa-exclusao", slot?.id, dataExclusao],
+    enabled: excluirOpen && !!slot && !!dataExclusao,
+    queryFn: async () => {
+      const consultar = async (escopo: "dia" | "proximos") => {
+        const { data, error } = await supabase.rpc("fn_staff_excluir_horario_treino", {
+          p_slot_id: slot!.id,
+          p_data: dataExclusao,
+          p_escopo: escopo,
+          p_previa: true,
+        });
+        if (error) throw error;
+        return data as unknown as RetornoExclusao;
+      };
+      const proximos = await consultar("proximos");
+      const dia = ehAvulsa ? proximos : await consultar("dia");
+      return { dia, proximos };
+    },
+  });
+
+  const excluir = useSupabaseMutation({
+    mutationFn: async (escopo: "dia" | "proximos") => {
+      if (!dataExclusao) throw new Error(ERROS_EXCLUSAO.data_obrigatoria);
+      const { data, error } = await supabase.rpc("fn_staff_excluir_horario_treino", {
+        p_slot_id: slot!.id,
+        p_data: dataExclusao,
+        p_escopo: escopo,
+        p_previa: false,
+      });
+      if (error) throw error;
+      const res = data as unknown as RetornoExclusao;
+      if (!res.ok) throw new Error(ERROS_EXCLUSAO[res.erro ?? ""] || "Não foi possível excluir o horário.");
+      return { res, escopo };
+    },
+    onSuccess: ({ res, escopo }) => {
+      const quando =
+        ehAvulsa || !dataExclusao
+          ? "Atividade excluída"
+          : escopo === "dia"
+            ? `Horário excluído somente em ${format(parseISO(dataExclusao), "dd/MM")}`
+            : `Horário excluído a partir de ${format(parseISO(dataExclusao), "dd/MM")}`;
+      const n = res.alunos ?? 0;
+      toastSuccess(n > 0 ? `${quando} · ${n} aluno${n === 1 ? " avisado" : "s avisados"}` : quando);
+      setExcluirOpen(false);
+      onSaved();
+      onOpenChange(false);
+    },
+    silent: true,
+    onError: (e: unknown) => toastError(e instanceof Error ? e.message : String(e)),
+  });
+
+  const textoPrevia = (r?: RetornoExclusao) => {
+    if (!r) return carregandoPrevia ? "Calculando o impacto…" : "";
+    if (!r.ok) return ERROS_EXCLUSAO[r.erro ?? ""] || "Não foi possível calcular o impacto.";
+    return resumoImpactoExclusao({
+      agendamentos: r.agendamentos ?? 0,
+      alunos: r.alunos ?? 0,
+      com_credito: r.com_credito ?? 0,
+      fixos: r.fixos ?? 0,
+      fila: r.fila ?? 0,
+    });
   };
 
   const dataExcecaoLabel = dataExcecao ? format(parseISO(dataExcecao), "dd/MM") : "";
@@ -277,6 +426,64 @@ function SlotDialog({
           <DialogTitle>{isEdit ? "Editar horário" : "Novos horários"}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
+          <div>
+            <Label htmlFor="nome-atividade">Nome da atividade</Label>
+            <Input
+              id="nome-atividade"
+              value={form.nome_atividade}
+              maxLength={60}
+              placeholder={isCorridaForm ? "Corrida" : "Treino"}
+              onChange={(e) => setForm({ ...form, nome_atividade: e.target.value })}
+            />
+            <p className="text-xs text-muted-foreground mt-1.5">
+              Opcional. Aparece na grade e no portal do aluno (ex.: Aulão de Mobilidade).
+            </p>
+          </div>
+          {!isEdit && (
+            <div>
+              <Label>Esta atividade é…</Label>
+              <div className="grid grid-cols-2 gap-2 mt-1.5" role="radiogroup" aria-label="Esta atividade é">
+                {([
+                  ["semanal", "Recorrente (toda semana)"],
+                  ["avulsa", "Avulsa (um único dia)"],
+                ] as const).map(([valor, rotulo]) => (
+                  <button
+                    key={valor}
+                    type="button"
+                    role="radio"
+                    aria-checked={form.recorrencia === valor}
+                    onClick={() => setForm({ ...form, recorrencia: valor })}
+                    className={cn(
+                      "px-3 py-2 rounded-md text-sm border transition-colors text-left",
+                      form.recorrencia === valor
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-background border-border hover:bg-muted",
+                    )}
+                  >
+                    {rotulo}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {form.recorrencia === "avulsa" ? (
+            <div>
+              <Label htmlFor="data-unica-atividade">Data</Label>
+              <Input
+                id="data-unica-atividade"
+                type="date"
+                min={hojeStr()}
+                disabled={isEdit}
+                value={form.data_unica}
+                onChange={(e) => setForm({ ...form, data_unica: e.target.value })}
+              />
+              {!isEdit && (
+                <p className="text-xs text-muted-foreground mt-1.5">
+                  Cada horário da lista será criado somente nesta data.
+                </p>
+              )}
+            </div>
+          ) : (
           <div>
             <Label>{isEdit ? "Dia da semana" : "Dias da semana"}</Label>
             <div className="flex flex-wrap gap-2 mt-1.5">
@@ -307,6 +514,7 @@ function SlotDialog({
               </p>
             )}
           </div>
+          )}
           <div>
             <Label>Modalidade</Label>
             <Select value={form.modalidade} onValueChange={(v) => setForm({ ...form, modalidade: v })}>
@@ -319,6 +527,51 @@ function SlotDialog({
             <p className="text-xs text-muted-foreground mt-1.5">
               Horários de Corrida não consomem créditos — exigem plano de Corrida ativo.
             </p>
+          </div>
+          <div>
+            <Label>Como o aluno participa?</Label>
+            {isCorridaForm ? (
+              <p className="text-sm text-muted-foreground mt-1.5">
+                Corrida segue a regra do plano de Corrida: não usa crédito e exige plano de Corrida ativo.
+              </p>
+            ) : (
+              <>
+                <Select
+                  value={form.cobranca}
+                  onValueChange={(v) => setForm({ ...form, cobranca: v as CobrancaAtividade })}
+                >
+                  <SelectTrigger aria-label="Como o aluno participa?"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="creditos">Usa créditos de treino</SelectItem>
+                    <SelectItem value="livre">Livre (gratuito)</SelectItem>
+                    <SelectItem value="venda_avulsa">Venda avulsa</SelectItem>
+                  </SelectContent>
+                </Select>
+                {form.cobranca === "livre" && (
+                  <p className="text-xs text-muted-foreground mt-1.5">
+                    Não desconta crédito de nenhum aluno e não conta no limite de um treino por dia.
+                  </p>
+                )}
+                {form.cobranca === "venda_avulsa" && (
+                  <div className="mt-2">
+                    <Label htmlFor="valor-avulso">Valor por aluno (R$)</Label>
+                    <Input
+                      id="valor-avulso"
+                      type="number"
+                      min={0.01}
+                      step={0.01}
+                      inputMode="decimal"
+                      value={form.valor_avulso}
+                      onChange={(e) => setForm({ ...form, valor_avulso: e.target.value })}
+                    />
+                    <p className="text-xs text-muted-foreground mt-1.5">
+                      A compra pelo portal e a cobrança pela equipe chegam na próxima etapa. Até lá, o horário
+                      aparece só na grade da equipe e não aceita marcações.
+                    </p>
+                  </div>
+                )}
+              </>
+            )}
           </div>
 
           {isEdit ? (
@@ -429,18 +682,104 @@ function SlotDialog({
             <Textarea value={form.observacoes} onChange={(e) => setForm({ ...form, observacoes: e.target.value })} rows={2} />
           </div>
         </div>
-        <DialogFooter>
+        <DialogFooter className="gap-2">
+          {isEdit && podeExcluir && (
+            <Button
+              type="button"
+              variant="destructive"
+              className="sm:mr-auto"
+              onClick={() => setExcluirOpen(true)}
+              disabled={save.isPending}
+            >
+              <Trash2 className="w-4 h-4 mr-1.5" /> Excluir horário
+            </Button>
+          )}
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
           <Button onClick={handleSalvarClick} disabled={save.isPending}>Salvar</Button>
         </DialogFooter>
       </DialogContent>
+      {isEdit && podeExcluir && (
+        <AlertDialog open={excluirOpen} onOpenChange={setExcluirOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{ehAvulsa ? "Excluir esta atividade?" : "Excluir este horário?"}</AlertDialogTitle>
+              <AlertDialogDescription>
+                Os alunos já marcados têm a marcação cancelada, o crédito devolvido e são avisados. O histórico de
+                treinos já realizados é mantido. Esta ação não pode ser desfeita.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            {!ehAvulsa && !dataOrigem && (
+              <div className="space-y-1.5">
+                <Label htmlFor="data-exclusao-slot">A partir de qual data? ({DIAS[slot!.dia_semana]})</Label>
+                <Input
+                  id="data-exclusao-slot"
+                  type="date"
+                  min={hojeStr()}
+                  value={dataExcecao}
+                  onChange={(e) => setDataExcecao(e.target.value)}
+                />
+              </div>
+            )}
+            <div className="space-y-2 text-sm">
+              {ehAvulsa ? (
+                <p>{textoPrevia(previaExclusao?.proximos)}</p>
+              ) : (
+                <>
+                  <p>
+                    <span className="font-medium">
+                      Somente neste dia{dataExcecaoLabel ? ` (${dataExcecaoLabel})` : ""}:
+                    </span>{" "}
+                    {textoPrevia(previaExclusao?.dia)}
+                  </p>
+                  <p>
+                    <span className="font-medium">Este e os próximos:</span> {textoPrevia(previaExclusao?.proximos)}
+                  </p>
+                </>
+              )}
+            </div>
+            <AlertDialogFooter className="flex-col sm:flex-row gap-2">
+              <AlertDialogCancel disabled={excluir.isPending}>Cancelar</AlertDialogCancel>
+              {ehAvulsa ? (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  disabled={excluir.isPending || !previaExclusao?.proximos.ok}
+                  onClick={() => excluir.mutate("proximos")}
+                >
+                  Excluir
+                </Button>
+              ) : (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={excluir.isPending || !previaExclusao?.dia.ok}
+                    onClick={() => excluir.mutate("dia")}
+                  >
+                    Somente neste dia{dataExcecaoLabel ? ` (${dataExcecaoLabel})` : ""}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    disabled={excluir.isPending || !previaExclusao?.proximos.ok}
+                    onClick={() => excluir.mutate("proximos")}
+                  >
+                    Este e os próximos
+                  </Button>
+                </>
+              )}
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
       {isEdit && (
         <AlertDialog open={confirmScopeOpen} onOpenChange={setConfirmScopeOpen}>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Aplicar alteração em qual período?</AlertDialogTitle>
               <AlertDialogDescription>
-                Escolha se a mudança vale somente para o dia escolhido ou para este e os próximos horários.
+                Escolha se a mudança vale somente para o dia escolhido ou para este e os próximos horários. Nome e
+                forma de participação valem sempre para todos os dias.
               </AlertDialogDescription>
             </AlertDialogHeader>
             {!dataOrigem && (
@@ -583,6 +922,10 @@ function SlotDetailSheet({
             {selected.slot.instrutor_id && (
               <>· <span>{profileMap[selected.slot.instrutor_id] ?? "—"}</span></>
             )}
+            <span>· {rotuloAtividade(selected.slot)}</span>
+            {etiquetaCobranca(selected.slot) && (
+              <Badge variant="outline" className="text-[10px]">{etiquetaCobranca(selected.slot)}</Badge>
+            )}
             {selected.slot.temExcecao && (
               <Badge variant="secondary" className="text-[10px]">Alterado neste dia</Badge>
             )}
@@ -599,7 +942,12 @@ function SlotDetailSheet({
           </Button>
         </div>
 
-        {canManageAlunos && (
+        {canManageAlunos && cobrancaDoSlot(selected.slot) === "venda_avulsa" && (
+          <p className="mt-2 text-xs text-muted-foreground text-right">
+            Atividade com venda avulsa: a inclusão de alunos com cobrança chega na próxima etapa.
+          </p>
+        )}
+        {canManageAlunos && cobrancaDoSlot(selected.slot) !== "venda_avulsa" && (
           <div className="mt-2 flex justify-end">
             <IncluirAlunoHorario
               slotId={selected.slot.id}
@@ -725,7 +1073,7 @@ function WeeklyGrid({
     queryFn: async () => {
       const { data, error } = await supabase
         .from("treino_slot_excecoes")
-        .select("id, slot_id, data, horario_inicio, horario_fim, capacidade_maxima, instrutor_id, modalidade, observacoes")
+        .select(EXCECAO_COLS)
         .gte("data", weekStartStr)
         .lte("data", weekEndStr);
       if (error) throw error;
@@ -748,7 +1096,10 @@ function WeeklyGrid({
       const dataStr = format(d, "yyyy-MM-dd");
       for (const s of slots) {
         if (s.dia_semana !== dia) continue;
-        const efetivo = aplicarExcecaoNoSlot(s, excecoesMap.get(`${s.id}|${dataStr}`));
+        const exc = excecoesMap.get(`${s.id}|${dataStr}`);
+        // Avulsa de outra data, horário encerrado ou excluído neste dia não aparece
+        if (!slotValeEm(s, dataStr, exc)) continue;
+        const efetivo = aplicarExcecaoNoSlot(s, exc);
         horariosSet.add(efetivo.horario_inicio);
         const k = `${dataStr}|${efetivo.horario_inicio}`;
         const arr = m.get(k);
@@ -951,10 +1302,15 @@ function WeeklyGrid({
                                 <span className={cn(cheio ? "text-amber-500" : isCorrida ? "text-orange-500" : "text-primary")}>
                                   {ocup}/{slot.capacidade_maxima}
                                 </span>
-                                <span className={cn("text-[9px] uppercase font-bold", isCorrida ? "text-orange-500" : "text-primary")}>
-                                  {isCorrida ? "corrida" : "treino"}
+                                <span className={cn("text-[9px] uppercase font-bold truncate", isCorrida ? "text-orange-500" : "text-primary")}>
+                                  {rotuloAtividade(slot)}
                                 </span>
                               </div>
+                              {etiquetaCobranca(slot) && (
+                                <div className="text-[9px] font-semibold text-emerald-600 dark:text-emerald-400 leading-tight mt-0.5">
+                                  {etiquetaCobranca(slot)}
+                                </div>
+                              )}
                               {slot.instrutor_id && (
                                 <div className="text-[10px] text-muted-foreground truncate leading-tight mt-0.5">
                                   {profileMap[slot.instrutor_id] ?? "—"}
@@ -1064,9 +1420,12 @@ function HorariosTab() {
     onSuccess: () => refetch(),
   });
 
+  // A lista mostra só horários que ainda acontecem (encerrados e avulsos passados ficam fora)
   const grouped = useMemo(() => {
+    const hoje = hojeStr();
     const g: Record<number, Slot[]> = {};
     for (const s of slots) {
+      if (!slotAindaVigente(s, hoje)) continue;
       (g[s.dia_semana] ??= []).push(s);
     }
     return g;
@@ -1082,6 +1441,10 @@ function HorariosTab() {
     refetch();
     qc.invalidateQueries({ queryKey: ["treino-slot-excecoes-semana"] });
     qc.invalidateQueries({ queryKey: ["treino-slot-excecoes-dia"] });
+    qc.invalidateQueries({ queryKey: ["treino-slots-dia"] });
+    qc.invalidateQueries({ queryKey: ["treino-agendamentos-semana"] });
+    qc.invalidateQueries({ queryKey: ["treino-agendamentos-dia"] });
+    qc.invalidateQueries({ queryKey: ["treino-fila-espera-semana"] });
   };
 
   return (
@@ -1120,10 +1483,18 @@ function HorariosTab() {
                   <div className="flex-1">
                     <div className="font-medium flex items-center gap-2">
                       {s.horario_inicio.slice(0, 5)}
+                      {s.nome_atividade && <span className="font-normal">{s.nome_atividade}</span>}
                       {s.modalidade === "corrida" && (
                         <Badge variant="outline" className="bg-orange-500/15 text-orange-500 border-orange-500/30">
                           Corrida
                         </Badge>
+                      )}
+                      {etiquetaCobranca(s) && <Badge variant="outline">{etiquetaCobranca(s)}</Badge>}
+                      {s.data_unica && (
+                        <Badge variant="secondary">Só em {format(parseISO(s.data_unica), "dd/MM/yyyy")}</Badge>
+                      )}
+                      {s.data_fim && (
+                        <Badge variant="secondary">Até {format(parseISO(s.data_fim), "dd/MM/yyyy")}</Badge>
                       )}
                     </div>
                     <div className="text-xs text-muted-foreground flex items-center gap-3">
@@ -1150,6 +1521,7 @@ function HorariosTab() {
           slot={editing}
           dataOrigem={editingData}
           profiles={profiles}
+          podeExcluir={canManageAlunos}
           onSaved={handleSaved}
         />
       )}
@@ -1176,7 +1548,7 @@ function AgendamentosTab() {
           .order("horario_inicio"),
         supabase
           .from("treino_slot_excecoes")
-          .select("id, slot_id, data, horario_inicio, horario_fim, capacidade_maxima, instrutor_id, modalidade, observacoes")
+          .select(EXCECAO_COLS)
           .eq("data", dataStr),
       ]);
       if (slotsRes.error) throw slotsRes.error;
@@ -1185,6 +1557,7 @@ function AgendamentosTab() {
         (excRes.data ?? []).map((e) => [e.slot_id, e as TreinoSlotExcecao]),
       );
       return ((slotsRes.data ?? []) as Slot[])
+        .filter((s) => slotValeEm(s, dataStr, excMap.get(s.id)))
         .map((s) => aplicarExcecaoNoSlot(s, excMap.get(s.id)))
         .sort((a, b) => a.horario_inicio.localeCompare(b.horario_inicio));
     },
@@ -1199,13 +1572,13 @@ function AgendamentosTab() {
         .eq("data", dataStr)
         .order("horario_inicio");
       if (error) throw error;
-      return data as any[];
+      return (data ?? []) as Omit<AgendamentoRow, "data">[];
     },
   });
 
   const updateStatus = useSupabaseMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const patch: any = { status };
+      const patch: { status: string; cancelado_em?: string; cancelado_por?: string } = { status };
       if (status === "cancelado") {
         patch.cancelado_em = new Date().toISOString();
         patch.cancelado_por = "staff";
@@ -1245,6 +1618,8 @@ function AgendamentosTab() {
               <div className="flex items-center justify-between mb-3">
                 <h3 className="font-semibold flex items-center gap-2">
                   {slot.horario_inicio.slice(0, 5)}
+                  {slot.nome_atividade && <span className="font-normal">{slot.nome_atividade}</span>}
+                  {etiquetaCobranca(slot) && <Badge variant="outline">{etiquetaCobranca(slot)}</Badge>}
                   {slot.temExcecao && (
                     <Badge variant="secondary" className="text-[10px]">Alterado neste dia</Badge>
                   )}

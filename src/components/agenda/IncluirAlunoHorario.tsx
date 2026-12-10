@@ -64,6 +64,8 @@ export function formatarSaldoCreditosTreino(info: SaldoCreditosTreino | null | u
 
 const ERROS_AGENDAMENTO: Record<string, string> = {
   sem_permissao: "Apenas Admin e Coordenador podem incluir alunos neste horário.",
+  horario_indisponivel: "Este horário não acontece nesta data (foi excluído ou encerrado).",
+  pagamento_obrigatorio: "Esta atividade exige venda avulsa: a inclusão com cobrança ainda não está disponível.",
   aluno_invalido: "Aluno inativo ou da equipe não pode ser agendado.",
   experimental_obrigatorio: "Para incluir um prospect, agende o Treino Experimental na Agenda de Serviços.",
   slot_invalido: "Horário inválido ou inativo.",

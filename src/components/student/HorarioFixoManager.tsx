@@ -47,6 +47,9 @@ export function HorarioFixoManager({ alunoId, planoTipo, frequenciaSemanal, isSt
         .select("*")
         .eq("dia_semana", diaSelecionado)
         .eq("ativo", true)
+        .is("data_unica", null)
+        .is("data_fim", null)
+        .neq("cobranca", "venda_avulsa")
         .order("horario_inicio");
       return data || [];
     },

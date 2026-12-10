@@ -6,7 +6,14 @@ import { useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { format, addDays, isSameDay, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { aplicarExcecaoNoSlot, type TreinoSlotExcecao } from "@/lib/treinoSlotExcecoes";
+import {
+  aplicarExcecaoNoSlot,
+  cobrancaDoSlot,
+  rotuloAtividade,
+  slotAindaVigente,
+  slotValeEm,
+  type TreinoSlotExcecao,
+} from "@/lib/treinoSlotExcecoes";
 import {
   filtrarFilasAtivasFuturas,
   mensagemErroFilaEspera,
@@ -42,6 +49,11 @@ type Slot = {
   capacidade_maxima: number;
   instrutor_id: string | null;
   modalidade?: string | null;
+  nome_atividade?: string | null;
+  cobranca?: string | null;
+  valor_avulso?: number | null;
+  data_unica?: string | null;
+  data_fim?: string | null;
 };
 
 type Agendamento = {
@@ -184,7 +196,7 @@ export default function PortalAgenda() {
           .order("horario_inicio"),
         supabase
           .from("treino_slot_excecoes")
-          .select("id, slot_id, data, horario_inicio, horario_fim, capacidade_maxima, instrutor_id, modalidade, observacoes")
+          .select("id, slot_id, data, horario_inicio, horario_fim, capacidade_maxima, instrutor_id, modalidade, observacoes, cancelado")
           .eq("data", dataStr),
       ]);
       if (slotsRes.error) throw slotsRes.error;
@@ -192,7 +204,10 @@ export default function PortalAgenda() {
       const excMap = new Map<string, TreinoSlotExcecao>(
         (excRes.data ?? []).map((e) => [e.slot_id, e as TreinoSlotExcecao]),
       );
+      // Mesma regra do servidor (fn_treino_slot_vale_em): avulsa só na própria data, sem horário
+      // encerrado ou excluído no dia. Venda avulsa fica oculta até a compra pelo portal existir.
       return ((slotsRes.data || []) as Slot[])
+        .filter((s) => slotValeEm(s, dataStr, excMap.get(s.id)) && cobrancaDoSlot(s) !== "venda_avulsa")
         .map((s) => aplicarExcecaoNoSlot(s, excMap.get(s.id)))
         .sort((a, b) => a.horario_inicio.localeCompare(b.horario_inicio));
     },
@@ -342,17 +357,28 @@ export default function PortalAgenda() {
   const { data: diasPorModalidade } = useQuery({
     queryKey: ["portal-dias-com-slots"],
     queryFn: async () => {
-      const { data } = await supabase.from("treino_slots").select("dia_semana, modalidade").eq("ativo", true);
+      const { data } = await supabase
+        .from("treino_slots")
+        .select("dia_semana, modalidade, cobranca, data_unica, data_fim")
+        .eq("ativo", true);
+      const hoje = format(new Date(), "yyyy-MM-dd");
       const treino = new Set<number>();
       const corrida = new Set<number>();
+      const datasAvulsas = new Set<string>();
       for (const s of (data || [])) {
+        if (cobrancaDoSlot(s) === "venda_avulsa" || !slotAindaVigente(s, hoje)) continue;
+        if (s.data_unica) {
+          if (s.modalidade !== "corrida") datasAvulsas.add(s.data_unica);
+          continue;
+        }
         (s.modalidade === "corrida" ? corrida : treino).add(s.dia_semana);
       }
-      return { treino, corrida };
+      return { treino, corrida, datasAvulsas };
     },
   });
   const diasComSlotsTreino = diasPorModalidade?.treino ?? new Set<number>();
   const diasComSlotsCorrida = diasPorModalidade?.corrida ?? new Set<number>();
+  const datasAtividadesAvulsas = diasPorModalidade?.datasAvulsas ?? new Set<string>();
 
   // Horários fixos do aluno
   const { data: horariosFixos = [] } = useQuery({
@@ -390,7 +416,10 @@ export default function PortalAgenda() {
         .eq("dia_semana", diaFixo)
         .eq("ativo", true)
         .order("horario_inicio");
-      return data || [];
+      // Horário fixo só em horário semanal vigente e sem venda avulsa
+      return (data || []).filter(
+        (s) => !s.data_unica && !s.data_fim && cobrancaDoSlot(s) !== "venda_avulsa",
+      );
     },
   });
 
@@ -738,6 +767,9 @@ export default function PortalAgenda() {
         sem_plano_corrida: "Este horário é exclusivo para alunos com plano de Corrida ativo. Fale com a equipe para contratar.",
         sem_vagas: "Não há vagas disponíveis neste horário.",
         ja_agendado_neste_dia: "Você já tem um treino agendado neste dia.",
+        ja_agendado_neste_horario: "Você já está marcado neste horário.",
+        horario_indisponivel: "Este horário não está mais disponível nesta data. Escolha outro horário.",
+        pagamento_obrigatorio: "Esta atividade é paga à parte. Fale com a equipe para participar.",
         data_passada: "Não é possível agendar para datas passadas.",
         horario_passado: "Esse horário já passou. Escolha outro horário disponível.",
         dia_invalido: "Dia inválido para este horário.",
@@ -1060,7 +1092,8 @@ export default function PortalAgenda() {
         <div className="flex gap-2 overflow-x-auto pb-2 -mx-4 px-4 snap-x">
           {dias7.map((d) => {
             const ativo = isSameDay(d, diaSelecionado);
-            const temSlots = diasSet.has(d.getDay());
+            const temSlots =
+              diasSet.has(d.getDay()) || (!isCorrida && datasAtividadesAvulsas.has(format(d, "yyyy-MM-dd")));
             return (
               <button
                 key={d.toISOString()}
@@ -1125,15 +1158,23 @@ export default function PortalAgenda() {
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   {doPeriodo.map((slot) => {
+                    // Atividade com nome próprio ou gratuita ocupa a linha inteira, com o nome acima do horário
+                    const atividadeLivre = !isCorrida && cobrancaDoSlot(slot) === "livre";
+                    const destaque = atividadeLivre || !!slot.nome_atividade?.trim();
+                    const botao = (() => {
                     const ocupadas = ocupadasPorSlot.get(slot.id) ?? 0;
                     const vagas = Math.max(0, slot.capacidade_maxima - ocupadas);
                     const meu = meusAgendamentosDia.find((a) => a.slot_id === slot.id);
-                    const jaTemNoDia = meusAgendamentos.some(
-                      (a) => a.data === dataStr && ((a.treino_slots?.modalidade === "corrida") === isCorrida)
+                    // Atividade gratuita não conta no limite de um treino por dia (mesma regra do servidor)
+                    const jaTemNoDia = !atividadeLivre && meusAgendamentos.some(
+                      (a) =>
+                        a.data === dataStr &&
+                        ((a.treino_slots?.modalidade === "corrida") === isCorrida) &&
+                        a.treino_slots?.cobranca !== "livre"
                     );
                     const lotado = ocupadas >= slot.capacidade_maxima;
                     const instrutorNome = slot.instrutor_id ? instrutores[slot.instrutor_id] : null;
-                    const semCreditos = !isCorrida && saldoExibicao.bloqueia;
+                    const semCreditos = !isCorrida && !atividadeLivre && saldoExibicao.bloqueia;
                     const ini = slot.horario_inicio.slice(0, 5);
 
                     if (meu) {
@@ -1184,7 +1225,7 @@ export default function PortalAgenda() {
                               tipo: "treino",
                               slot,
                               data: dataStr,
-                              atividade: isCorrida ? "Corrida" : "Treino",
+                              atividade: rotuloAtividade(slot),
                               instrutor: instrutorNome ?? undefined,
                             });
                           }}
@@ -1226,6 +1267,17 @@ export default function PortalAgenda() {
                           {vagas} {vagas === 1 ? "vaga" : "vagas"}
                         </span>
                       </button>
+                    );
+                    })();
+                    if (!destaque) return botao;
+                    return (
+                      <div key={`atividade-${slot.id}`} className="col-span-3 space-y-1 [&>button]:w-full">
+                        <p className="text-[13px] font-bold uppercase tracking-[0.08em] text-foreground">
+                          {rotuloAtividade(slot)}
+                          {atividadeLivre && <span className="text-[#4CC38A]"> · Livre</span>}
+                        </p>
+                        {botao}
+                      </div>
                     );
                   })}
                 </div>
@@ -1506,6 +1558,8 @@ export default function PortalAgenda() {
         const limiteMin = (hh * 60 + mm - 60 + 1440) % 1440;
         const limite = `${String(Math.floor(limiteMin / 60)).padStart(2, "0")}:${String(limiteMin % 60).padStart(2, "0")}`;
         const corrida = confirmando.slot.modalidade === "corrida";
+        const atividadeLivre = !corrida && cobrancaDoSlot(confirmando.slot) === "livre";
+        const nomeAtividade = confirmando.slot.nome_atividade?.trim() || (corrida ? "Corrida" : "Funcional");
         return (
           <div className="fixed inset-0 z-50 flex items-end bg-black/70" onClick={() => !agendar.isPending && setConfirmando(null)}>
             <div
@@ -1519,7 +1573,7 @@ export default function PortalAgenda() {
               <div>
                 <p className="text-[32px] font-black leading-tight text-foreground">{ini} → {fim}</p>
                 <p className="mt-1 text-sm text-foreground first-letter:uppercase">
-                  {format(parseISO(confirmando.data), "EEEE, dd 'de' MMMM", { locale: ptBR })} · {corrida ? "Corrida" : "Funcional"}
+                  {format(parseISO(confirmando.data), "EEEE, dd 'de' MMMM", { locale: ptBR })} · {nomeAtividade}
                 </p>
                 {confirmando.instrutor && <p className="text-xs text-[#B1B3B3]">Instrutor: {confirmando.instrutor}</p>}
               </div>
@@ -1527,13 +1581,19 @@ export default function PortalAgenda() {
                 <div className="py-3">
                   <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#B1B3B3]">Crédito</p>
                   <p className="mt-1 text-sm text-foreground">
-                    {corrida ? "Horários de Corrida não consomem créditos." : "Usa 1 crédito do seu plano."}
+                    {corrida
+                      ? "Horários de Corrida não consomem créditos."
+                      : atividadeLivre
+                        ? "Atividade livre: não usa crédito."
+                        : "Usa 1 crédito do seu plano."}
                   </p>
                 </div>
                 <div className="py-3">
                   <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#B1B3B3]">Cancelamento</p>
                   <p className="mt-1 text-sm text-foreground">
-                    Gratuito até 1 hora antes ({limite}). Depois disso, o crédito não é devolvido.
+                    {atividadeLivre
+                      ? "Se não puder ir, cancele pelo app para liberar a vaga."
+                      : `Gratuito até 1 hora antes (${limite}). Depois disso, o crédito não é devolvido.`}
                   </p>
                 </div>
               </div>
@@ -1689,7 +1749,9 @@ export default function PortalAgenda() {
                       <div className="flex-1 min-w-0">
                         <p className="font-bold text-sm text-foreground">
                           {ag.horario_inicio?.slice(0, 5)} → {ag.horario_fim?.slice(0, 5)}
-                          {ag.treino_slots?.modalidade === "corrida" ? " · Corrida" : ""}
+                          {ag.treino_slots?.nome_atividade?.trim()
+                            ? ` · ${ag.treino_slots.nome_atividade.trim()}`
+                            : ag.treino_slots?.modalidade === "corrida" ? " · Corrida" : ""}
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {format(parseISO(ag.data + "T12:00:00"), "dd 'de' MMMM", { locale: ptBR })}
