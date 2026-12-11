@@ -125,7 +125,7 @@ Admin/coordenação autorizados.
 3. Preencha “Fornecedor (opcional)”, “Categoria”, “Subcategoria” quando aplicável, “Descrição”, “Valor (R$)”, “Tipo” e “Data de vencimento”.
 4. Revise “Status”, “Forma de pagamento”, “Conta”, “Valor pago (R$, opcional)” e “Data de pagamento (opcional)”.
 5. Marque “Conciliado” só após conferência e clique em “Salvar”.
-6. Impostos (só admin): “Lançar Impostos”, envie os PDFs das guias (DAS, DARF de INSS, FGTS Digital, ICMS), confira e use “Só lançar” ou “Lançar e programar no Inter”; depois aprove no Inter Empresas. Se já houver o lançamento pendente do imposto no mês, ele é atualizado.
+6. Impostos (só admin): “Lançar Impostos”, envie as guias em PDF, confira e use “Só lançar” ou “Lançar e programar no Inter”; aprove no Inter Empresas.
 
 ### Regras e validações
 Categoria/descrição/vencimento obrigatórios; subcategoria quando exigida. Valor positivo; pago válido não negativo. Categorias antigas ficam no histórico. Pendente agendada não recebe data de pagamento antecipada.

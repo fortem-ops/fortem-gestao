@@ -210,7 +210,7 @@ Só admin.
 5. Use “Verificar aprovações agora” e confira pagos, rejeitados e aguardando antes de reenviar.
 
 ### Regras e validações
-Data não passada. Guia de imposto aparece como “Guia (copia e cola)”, só até o vencimento; vencida fica bloqueada. Envio não é pagamento: precisa aprovação no Inter Empresas. Agendada difere de pagamento efetivo; baixa depende do banco. Verificação não reenvia.
+Data não passada. Guia: até o vencimento. Envio não é pagamento: precisa aprovação no Inter Empresas. Agendada difere de pagamento efetivo; baixa depende do banco. Verificação não reenvia.
 
 ### Erros comuns
 Confira aguardando/rejeitados antes de reenviar; não esqueça aprovação bancária.
