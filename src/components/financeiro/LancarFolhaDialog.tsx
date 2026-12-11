@@ -16,6 +16,7 @@ import { Switch } from "@/components/ui/switch";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useFornecedores } from "@/hooks/useDespesas";
 import { extrairTextoDocumento } from "@/lib/extrairTextoDocumento";
+import { casarFuncionario } from "@/lib/folhaFuncionario";
 import { TIPOS_FOLHA, dataPadrao, descricaoFolha, divergeTipo, eh13, nascePendente, padraoTrava, rotuloCompetencia, type TipoFolha } from "@/lib/folhaTipos";
 
 const CAT_COMISSOES = "fb292895-bc41-474a-9e57-58f6777748df";
@@ -40,6 +41,7 @@ function useAuto(sugestao: number | null, deps: unknown[]) {
 type Mapeado = { campos: Record<string, number>; outrosVenc: number; outrosVencDesc: string; outrosDesc: number; outrosDescDesc: string; ferias: boolean; tipoDetectado?: "salario" | "13" | "ferias" };
 export type RegistroHolerite = {
   funcionario?: string | null; cpf?: string | null; competencia?: string | null;
+  data_pagamento?: string | null; periodo_gozo?: string | null;
   total_vencimentos?: number | null; total_descontos?: number | null; valor_liquido?: number | null;
   mapeado?: Mapeado; erro?: string;
 };
@@ -75,7 +77,7 @@ const FolhaForm = forwardRef<FolhaFormHandle, {
   const confianca = !!forn?.cargo_confianca;
   const ini = format(comp, "yyyy-MM-dd");
   const fim = format(endOfMonth(comp), "yyyy-MM-dd");
-  const dataPag = dataVenc || dataPadrao(tipo, comp);
+  const dataPag = dataVenc || registro?.data_pagamento || dataPadrao(tipo, comp);
   const e13 = eh13(tipo);
   const vHoras = num(horas);
 
@@ -128,7 +130,7 @@ const FolhaForm = forwardRef<FolhaFormHandle, {
     if (!m) return;
     const c = m.campos;
     if (tentarFuncionario && data.funcionario && !fornId) {
-      const f = casarFuncionario(String(data.funcionario), funcionarios);
+      const f = casarFuncionario(String(data.funcionario), funcionarios, data.cpf);
       if (f.id) setFornId(f.id);
     }
     const cd = compDe(data.competencia);
@@ -272,7 +274,7 @@ const FolhaForm = forwardRef<FolhaFormHandle, {
                 <SelectContent>{anos.map((a) => <SelectItem key={a} value={String(a)}>{a}</SelectItem>)}</SelectContent>
               </Select>
             </div>
-            <p className="text-xs text-muted-foreground mt-1">{TIPOS_FOLHA.find((t) => t.valor === tipo)?.rotulo} · Vencimento e pagamento: {format(new Date(dataPag + "T12:00:00"), "dd/MM/yyyy")}</p>
+            <p className="text-xs text-muted-foreground mt-1">{TIPOS_FOLHA.find((t) => t.valor === tipo)?.rotulo} · {tipo === "ferias" ? "Pagamento previsto" : "Vencimento e pagamento"}: {format(new Date(dataPag + "T12:00:00"), "dd/MM/yyyy")}</p>
           </div>
           <div className="grid grid-cols-2 gap-3">
             {Num({ label: "Horas Normais (R$)", value: horas, onChange: setHoras })}
@@ -324,36 +326,17 @@ const FolhaForm = forwardRef<FolhaFormHandle, {
   );
 });
 
-const normNome = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
-
-/** Casa um nome do PDF com o cadastro: exato, aproximado ("confirme") ou não encontrado. */
-function casarFuncionario(nome: string, funcs: Func[]): { id: string; status: "ok" | "confirme" | "nao" } {
-  const alvo = normNome(nome);
-  const exato = funcs.find((f) => normNome(f.nome) === alvo);
-  if (exato) return { id: exato.id, status: "ok" };
-  const ta = alvo.split(" ").filter((t) => t.length > 2);
-  let melhor: Func | null = null, score = 0;
-  for (const f of funcs) {
-    const tf = normNome(f.nome).split(" ").filter((t) => t.length > 2);
-    const comum = ta.filter((t) => tf.includes(t)).length;
-    let sc = comum / Math.max(ta.length, tf.length, 1);
-    if (ta[0] && ta[0] === tf[0] && ta[ta.length - 1] === tf[tf.length - 1]) sc = Math.max(sc, 0.7);
-    if (sc > score) { score = sc; melhor = f; }
-  }
-  if (melhor && score >= 0.4) return { id: melhor.id, status: "confirme" };
-  return { id: "", status: "nao" };
-}
-
-async function lerPdf(file: File): Promise<{ modo: "recibo" | "extrato"; registro?: RegistroHolerite; registros?: RegistroHolerite[] }> {
+async function lerPdf(file: File): Promise<{ modo: "recibo" | "extrato"; tipo?: TipoFolha; registro?: RegistroHolerite; registros?: RegistroHolerite[] }> {
   const texto = await extrairTextoDocumento(file);
   const { data, error } = await supabase.functions.invoke("ler-holerite", { body: { texto } });
   if (error || data?.error) {
     let msg = data?.error as string | undefined;
     try { msg ??= (await (error as { context?: Response })?.context?.json())?.error; } catch { /* ignore */ }
-    throw new Error(msg || "Não foi possível ler o holerite.");
+    throw new Error(msg || "Não foi possível ler o documento.");
   }
-  if (data.modo === "extrato") return { modo: "extrato", registros: data.registros };
-  return { modo: "recibo", registro: data };
+  const tipo = data.tipo === "ferias" ? "ferias" : undefined;
+  if (data.modo === "extrato") return { modo: "extrato", tipo, registros: data.registros };
+  return { modo: "recibo", tipo, registro: data };
 }
 
 export function LancarFolhaDialog({ mesTela, onClose }: { mesTela: Date; onClose: () => void }) {
@@ -379,9 +362,9 @@ export function LancarFolhaDialog({ mesTela, onClose }: { mesTela: Date; onClose
         </Select>
       </div>
       <div>
-        <Label>Data de vencimento</Label>
-        <Input type="date" value={dataVenc} onChange={(e) => setDataVenc(e.target.value)} disabled={bloqueado} aria-label="Data de vencimento" />
-        {!dataVenc && <p className="text-xs text-muted-foreground mt-1">Em branco: data padrão do tipo.</p>}
+        <Label>{tipo === "ferias" ? "Data de pagamento prevista" : "Data de vencimento"}</Label>
+        <Input type="date" value={dataVenc} onChange={(e) => setDataVenc(e.target.value)} disabled={lendo} aria-label="Data de vencimento" />
+        {!dataVenc && <p className="text-xs text-muted-foreground mt-1">{tipo === "ferias" && (recibo || extrato) ? "Em branco: usa a data de cada recibo." : "Em branco: data padrão do tipo."}</p>}
       </div>
     </div>
   );
@@ -393,9 +376,12 @@ export function LancarFolhaDialog({ mesTela, onClose }: { mesTela: Date; onClose
     setLendo(true);
     try {
       const r = await lerPdf(file);
+      if (r.tipo === "ferias") { setTipo("ferias"); setDataVenc(""); }
       if (r.modo === "extrato") {
         setExtrato(r.registros ?? []);
-        toast.success(`Extrato com ${r.registros?.length ?? 0} funcionários — confira cada um antes de lançar.`);
+        toast.success(r.tipo === "ferias"
+          ? `${r.registros?.length ?? 0} recibo(s) de férias — confira cada um antes de lançar.`
+          : `Extrato com ${r.registros?.length ?? 0} funcionários — confira cada um antes de lançar.`);
       } else {
         setManual(false);
         setRecibo(r.registro!);
@@ -427,7 +413,7 @@ export function LancarFolhaDialog({ mesTela, onClose }: { mesTela: Date; onClose
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className={`${extrato ? "max-w-3xl" : "max-w-lg"} max-h-[90vh] overflow-y-auto`}>
-        <DialogHeader><DialogTitle>{extrato ? "Lançar folha — Extrato mensal" : "Lançar folha"}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{extrato ? (tipo === "ferias" ? "Lançar férias — Recibos" : "Lançar folha — Extrato mensal") : "Lançar folha"}</DialogTitle></DialogHeader>
         <input ref={fileRef} type="file" accept="application/pdf,.pdf" className="hidden" onChange={(e) => escolher(e.target.files?.[0])} />
         {extrato ? (
           <><div className="opacity-80">{seletor}</div><ExtratoLista tipo={tipo} dataVenc={dataVenc} registros={extrato} mesTela={mesTela} funcionarios={funcionarios} onVoltar={() => setExtrato(null)} onClose={onClose} /></>
@@ -491,8 +477,8 @@ export function LancarFolhaDialog({ mesTela, onClose }: { mesTela: Date; onClose
               className={`w-full rounded-lg border-2 border-dashed px-6 py-10 text-center transition-colors ${arrastando ? "border-primary/70 bg-primary/5" : "border-border hover:border-primary/40 hover:bg-muted/40"} ${lendo ? "opacity-60" : ""}`}
             >
               <FileUp className="mx-auto h-9 w-9 text-muted-foreground" />
-              <p className="mt-3 font-medium">{lendo ? "Lendo PDF…" : "Subir holerite (PDF)"}</p>
-              <p className="mt-1 text-sm text-muted-foreground">Recibo de um funcionário ou Extrato Mensal com todos. Você também pode arrastar o arquivo aqui.</p>
+              <p className="mt-3 font-medium">{lendo ? "Lendo PDF…" : "Subir recibo ou extrato (PDF)"}</p>
+              <p className="mt-1 text-sm text-muted-foreground">Holerite, recibo de férias ou Extrato Mensal. Você também pode arrastar o arquivo aqui.</p>
             </button>
             <div className="flex justify-center">
               <Button variant="link" size="sm" className="h-auto p-0 text-xs font-normal text-muted-foreground" disabled={lendo} onClick={() => setManual(true)}>
@@ -514,7 +500,7 @@ function ExtratoLista({ tipo, dataVenc, registros, mesTela, funcionarios, onVolt
   const qc = useQueryClient();
   const refs = useRef<(FolhaFormHandle | null)[]>([]);
   const [linhas, setLinhas] = useState<EstadoLinha[]>(() => registros.map((r) => {
-    const m = r.erro || !r.funcionario ? { id: "", status: "nao" as const } : casarFuncionario(r.funcionario, funcionarios);
+    const m = r.erro || !r.funcionario ? { id: "", status: "nao" as const } : casarFuncionario(r.funcionario, funcionarios, r.cpf);
     return { fornId: m.id, match: m.status, pular: !!r.erro, aberto: false, lancado: false, enviando: false };
   }));
   const [lote, setLote] = useState(false);
@@ -582,6 +568,7 @@ function ExtratoLista({ tipo, dataVenc, registros, mesTela, funcionarios, onVolt
                   <div className="font-medium truncate">{r.funcionario || "(nome não lido)"}</div>
                   <div className="text-xs text-muted-foreground">
                     {cd ? format(cd, "MM/yyyy") : "competência ?"} · Venc. {brl(Number(r.total_vencimentos) || 0)} · Desc. {brl(Number(r.total_descontos) || 0)} · Líq. {brl(Number(r.valor_liquido) || 0)}
+                    {r.data_pagamento && <> · Pagamento previsto {format(new Date(r.data_pagamento + "T12:00:00"), "dd/MM/yyyy")}</>}
                   </div>
                 </div>
                 {r.mapeado?.ferias && <Badge variant="outline">Férias</Badge>}

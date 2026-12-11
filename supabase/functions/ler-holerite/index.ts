@@ -1,5 +1,6 @@
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { lerRecibosFerias } from "./ferias.ts";
 
 // Lê o TEXTO de um holerite (extraído no navegador — o PDF nunca é armazenado)
 // e devolve os itens + mapeamento para os campos da tela "Lançar Folha".
@@ -81,7 +82,6 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
     const key = Deno.env.get("LOVABLE_API_KEY");
-    if (!key) return json({ error: "Leitura por IA não configurada." }, 500);
     const auth = req.headers.get("Authorization");
     if (!auth) return json({ error: "Não autenticado" }, 401);
     const uc = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
@@ -93,6 +93,10 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const texto = typeof body?.texto === "string" ? body.texto.slice(0, 60000) : "";
     if (texto.replace(/\s/g, "").length < 30) return json({ error: "Texto do holerite vazio." }, 400);
+
+    const recibosFerias = lerRecibosFerias(texto);
+    if (recibosFerias) return json({ modo: "extrato", tipo: "ferias", registros: recibosFerias });
+    if (!key) return json({ error: "Leitura por IA não configurada." }, 500);
 
     // Competência por extenso ("Agosto de 2026") → MM/AAAA, para todos os blocos.
     const MESES = ["janeiro","fevereiro","marco","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
