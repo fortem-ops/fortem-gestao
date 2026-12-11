@@ -15,10 +15,12 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { RefreshCw, Send } from "lucide-react";
+import { dataMaxima, ehGuia, guiaVencida } from "@/lib/guiasImpostos";
 
 type Linha = {
   id: string; descricao: string; valor: number; valor_liquido_previsto: number | null; data_competencia: string | null; status: string;
   pix_status: string | null; pix_erro: string | null; pix_codigo_solicitacao: string | null; data_pagamento: string | null; pix_data_agendada: string | null;
+  pix_copia_cola: string | null; guia_vencimento: string | null;
   fornecedor: { id: string; nome: string; chave_pix: string | null } | null;
 };
 
@@ -68,7 +70,7 @@ export default function PagamentosPix() {
     enabled: !!roles?.isAdmin,
     queryFn: async () => {
       const { data, error } = await supabase.from("despesas")
-        .select("id, descricao, valor, valor_liquido_previsto, data_competencia, status, pix_status, pix_erro, pix_codigo_solicitacao, data_pagamento, pix_data_agendada, fornecedor:fornecedores(id, nome, chave_pix)")
+        .select("id, descricao, valor, valor_liquido_previsto, data_competencia, status, pix_status, pix_erro, pix_codigo_solicitacao, data_pagamento, pix_data_agendada, pix_copia_cola, guia_vencimento, fornecedor:fornecedores(id, nome, chave_pix)")
         .or("and(status.eq.pendente,forma_pagamento.eq.PIX),pix_status.not.is.null")
         .order("data_competencia", { ascending: true })
         .limit(1000);
@@ -80,9 +82,9 @@ export default function PagamentosPix() {
   const { elegiveis, semChave, semFornecedor, acompanhamento } = useMemo(() => {
     const pend = linhas.filter((l) => l.status === "pendente" && (!l.pix_status || ["ERRO", "REJEITADO"].includes(l.pix_status)));
     return {
-      elegiveis: pend.filter((l) => l.fornecedor?.chave_pix?.trim()),
-      semChave: pend.filter((l) => l.fornecedor && !l.fornecedor.chave_pix?.trim()),
-      semFornecedor: pend.filter((l) => !l.fornecedor),
+      elegiveis: pend.filter((l) => ehGuia(l) || l.fornecedor?.chave_pix?.trim()),
+      semChave: pend.filter((l) => !ehGuia(l) && l.fornecedor && !l.fornecedor.chave_pix?.trim()),
+      semFornecedor: pend.filter((l) => !ehGuia(l) && !l.fornecedor),
       acompanhamento: linhas.filter((l) => l.pix_status && !(l.status === "pendente" && ["ERRO", "REJEITADO"].includes(l.pix_status)))
         .sort((a, b) => (b.data_pagamento ?? "9").localeCompare(a.data_pagamento ?? "9")).slice(0, 100),
     };
@@ -96,8 +98,15 @@ export default function PagamentosPix() {
   const hoje = hojeISO();
   // Padrão = data de competência (nunca antes de hoje, que o Inter não aceita)
   const dataDe = (l: Linha) => datas[l.id] ?? (l.data_competencia && l.data_competencia >= hoje ? l.data_competencia : hoje);
+  const erroData = (l: Linha) => {
+    const d = dataDe(l), max = dataMaxima(l);
+    if (guiaVencida(l, hoje)) return "Guia vencida: emita uma nova";
+    if (!d || d < hoje) return "Data passada";
+    if (max && d > max) return "Depois do vencimento da guia";
+    return null;
+  };
   const datasLote = [...new Set(selecionadas.map(dataDe))].sort();
-  const dataInvalida = selecionadas.some((l) => !dataDe(l) || dataDe(l) < hoje);
+  const dataInvalida = selecionadas.some((l) => !!erroData(l));
 
   const enviar = useMutation({
     mutationFn: async (pagamentos: { despesa_id: string; data_pagamento: string }[]) => {
@@ -133,8 +142,9 @@ export default function PagamentosPix() {
   if (!roles?.isAdmin) return <Navigate to="/equipe" replace />;
 
   const toggle = (id: string, v: boolean) => setSel((s) => { const n = new Set(s); if (v) n.add(id); else n.delete(id); return n; });
-  const toggleMes = (linhas: Linha[], v: boolean) => setSel((s) => { const n = new Set(s); linhas.forEach((l) => (v ? n.add(l.id) : n.delete(l.id))); return n; });
-  const todos = elegiveis.length > 0 && selecionadas.length === elegiveis.length;
+  const marcaveis = elegiveis.filter((l) => !guiaVencida(l, hoje));
+  const toggleMes = (linhas: Linha[], v: boolean) => setSel((s) => { const n = new Set(s); linhas.filter((l) => !guiaVencida(l, hoje)).forEach((l) => (v ? n.add(l.id) : n.delete(l.id))); return n; });
+  const todos = marcaveis.length > 0 && selecionadas.length === marcaveis.length;
 
   return (
     <div className="space-y-4">
@@ -160,7 +170,7 @@ export default function PagamentosPix() {
             <TableHeader>
               <TableRow>
                 <TableHead className="w-10">
-                  <Checkbox checked={todos} onCheckedChange={(v) => setSel(v ? new Set(elegiveis.map((l) => l.id)) : new Set())} aria-label="Selecionar todos" />
+                  <Checkbox checked={todos} onCheckedChange={(v) => setSel(v ? new Set(marcaveis.map((l) => l.id)) : new Set())} aria-label="Selecionar todos" />
                 </TableHead>
                 <TableHead>Fornecedor / funcionário</TableHead>
                 <TableHead>Descrição</TableHead>
@@ -187,8 +197,8 @@ export default function PagamentosPix() {
                   </TableRow>
                   {g.linhas.map((l) => (
                     <TableRow key={l.id}>
-                      <TableCell><Checkbox checked={sel.has(l.id)} onCheckedChange={(v) => toggle(l.id, !!v)} aria-label={`Selecionar ${l.descricao}`} /></TableCell>
-                      <TableCell>{l.fornecedor?.nome}</TableCell>
+                      <TableCell><Checkbox checked={sel.has(l.id)} disabled={guiaVencida(l, hoje)} onCheckedChange={(v) => toggle(l.id, !!v)} aria-label={`Selecionar ${l.descricao}`} /></TableCell>
+                      <TableCell>{l.fornecedor?.nome ?? (ehGuia(l) ? "Guia de imposto" : "")}</TableCell>
                       <TableCell>
                         {l.descricao}
                         {l.pix_status && <Badge className={`ml-2 ${STATUS[l.pix_status]?.cls}`} title={l.pix_erro ?? ""}>{STATUS[l.pix_status]?.label}</Badge>}
@@ -196,11 +206,13 @@ export default function PagamentosPix() {
                       </TableCell>
                       <TableCell>{dataBR(l.data_competencia)}</TableCell>
                       <TableCell>
-                        <Input type="date" className="h-8 w-[150px]" min={hoje} value={dataDe(l)} aria-label={`Data de pagamento de ${l.descricao}`}
+                        <Input type="date" className="h-8 w-[150px]" min={hoje} max={dataMaxima(l) ?? undefined} value={dataDe(l)} aria-label={`Data de pagamento de ${l.descricao}`}
                           onChange={(e) => setDatas((m) => ({ ...m, [l.id]: e.target.value }))} />
-                        {dataDe(l) < hoje && <p className="text-xs text-destructive">Data passada</p>}
+                        {erroData(l) && <p className="text-xs text-destructive">{erroData(l)}</p>}
                       </TableCell>
-                      <TableCell className="font-mono text-xs">{mascararChave(l.fornecedor!.chave_pix!)}</TableCell>
+                      <TableCell className="font-mono text-xs">
+                        {ehGuia(l) ? <span className="font-sans">Guia (copia e cola){l.guia_vencimento ? ` · vence ${dataBR(l.guia_vencimento)}` : ""}</span> : mascararChave(l.fornecedor!.chave_pix!)}
+                      </TableCell>
                       <TableCell className="text-right tabular-nums">{brl(valorDe(l))}</TableCell>
                     </TableRow>
                   ))}
@@ -262,7 +274,7 @@ export default function PagamentosPix() {
             <TableBody>
               {acompanhamento.map((l) => (
                 <TableRow key={l.id}>
-                  <TableCell>{l.fornecedor?.nome ?? "—"}</TableCell>
+                  <TableCell>{l.fornecedor?.nome ?? (ehGuia(l) ? "Guia de imposto" : "—")}</TableCell>
                   <TableCell>{l.descricao}</TableCell>
                   <TableCell><Badge className={STATUS[l.pix_status!]?.cls}>{STATUS[l.pix_status!]?.label ?? l.pix_status}</Badge></TableCell>
                   <TableCell>{l.data_pagamento ? dataBR(l.data_pagamento) : l.pix_data_agendada ? `Agendado ${dataBR(l.pix_data_agendada)}` : "—"}</TableCell>

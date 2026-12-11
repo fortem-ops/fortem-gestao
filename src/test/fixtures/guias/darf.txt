@@ -1,0 +1,26 @@
+Documento de Arrecadação
+de Receitas Federais
+CNPJ Razão Social
+26.502.263/0001-92 FORTEM TREINAMENTO FISICO LTDA
+Período de Apuração Data de Vencimento Número do Documento Pagar este documento até
+novembro/2026 18/12/2026 07.16.26335.1023479-3
+18/12/2026
+Observações
+Nº Recibo Declaração: 50000556142341 Valor Total do Documento
+1.746,37
+Composição do Documento de Arrecadação
+Código Denominação Principal Multa Juros Total
+1082 CONTR PREV DESCONTA SEGURADO-EMPREGADO/AVULSO 1.513,17 1.513,17
+01 CP SEGURADOS - EMPREGADOS/AVULSO
+PA:11/2026 Vencimento:18/12/2026
+1099 CP DESCONTADA SEGURADO - CONTRIB INDIVIDUAL 233,20 233,20
+01 CP SEGURADOS - CONTRIBUINTES INDIVIDUAIS - 11%
+PA:11/2026 Vencimento:18/12/2026
+Totais 1.746,37 1.746,37
+SENDA (Versão:1.8.0) Página: 1 / 1 01/12/2026 15:59:32
+85800000017 8 46370385263 2 52071626335 8 10234793108 4 AUTENTICAÇÃO MECÂNICA
+Documento de Arrecadação de Receitas Federais Pague com o PIX
+85800000017 8 46370385263 2 52071626335 8 10234793108 4 CNPJ: 26.502.263/0001-92
+Número: 07.16.26335.1023479-3
+Pagar até: 18/12/2026
+Valor: 1.746,37

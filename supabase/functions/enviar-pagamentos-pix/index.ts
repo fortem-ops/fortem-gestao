@@ -2,6 +2,7 @@
 import { admin, corsHeaders, jsonResponse } from "../_shared/inter.ts";
 import { enviarPix, exigirAdmin } from "../_shared/inter-pagamento.ts";
 import { formatarErroPixInter } from "./erro.ts";
+import { avaliarEnvioPix } from "../_shared/pix-copia-cola.ts";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
@@ -29,7 +30,7 @@ Deno.serve(async (req) => {
   const hj = hoje();
 
   const sup = admin();
-  const detalhes: any[] = [];
+  const detalhes: Record<string, unknown>[] = [];
   let enviados = 0, concluidos = 0, erros = 0, ignorados = 0;
 
   for (let idx = 0; idx < ids.length; idx++) {
@@ -43,14 +44,17 @@ Deno.serve(async (req) => {
     }
     const { data: d } = await sup
       .from("despesas")
-      .select("id, descricao, valor, valor_liquido_previsto, status, forma_pagamento, pix_status, fornecedor:fornecedores(nome, chave_pix)")
+      .select("id, descricao, valor, valor_liquido_previsto, status, forma_pagamento, pix_status, pix_copia_cola, guia_vencimento, fornecedor:fornecedores(nome, chave_pix)")
       .eq("id", id).maybeSingle();
-    const chave = (d as any)?.fornecedor?.chave_pix?.trim();
+    const forn = (d as { fornecedor?: { chave_pix?: string | null } | null } | null)?.fornecedor;
     const valor = Number(d?.valor_liquido_previsto ?? d?.valor ?? 0);
-    if (!d || d.status !== "pendente" || String(d.forma_pagamento).toUpperCase() !== "PIX" || !chave || !(valor > 0)
-        || (d.pix_status && !["ERRO", "REJEITADO"].includes(d.pix_status))) {
+    const aval = avaliarEnvioPix(d ? {
+      status: d.status, forma_pagamento: d.forma_pagamento, pix_status: d.pix_status, pix_copia_cola: d.pix_copia_cola,
+      guia_vencimento: d.guia_vencimento, chave_fornecedor: forn?.chave_pix ?? null, valor,
+    } : null, dataEsc, hj);
+    if (!d || !aval.ok) {
       ignorados++;
-      detalhes.push({ despesa_id: id, resultado: "ignorada", motivo: !d ? "não encontrada" : !chave ? "sem chave Pix" : d.pix_status ? `já em ${d.pix_status}` : "não elegível" });
+      detalhes.push({ despesa_id: id, resultado: "ignorada", motivo: aval.ok ? "não encontrada" : aval.motivo });
       continue;
     }
     // Trava atômica contra envio duplicado
@@ -62,7 +66,7 @@ Deno.serve(async (req) => {
     if (!trava?.length) { ignorados++; detalhes.push({ despesa_id: id, resultado: "ignorada", motivo: "alterada em paralelo" }); continue; }
 
     try {
-      const r = await enviarPix(valor, chave, d.descricao ?? "Pagamento Fortem", crypto.randomUUID(), dataEsc);
+      const r = await enviarPix(valor, aval.destino, d.descricao ?? "Pagamento Fortem", crypto.randomUUID(), dataEsc);
       console.log("[enviar-pagamentos-pix]", id, r.status, r.raw.substring(0, 500));
       if (r.status === 200 && r.data?.codigoSolicitacao) {
         const direto = r.data.tipoRetorno && r.data.tipoRetorno !== "APROVACAO";

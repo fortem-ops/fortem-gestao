@@ -2472,6 +2472,13 @@
       "when": 1796904995976,
       "tag": "0352_aluno_calendario_link_etapa2",
       "breakpoints": true
+    },
+    {
+      "idx": 353,
+      "version": "7",
+      "when": 1796994442952,
+      "tag": "0353_despesas_guias_impostos",
+      "breakpoints": true
     }
   ]
 }

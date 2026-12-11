@@ -203,18 +203,14 @@ Enviar despesas ao Inter e acompanhar aprovação, não cobrar aluno.
 Só admin.
 
 ### Como fazer
-1. Abra “Pagamentos Pix”.
-2. Confira “Prontas para enviar”.
-3. Selecione despesas e revise datas individuais.
-4. Confira quantidade e total.
-5. Clique em “Confirmar e Enviar Pagamentos”.
-6. Revise o diálogo “Confirmar envio” e confirme em “Confirmar envio”.
-7. Aprove os pagamentos no aplicativo Inter Empresas.
-8. Use “Verificar aprovações agora” para consultar os já enviados.
-9. Confira pagos, rejeitados e aguardando antes de qualquer reenvio.
+1. Abra “Pagamentos Pix” e confira “Prontas para enviar”.
+2. Selecione despesas e revise datas, quantidade e total.
+3. Clique em “Confirmar e Enviar Pagamentos” e confirme em “Confirmar envio”.
+4. Aprove no aplicativo Inter Empresas.
+5. Use “Verificar aprovações agora” e confira pagos, rejeitados e aguardando antes de reenviar.
 
 ### Regras e validações
-Data não passada. Envio não é pagamento: precisa aprovação no Inter Empresas. Agendada difere de pagamento efetivo; baixa depende do banco. Verificação não reenvia.
+Data não passada. Guia de imposto aparece como “Guia (copia e cola)”, só até o vencimento; vencida fica bloqueada. Envio não é pagamento: precisa aprovação no Inter Empresas. Agendada difere de pagamento efetivo; baixa depende do banco. Verificação não reenvia.
 
 ### Erros comuns
 Confira aguardando/rejeitados antes de reenviar; não esqueça aprovação bancária.

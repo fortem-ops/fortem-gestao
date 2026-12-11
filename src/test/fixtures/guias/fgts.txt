@@ -1,0 +1,26 @@
+GFD - Guia do FGTS Digital
+Pagar este documento até
+CPF/CNPJ do Empregador Nome/Razão Social do Empregador
+18/12/2026
+26.502.263 FORTEM TREINAMENTO FISICO LTDA
+às 21:59:59 (Brasília)
+Valor a recolher
+Núm. de Pág. Identificador Tag
+2.229,41
+1 0126120276271434-6 26502263 11/2026 MENSAL
+Composição do Documento
+Informações de recolhimentos do FGTS
+Quantidade Indenização
+Competência Trabalhadores FGTS Mensal FGTS Rescisório Compensatória Encargos FGTS Total
+11/2026 6 2.229,41 0,00 0,00 0,00 2.229,41
+Total FGTS: 2.229,41 0,00 0,00 0,00 2.229,41
+Informações de recolhimentos do Consignado
+Não há informações de recolhimentos do Consignado
+Total da Guia: 2.229,41
+Observações
+Data de geração da Guia: 02/12/2026 às 12:11:58 - Página 1/1
+O detalhamento da guia pode ser consultado através do endereço https://fgtsdigital.sistema.gov.br
+PIX Copia e Cola:
+00020101021226900014br.gov.bcb.pix2568pix-qrcode.caixa.gov.br/api/v2/cobv/c0e501f79ab14cb5aea07bebdd0516685204000053039865802BR5923CAIXA ECONOMICA FEDERAL6008Brasilia62070503***6304A586
+Payload Location:
+pix-qrcode.caixa.gov.br/api/v2/cobv/c0e501f79ab14cb5aea07bebdd051668

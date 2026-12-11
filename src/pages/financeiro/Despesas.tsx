@@ -30,6 +30,7 @@ import { useUserRoles } from "@/hooks/useUserRoles";
 import { useDespesasPeriodo, useCategoriasDespesa, useDespesaMutations, useFornecedores } from "@/hooks/useDespesas";
 import { exportarDespesasXLSX, exportarDespesasPDF, type DespesaExportRow, type DespesasExportMeta } from "@/lib/despesasExport";
 import { LancarFolhaDialog } from "@/components/financeiro/LancarFolhaDialog";
+import { LancarImpostosDialog } from "@/components/financeiro/LancarImpostosDialog";
 import { ImportarFaturaDialog } from "@/components/financeiro/ImportarFaturaDialog";
 import { ConciliarSaidaDialog, type MovimentoSaida } from "@/components/financeiro/ConciliarSaidaDialog";
 import { SaidasSemDespesaCard } from "@/components/financeiro/SaidasSemDespesaCard";
@@ -149,6 +150,8 @@ export default function Despesas() {
 function Lancamentos({ canEdit }: { canEdit: boolean }) {
   const [mesRef, setMesRef] = useState(() => startOfMonth(new Date()));
   const [folhaAberta, setFolhaAberta] = useState(false);
+  const [impostosAberto, setImpostosAberto] = useState(false);
+  const { data: papeis } = useUserRoles();
   const [faturaAberta, setFaturaAberta] = useState(false);
   const [fCat, setFCat] = useState("todas");
   const [fTipo, setFTipo] = useState("todos");
@@ -409,6 +412,7 @@ function Lancamentos({ canEdit }: { canEdit: boolean }) {
               {calcDsr ? "Calculando…" : "Calcular DSR do mês"}
             </Button>
             <Button variant="outline" onClick={() => setFolhaAberta(true)}>Lançar Folha</Button>
+            {papeis?.isAdmin && <Button variant="outline" onClick={() => setImpostosAberto(true)}>Lançar Impostos</Button>}
             <Button variant="outline" onClick={() => setFaturaAberta(true)}>Importar Fatura de Cartão</Button>
             <Button onClick={() => setNovoAberto(true)}><Plus className="h-4 w-4 mr-1" /> Nova Despesa</Button>
           </div>
@@ -657,6 +661,7 @@ function Lancamentos({ canEdit }: { canEdit: boolean }) {
         />
       )}
       {folhaAberta && <LancarFolhaDialog mesTela={mesRef} onClose={() => setFolhaAberta(false)} />}
+      {impostosAberto && <LancarImpostosDialog onClose={() => setImpostosAberto(false)} />}
       {faturaAberta && <ImportarFaturaDialog onClose={() => setFaturaAberta(false)} />}
       {saidaAssociar && (
         <ConciliarSaidaDialog mov={saidaAssociar} onClose={() => {

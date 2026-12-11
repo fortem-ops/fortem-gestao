@@ -1,6 +1,7 @@
 // Banco Inter — API Banking v2 (Pagamento Pix). Credenciais próprias: INTER_PAGAMENTO_*.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { admin, jsonResponse } from "./inter.ts";
+import type { DestinoPix } from "./pix-copia-cola.ts";
 
 function normalizePem(raw: string, label: "CERTIFICATE" | "PRIVATE KEY"): string {
   let s = raw.trim().replace(/^["']|["']$/g, "");
@@ -21,13 +22,22 @@ function normalizePem(raw: string, label: "CERTIFICATE" | "PRIVATE KEY"): string
   return s.replace(/\r\n/g, "\n").trim() + "\n";
 }
 
-let _client: any = null;
+type DenoComMtls = { createHttpClient(o: { cert: string; key: string }): unknown };
+/** `fetch` do Deno aceita `client` (mTLS), que o tipo padrão de RequestInit não conhece. */
+const comCliente = (init: RequestInit): RequestInit => ({ ...init, client: httpClient() } as RequestInit);
+
+export type RespostaInter = {
+  codigoSolicitacao?: string; tipoRetorno?: string; dataPagamento?: string;
+  transacaoPix?: { status?: string; dataPagamento?: string; dataHoraMovimento?: string };
+  historico?: { dataHoraEvento?: string }[];
+} | null;
+
+let _client: unknown = null;
 function httpClient() {
   if (_client) return _client;
   const cert = normalizePem(Deno.env.get("INTER_PAGAMENTO_CERTIFICADO") ?? "", "CERTIFICATE");
   const key = normalizePem(Deno.env.get("INTER_PAGAMENTO_CHAVE_PRIVADA") ?? "", "PRIVATE KEY");
-  // @ts-ignore unstable
-  _client = Deno.createHttpClient({ cert, key });
+  _client = (Deno as unknown as DenoComMtls).createHttpClient({ cert, key });
   return _client;
 }
 const origin = () => new URL(Deno.env.get("INTER_BASE_URL") || "https://cdpj.partners.bancointer.com.br").origin;
@@ -36,7 +46,7 @@ const conta = () => Deno.env.get("INTER_CONTA_CORRENTE") ?? "";
 let _token: { v: string; exp: number } | null = null;
 async function token(): Promise<string> {
   if (_token && _token.exp > Date.now()) return _token.v;
-  const r = await fetch(`${origin()}/oauth/v2/token`, {
+  const r = await fetch(`${origin()}/oauth/v2/token`, comCliente({
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
@@ -45,9 +55,7 @@ async function token(): Promise<string> {
       grant_type: "client_credentials",
       scope: "pagamento-pix.write pagamento-pix.read",
     }),
-    // @ts-ignore
-    client: httpClient(),
-  });
+  }));
   const t = await r.text();
   if (!r.ok) throw new Error(`Inter OAuth ${r.status}: ${t.substring(0, 300)}`);
   const j = JSON.parse(t);
@@ -57,15 +65,17 @@ async function token(): Promise<string> {
 
 async function parse(r: Response) {
   const raw = await r.text();
-  let data: any = raw;
-  try { data = raw ? JSON.parse(raw) : null; } catch { /* raw */ }
+  let data: RespostaInter = null;
+  try { const j: unknown = raw ? JSON.parse(raw) : null; if (j && typeof j === "object") data = j as RespostaInter; } catch { /* raw */ }
   return { status: r.status, data, raw };
 }
 
-export async function enviarPix(valor: number, chave: string, descricao: string, idempotente: string, dataPagamento?: string) {
-  const payload: Record<string, unknown> = { valor: Number(valor.toFixed(2)), descricao: descricao.substring(0, 140), destinatario: { tipo: "CHAVE", chave } };
+/** `destino`: chave Pix (texto) ou o destinatário pronto (chave ou código copia e cola de guia). */
+export async function enviarPix(valor: number, destino: string | DestinoPix, descricao: string, idempotente: string, dataPagamento?: string) {
+  const destinatario: DestinoPix = typeof destino === "string" ? { tipo: "CHAVE", chave: destino } : destino;
+  const payload: Record<string, unknown> = { valor: Number(valor.toFixed(2)), descricao: descricao.substring(0, 140), destinatario };
   if (dataPagamento) payload.dataPagamento = dataPagamento;
-  const r = await fetch(`${origin()}/banking/v2/pix`, {
+  const r = await fetch(`${origin()}/banking/v2/pix`, comCliente({
     method: "POST",
     headers: {
       Authorization: `Bearer ${await token()}`,
@@ -74,18 +84,14 @@ export async function enviarPix(valor: number, chave: string, descricao: string,
       "x-id-idempotente": idempotente,
     },
     body: JSON.stringify(payload),
-    // @ts-ignore
-    client: httpClient(),
-  });
+  }));
   return parse(r);
 }
 
 export async function consultarPix(codigo: string) {
-  const r = await fetch(`${origin()}/banking/v2/pix/${encodeURIComponent(codigo)}`, {
+  const r = await fetch(`${origin()}/banking/v2/pix/${encodeURIComponent(codigo)}`, comCliente({
     headers: { Authorization: `Bearer ${await token()}`, "x-conta-corrente": conta() },
-    // @ts-ignore
-    client: httpClient(),
-  });
+  }));
   return parse(r);
 }
 

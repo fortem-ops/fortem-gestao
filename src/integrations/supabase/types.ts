@@ -4345,6 +4345,9 @@ export type Database = {
           forma_pagamento: string | null
           fornecedor_id: string | null
           grupo_recorrencia_id: string | null
+          guia_numero: string | null
+          guia_tipo: string | null
+          guia_vencimento: string | null
           id: string
           observacao: string | null
           origem: string
@@ -4353,6 +4356,7 @@ export type Database = {
           parcela_atual: number | null
           parcela_total: number | null
           pix_codigo_solicitacao: string | null
+          pix_copia_cola: string | null
           pix_data_agendada: string | null
           pix_erro: string | null
           pix_status: string | null
@@ -4378,6 +4382,9 @@ export type Database = {
           forma_pagamento?: string | null
           fornecedor_id?: string | null
           grupo_recorrencia_id?: string | null
+          guia_numero?: string | null
+          guia_tipo?: string | null
+          guia_vencimento?: string | null
           id?: string
           observacao?: string | null
           origem?: string
@@ -4386,6 +4393,7 @@ export type Database = {
           parcela_atual?: number | null
           parcela_total?: number | null
           pix_codigo_solicitacao?: string | null
+          pix_copia_cola?: string | null
           pix_data_agendada?: string | null
           pix_erro?: string | null
           pix_status?: string | null
@@ -4410,6 +4418,9 @@ export type Database = {
           forma_pagamento?: string | null
           fornecedor_id?: string | null
           grupo_recorrencia_id?: string | null
+          guia_numero?: string | null
+          guia_tipo?: string | null
+          guia_vencimento?: string | null
           id?: string
           observacao?: string | null
           origem?: string
@@ -4418,6 +4429,7 @@ export type Database = {
           parcela_atual?: number | null
           parcela_total?: number | null
           pix_codigo_solicitacao?: string | null
+          pix_copia_cola?: string | null
           pix_data_agendada?: string | null
           pix_erro?: string | null
           pix_status?: string | null

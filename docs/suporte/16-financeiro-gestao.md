@@ -120,14 +120,12 @@ Lançar despesas operacionais e acompanhar vencimento/pagamento.
 Admin/coordenação autorizados.
 
 ### Como fazer
-1. Abra “Despesas” e “Lançamentos”.
-2. Selecione período e escolha “Por vencimento” ou “Por pagamento”.
-3. Use “Buscar descrição ou fornecedor…” e filtros.
-4. Clique em “Nova Despesa”.
-5. Preencha “Fornecedor (opcional)”, “Categoria”, “Subcategoria” quando aplicável, “Descrição”, “Valor (R$)”, “Tipo” e “Data de vencimento”.
-6. Revise “Status”, “Forma de pagamento”, “Conta”, “Valor pago (R$, opcional)” e “Data de pagamento (opcional)”.
-7. Marque “Conciliado” apenas após conferência.
-8. Clique em “Salvar”.
+1. Em “Lançamentos”, selecione o período e “Por vencimento” ou “Por pagamento”; use a busca e os filtros.
+2. Clique em “Nova Despesa”.
+3. Preencha “Fornecedor (opcional)”, “Categoria”, “Subcategoria” quando aplicável, “Descrição”, “Valor (R$)”, “Tipo” e “Data de vencimento”.
+4. Revise “Status”, “Forma de pagamento”, “Conta”, “Valor pago (R$, opcional)” e “Data de pagamento (opcional)”.
+5. Marque “Conciliado” só após conferência e clique em “Salvar”.
+6. Impostos (só admin): “Lançar Impostos”, envie os PDFs das guias (DAS, DARF de INSS, FGTS Digital, ICMS), confira e use “Só lançar” ou “Lançar e programar no Inter”; depois aprove no Inter Empresas. Se já houver o lançamento pendente do imposto no mês, ele é atualizado.
 
 ### Regras e validações
 Categoria/descrição/vencimento obrigatórios; subcategoria quando exigida. Valor positivo; pago válido não negativo. Categorias antigas ficam no histórico. Pendente agendada não recebe data de pagamento antecipada.
